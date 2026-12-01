@@ -518,23 +518,6 @@ function syslog_status_format_rule_activity(string $value): string {
 }
 
 /**
- * Default incoming-backlog age after which the collector looks stale.
- *
- * Matches the poller interval the Status tab refresh defaults to: one
- * missed processing run is worth a warning.
- */
-define('SYSLOG_COLLECTOR_STALE_SECONDS', 300);
-
-/**
- * Default incoming-backlog count after which the collector looks backed up.
- *
- * A few thousand unprocessed messages is normal for a busy collector
- * between poller runs; far more than that suggests the processing path
- * has stopped keeping up.
- */
-define('SYSLOG_COLLECTOR_BACKLOG_THRESHOLD', 10000);
-
-/**
  * Read live collector health metrics for the Syslog Status tab.
  *
  * Every metric is queried against the real Syslog database connection

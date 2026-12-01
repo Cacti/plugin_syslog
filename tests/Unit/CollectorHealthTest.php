@@ -56,14 +56,10 @@ function collector_health_load_functions(): void {
 		}
 	}
 
-	// The constants live at page scope; declare them for the tests.
-	if (!defined('SYSLOG_COLLECTOR_STALE_SECONDS')) {
-		define('SYSLOG_COLLECTOR_STALE_SECONDS', 300);
-	}
-
-	if (!defined('SYSLOG_COLLECTOR_BACKLOG_THRESHOLD')) {
-		define('SYSLOG_COLLECTOR_BACKLOG_THRESHOLD', 10000);
-	}
+	// The default-threshold constants come from includes/functions.php,
+	// which every test loads first; they are not redeclared here so a
+	// missing definition fails the suite instead of being masked (#491).
+	syslog_load_plugin_source('includes/functions.php');
 
 	$loaded = true;
 }
@@ -287,4 +283,58 @@ it('warns about old queued messages even while new messages arrive', function ()
 	$calls = [];
 	collector_health_capture_db($calls, ['max' => date('Y-m-d H:i:s'), 'min' => date('Y-m-d H:i:s', time() - 600), 'count' => '2']);
 	expect(syslog_status_collector_health()['warning'])->toBeTrue();
+});
+
+it('defines the default threshold constants in includes/functions.php, not after syslog.php dispatches (#491)', function () {
+	$page      = plugin_test_read_source('syslog.php');
+	$functions = plugin_test_read_source('includes/functions.php');
+
+	// A define() in syslog.php runs only when execution reaches it, which is
+	// after the tab dispatch calls syslog_status(); functions are hoisted,
+	// constants are not.
+	expect($page)->not->toContain("define('SYSLOG_COLLECTOR_STALE_SECONDS'")
+		->and($page)->not->toContain("define('SYSLOG_COLLECTOR_BACKLOG_THRESHOLD'")
+		->and($functions)->toContain("define('SYSLOG_COLLECTOR_STALE_SECONDS', 300);")
+		->and($functions)->toContain("define('SYSLOG_COLLECTOR_BACKLOG_THRESHOLD', 10000);");
+
+	// syslog_connect() loads includes/functions.php, and the page must call
+	// it before dispatching to the Status tab.
+	$connect  = strpos($page, "\nsyslog_connect();");
+	$dispatch = strpos($page, "\tsyslog_status();");
+
+	expect($connect)->not->toBeFalse()
+		->and($dispatch)->not->toBeFalse()
+		->and($connect)->toBeLessThan($dispatch);
+
+	// A fresh PHP process with only includes/functions.php loaded must see
+	// both constants, independent of anything this test process defined.
+	$script = 'include ' . var_export(dirname(__DIR__, 2) . '/includes/functions.php', true) . ';'
+		. ' echo SYSLOG_COLLECTOR_STALE_SECONDS, ",", SYSLOG_COLLECTOR_BACKLOG_THRESHOLD;';
+	$output = shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($script) . ' 2>&1');
+
+	expect(trim((string) $output))->toBe('300,10000');
+});
+
+it('falls back to the default thresholds when the settings are "Default" (0) (#491)', function () {
+	syslog_load_plugin_source('includes/functions.php');
+	collector_health_load_functions();
+	collector_health_setup_config();
+
+	test_override('read_config_option', function ($name) {
+		return in_array($name, ['syslog_stale_threshold', 'syslog_backlog_threshold'], true) ? '0' : '';
+	});
+
+	// Over both defaults: 400s old (> 300s) and 10001 rows (> 10000).
+	$calls = [];
+	collector_health_capture_db($calls, [
+		'max'   => date('Y-m-d H:i:s', time() - 30),
+		'min'   => date('Y-m-d H:i:s', time() - 400),
+		'count' => '10001'
+	]);
+
+	$health = syslog_status_collector_health();
+
+	expect($health['warning'])->toBeTrue()
+		->and($health['warning_text'])->toContain('10,001')
+		->and($health['warning_text'])->toContain('minute');
 });

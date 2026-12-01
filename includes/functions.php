@@ -31,6 +31,35 @@ if (file_exists($syslog_query_builder)) {
 }
 
 /*
+ * Collector health defaults for the Syslog Status tab.
+ *
+ * These live here rather than in syslog.php because syslog.php dispatches
+ * to syslog_status() before execution would reach a define() placed further
+ * down that file; functions are hoisted, constants are not (issue #491).
+ */
+
+/**
+ * Default incoming-backlog age after which the collector looks stale.
+ *
+ * Matches the poller interval the Status tab refresh defaults to: one
+ * missed processing run is worth a warning.
+ */
+if (!defined('SYSLOG_COLLECTOR_STALE_SECONDS')) {
+	define('SYSLOG_COLLECTOR_STALE_SECONDS', 300);
+}
+
+/**
+ * Default incoming-backlog count after which the collector looks backed up.
+ *
+ * A few thousand unprocessed messages is normal for a busy collector
+ * between poller runs; far more than that suggests the processing path
+ * has stopped keeping up.
+ */
+if (!defined('SYSLOG_COLLECTOR_BACKLOG_THRESHOLD')) {
+	define('SYSLOG_COLLECTOR_BACKLOG_THRESHOLD', 10000);
+}
+
+/*
  * Load core's process helpers before the shims below. The function_exists()
  * guards only defer to core when lib/poller.php is already loaded; otherwise
  * a later include_once of lib/poller.php (e.g. from syslog_check_upgrade())
