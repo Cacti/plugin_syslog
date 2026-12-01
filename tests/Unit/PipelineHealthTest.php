@@ -275,8 +275,6 @@ it('renders pipeline problems and notification status in the existing Status car
 			eval(substr($source, $start, $end - $start + 2));
 		}
 	}
-	if (!defined('SYSLOG_COLLECTOR_STALE_SECONDS')) define('SYSLOG_COLLECTOR_STALE_SECONDS', 300);
-	if (!defined('SYSLOG_COLLECTOR_BACKLOG_THRESHOLD')) define('SYSLOG_COLLECTOR_BACKLOG_THRESHOLD', 10000);
 	$GLOBALS['pipeline_fixture']['queries'] = [];
 	syslog_status_card_meta();
 	expect($GLOBALS['pipeline_fixture']['queries'])->toBeEmpty();
