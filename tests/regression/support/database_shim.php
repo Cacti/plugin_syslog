@@ -124,6 +124,10 @@ function syslog_db_column_exists($table, $column, ...$args) {
 	return (bool) syslog_db_fetch_cell_prepared('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?', [$table, $column]);
 }
 
+function syslog_db_index_exists($table, $index, ...$args) {
+	return (bool) syslog_db_fetch_cell_prepared('SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?', [$table, $index]);
+}
+
 function quoted_identifier($name) {
 	if (!preg_match('/^[A-Za-z0-9_]+$/', (string) $name)) {
 		throw new InvalidArgumentException('Unexpected identifier in a test statement');
