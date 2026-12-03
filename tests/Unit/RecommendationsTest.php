@@ -208,7 +208,8 @@ it('preserves a literal percent prefix in message identifiers', function () {
 it('looks messages up by their identifiers and returns the localized JSON', function () {
 	$bound = [];
 	test_override('syslog_db_fetch_assoc_prepared', function ($sql, $params) use (&$bound) {
-		$bound = $params;
+		// The first query is the identifier lookup; the pattern load follows.
+		$bound = $bound ?: $params;
 
 		return [recommendation_sample()];
 	});
@@ -222,10 +223,10 @@ it('looks messages up by their identifiers and returns the localized JSON', func
 		->and($response['labels'])->toHaveKeys(['message', 'explanation', 'action', 'reference']);
 });
 
-it('reports no recommendation without touching the database for messages with no candidates', function () {
-	$queried = false;
-	test_override('syslog_db_fetch_assoc_prepared', function () use (&$queried) {
-		$queried = true;
+it('only loads the pattern records for messages with no identifier candidates', function () {
+	$queries = [];
+	test_override('syslog_db_fetch_assoc_prepared', function ($sql) use (&$queries) {
+		$queries[] = $sql;
 
 		return [];
 	});
@@ -234,7 +235,8 @@ it('reports no recommendation without touching the database for messages with no
 
 	expect($response['found'])->toBeFalse()
 		->and($response['recommendations'])->toBe([])
-		->and($queried)->toBeFalse();
+		->and($queries)->toHaveCount(1)
+		->and($queries[0])->toContain('WHERE regex > ?');
 });
 
 it('seeds JSON records with prepared inserts without overwriting existing data', function () {
@@ -254,7 +256,7 @@ it('seeds JSON records with prepared inserts without overwriting existing data',
 		expect(syslog_recommendations_seed($file))->toBe(2)
 			->and($run)->toHaveCount(2)
 			->and($run[0][0])->toStartWith('INSERT IGNORE INTO syslog_recommendations')
-			->and($run[0][1])->toBe(array_values($records[0]));
+			->and($run[0][1])->toBe([...array_values($records[0]), '', '']);
 	} finally {
 		unlink($file);
 	}
@@ -282,7 +284,7 @@ it('seeds from a gzip compressed file', function () {
 
 	try {
 		expect(syslog_recommendations_seed($file))->toBe(1)
-			->and($run[0])->toBe(array_values(recommendation_sample()));
+			->and($run[0])->toBe([...array_values(recommendation_sample()), '', '']);
 	} finally {
 		unlink($file);
 	}
@@ -586,9 +588,11 @@ it('batch-checks page messages with the same matching rules as the flyout', func
 	$db = new PDO('sqlite::memory:');
 	$schema = $lowercase_matches
 		? 'CREATE TABLE syslog_recommendations (identifier TEXT COLLATE NOCASE, vendor TEXT, component TEXT,
-			severity INTEGER, message TEXT, explanation TEXT, recommended_action TEXT, reference TEXT)'
+			severity INTEGER, message TEXT, explanation TEXT, recommended_action TEXT, reference TEXT,
+		id INTEGER PRIMARY KEY, regex TEXT NOT NULL DEFAULT \'\', program TEXT NOT NULL DEFAULT \'\')'
 		: 'CREATE TABLE syslog_recommendations (identifier TEXT COLLATE BINARY, vendor TEXT, component TEXT,
-			severity INTEGER, message TEXT, explanation TEXT, recommended_action TEXT, reference TEXT)';
+			severity INTEGER, message TEXT, explanation TEXT, recommended_action TEXT, reference TEXT,
+		id INTEGER PRIMARY KEY, regex TEXT NOT NULL DEFAULT \'\', program TEXT NOT NULL DEFAULT \'\')';
 	$db->exec($schema);
 	$db->exec("INSERT INTO syslog_recommendations (identifier, vendor) VALUES ('%LINK-3-UPDOWN', ''), ('%LINK-3-UPDOWN', ''), ('4625', ''), ('B', '')");
 	$queries = [];
@@ -614,10 +618,12 @@ it('batch-checks page messages with the same matching rules as the flyout', func
 	$expected = ['stored' => $lowercase_matches, 'removed' => true, 'alert' => true, 'short' => true, 'plain' => false, 'suffix' => false, 'empty' => false];
 
 	// Words share one query; the bare number is checked against vendor-neutral records only.
+	// The last query loads the pattern records for the messages left unmatched.
 	expect(syslog_recommendations_for_messages($messages))->toBe($expected)
-		->and($queries)->toHaveCount(2)
+		->and($queries)->toHaveCount(3)
 		->and($queries[0])->not->toContain('4625')
 		->and($queries[1])->toBe(['4625'])
+		->and($queries[2])->toBe([''])
 		->and(array_keys($queries[0], '%link-3-updown', true))->toHaveCount(1);
 
 	foreach ($messages as $key => $message) {
@@ -658,7 +664,8 @@ it('names the catalogue vendor from a device sysDescr or its template', function
 it('scopes recommendations to the vendor of the sending Cacti device', function () {
 	$db = new PDO('sqlite::memory:');
 	$db->exec('CREATE TABLE syslog_recommendations (identifier TEXT, vendor TEXT, component TEXT,
-		severity INTEGER, message TEXT, explanation TEXT, recommended_action TEXT, reference TEXT)');
+		severity INTEGER, message TEXT, explanation TEXT, recommended_action TEXT, reference TEXT,
+		id INTEGER PRIMARY KEY, regex TEXT NOT NULL DEFAULT \'\', program TEXT NOT NULL DEFAULT \'\')');
 	$db->exec("INSERT INTO syslog_recommendations (identifier, vendor, explanation) VALUES
 		('4701', 'HPE', 'An HPE event.'), ('%LINK-3-UPDOWN', 'Cisco', 'A link changed state.'), ('GENERIC_CODE', '', 'Any vendor.')");
 	test_override('syslog_db_fetch_assoc_prepared', function ($sql, $params) use ($db) {
@@ -725,8 +732,10 @@ it('matches a forwarded systemd MESSAGE_ID from a Linux host against the Linux c
 	$records = syslog_recommendations_parse(syslog_recommendations_read_file(dirname(__DIR__, 2) . '/docs/linux.json.gz'))['records'];
 	$db      = new PDO('sqlite::memory:');
 	$db->exec('CREATE TABLE syslog_recommendations (identifier TEXT, vendor TEXT, component TEXT,
-		severity INTEGER, message TEXT, explanation TEXT, recommended_action TEXT, reference TEXT)');
-	$insert = $db->prepare('INSERT INTO syslog_recommendations VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+		severity INTEGER, message TEXT, explanation TEXT, recommended_action TEXT, reference TEXT,
+		id INTEGER PRIMARY KEY, regex TEXT NOT NULL DEFAULT \'\', program TEXT NOT NULL DEFAULT \'\')');
+	$insert = $db->prepare('INSERT INTO syslog_recommendations (identifier, vendor, component, severity, message, explanation, recommended_action, reference)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
 
 	foreach ($records as $record) {
 		$insert->execute([$record['identifier'], $record['vendor'], $record['component'], $record['severity'],
@@ -811,13 +820,23 @@ it('passes each displayed row host to the recommendation check on both log tabs'
 		->and($seen)->toContain('row-host-stored')->toContain('row-host-alert')->not->toContain('not this column');
 });
 
-it('does not query recommendations for an empty page or messages without candidates', function () {
+it('does not query for an empty page and loads patterns once for messages without candidates', function () {
 	test_override('syslog_db_fetch_assoc_prepared', static function () {
 		throw new RuntimeException('Unexpected recommendation query');
 	});
 
-	expect(syslog_recommendations_for_messages([]))->toBe([])
-		->and(syslog_recommendations_for_messages(['', ' - : , ']))->toBe([false, false]);
+	expect(syslog_recommendations_for_messages([]))->toBe([]);
+
+	$queries = [];
+	test_override('syslog_db_fetch_assoc_prepared', function ($sql) use (&$queries) {
+		$queries[] = $sql;
+
+		return [];
+	});
+
+	expect(syslog_recommendations_for_messages(['', ' - : , ', '...']))->toBe([false, false, false])
+		->and($queries)->toHaveCount(1)
+		->and($queries[0])->toContain('WHERE regex > ?');
 });
 
 it('bounds shared lookup batches instead of querying once per row', function () {
@@ -862,4 +881,219 @@ it('renders an accessible static lightbulb only for matching messages', function
 		->not->toContain('title=')
 		->not->toContain('onclick')
 		->not->toContain('data-action');
+});
+
+/**
+ * An in-memory recommendations table with the plugin's columns, wired to the
+ * syslog and Cacti database stubs. $devices maps a Cacti device description to
+ * its sysDescr, for vendor recognition.
+ */
+function recommendation_pattern_db(array $records, array $devices = []): PDO {
+	$db = new PDO('sqlite::memory:');
+	$db->exec("CREATE TABLE syslog_recommendations (id INTEGER PRIMARY KEY, identifier TEXT, vendor TEXT, component TEXT,
+		severity INTEGER, message TEXT, explanation TEXT, recommended_action TEXT, reference TEXT,
+		regex TEXT NOT NULL DEFAULT '', program TEXT NOT NULL DEFAULT '')");
+	$insert = $db->prepare('INSERT INTO syslog_recommendations (identifier, vendor, explanation, regex, program) VALUES (?, ?, ?, ?, ?)');
+
+	foreach ($records as $record) {
+		$insert->execute([$record[0], $record[1], 'Explained.', $record[2] ?? '', $record[3] ?? '']);
+	}
+
+	foreach (['syslog_db_fetch_assoc_prepared', 'syslog_db_fetch_cell_prepared'] as $function) {
+		test_override($function, function ($sql, $params) use ($db, $function) {
+			$statement = $db->prepare(str_replace('CHAR_LENGTH(', 'LENGTH(', $sql));
+			$statement->execute($params);
+
+			return $function === 'syslog_db_fetch_cell_prepared' ? $statement->fetchColumn() : $statement->fetchAll(PDO::FETCH_ASSOC);
+		});
+	}
+
+	test_override('db_fetch_assoc_prepared', function ($sql, $params) use ($devices) {
+		$rows = [];
+
+		if (str_contains($sql, 'WHERE h.description')) {
+			foreach ($params as $name) {
+				if (isset($devices[$name])) {
+					$rows[] = ['id' => count($rows) + 1, 'name' => $name, 'snmp_sysDescr' => $devices[$name], 'template' => ''];
+				}
+			}
+		}
+
+		return $rows;
+	});
+
+	return $db;
+}
+
+it('accepts a pattern with an optional program and rejects unusable ones, saying why', function (array $fields, ?string $reason) {
+	$why    = null;
+	$record = syslog_recommendation_normalize(array_merge(['identifier' => 'wazuh-5710', 'explanation' => 'Explained.'], $fields), $why);
+
+	if ($reason === null) {
+		expect($record)->toMatchArray($fields)->and($why)->toBeNull();
+	} else {
+		expect($record)->toBeNull()->and($why)->toContain($reason);
+	}
+})->with([
+	'pattern and program'   => [['regex' => 'Failed password for (invalid user )?\S+ from', 'program' => 'sshd'], null],
+	'program wildcards'     => [['regex' => 'x', 'program' => '*postfix*'], null],
+	'inner wildcard'        => [['regex' => 'x', 'program' => 'post*fix'], 'wildcard at its start or end'],
+	'pattern only'          => [['regex' => '(?i)out of memory'], null],
+	'invalid pattern'       => [['regex' => 'Failed (password'], 'not a valid regular expression'],
+	'matches empty message' => [['regex' => 'error|'], 'matches an empty message'],
+	'line break'            => [['regex' => "a\nb"], 'control characters'],
+	'too long'              => [['regex' => str_repeat('a', 1025)], 'longer than'],
+	'program alone'         => [['program' => 'sshd'], 'only used together with a pattern'],
+	'program with space'    => [['regex' => 'x', 'program' => 'my app'], 'contains spaces']
+]);
+
+it('exports pattern records with their pattern and program and imports them back unchanged', function () {
+	$row    = array_merge(recommendation_sample(['identifier' => 'wazuh-5710']), ['id' => 1, 'regex' => 'Failed password', 'program' => 'sshd']);
+	$plain  = array_merge(recommendation_sample(), ['id' => 2, 'regex' => '', 'program' => '']);
+	$parsed = syslog_recommendations_parse((string) json_encode([syslog_recommendation_export_record($row), syslog_recommendation_export_record($plain)]));
+
+	expect($parsed['records'][0])->toMatchArray(['regex' => 'Failed password', 'program' => 'sshd'])
+		->and($parsed['records'][1])->not->toHaveKeys(['regex', 'program'])
+		->and(syslog_recommendation_can_match($parsed['records'][0]))->toBeTrue();
+});
+
+it('matches pattern records by program and sender vendor, after identifier matches', function () {
+	recommendation_pattern_db([
+		['%LINK-3-UPDOWN', 'Cisco'],
+		['wazuh-5710', 'Linux', 'Failed password for invalid user', 'sshd'],
+		['generic-oom', '', '(?i)out of memory']
+	], [
+		'pattern-linux01'  => 'Linux linux01 6.1.0 #1 SMP x86_64',
+		'pattern-cisco01'  => 'Cisco IOS Software, C2960 Software'
+	]);
+
+	$ssh = 'Failed password for invalid user admin from 192.0.2.1 port 22 ssh2';
+
+	expect(array_column(syslog_recommendations_lookup($ssh, 3, 'pattern-linux01', 'sshd'), 'identifier'))->toBe(['wazuh-5710'])
+		->and(syslog_recommendations_lookup($ssh, 3, 'pattern-linux01', 'cron'))->toBe([])
+		->and(array_column(syslog_recommendations_lookup($ssh, 3, 'not-a-cacti-device', 'SSHD'), 'identifier'))->toBe(['wazuh-5710'])
+		->and(syslog_recommendations_lookup($ssh, 3, 'pattern-cisco01', 'sshd'))->toBe([])
+		->and(syslog_recommendations_lookup('wazuh-5710 appears as a word', 3, 'pattern-linux01', 'cron'))->toBe([])
+		->and(array_column(syslog_recommendations_lookup('%LINK-3-UPDOWN: Out of memory', 3, 'pattern-cisco01'), 'identifier'))
+		->toBe(['%LINK-3-UPDOWN', 'generic-oom']);
+
+	$messages = ['ssh' => $ssh, 'cron' => $ssh, 'cisco' => $ssh, 'oom' => 'kernel: Out of memory: Killed process 42'];
+	$hosts    = ['ssh' => 'pattern-linux01', 'cron' => 'pattern-linux01', 'cisco' => 'pattern-cisco01', 'oom' => 'pattern-cisco01'];
+	$programs = ['ssh' => 'sshd', 'cron' => 'cron', 'cisco' => 'sshd', 'oom' => 'kernel'];
+
+	expect(syslog_recommendations_for_messages($messages, $hosts, $programs))
+		->toBe(['ssh' => true, 'cron' => false, 'cisco' => false, 'oom' => true]);
+});
+
+it('treats a pattern that exhausts its backtracking budget as no match and restores the limit', function () {
+	recommendation_pattern_db([['catastrophic', '', '^(a+)+$']]);
+	$limit = ini_get('pcre.backtrack_limit');
+
+	expect(syslog_recommendations_for_messages(['row' => str_repeat('a', 40) . 'b']))->toBe(['row' => false])
+		->and(syslog_recommendations_for_messages(['row' => 'aaaa']))->toBe(['row' => true])
+		->and(ini_get('pcre.backtrack_limit'))->toBe($limit);
+});
+
+it('surfaces a failed pattern load instead of reporting no pattern matches', function () {
+	$errors = [];
+	test_override('syslog_db_fetch_assoc_prepared', function ($sql, $params) {
+		return str_contains($sql, 'regex > ?') ? false : [];
+	});
+	test_override('raise_message', function ($id, $message, $level) use (&$errors) {
+		$errors[] = [$message, $level];
+	});
+
+	expect(syslog_recommendations_for_messages(['a' => 'Failed password', 'b' => 'Out of memory']))->toBe(['a' => false, 'b' => false])
+		->and($errors)->toBe([['Recommendations could not be loaded.', MESSAGE_LEVEL_ERROR]]);
+});
+
+it('stops pattern checks for a page once the evaluation budget is used', function () {
+	$records = array_map(static fn ($id) => ['p' . $id, '', 'zzz' . $id . 'zzz'], range(1, SYSLOG_RECOMMENDATIONS_MAX_PATTERNS - 1));
+	recommendation_pattern_db(array_merge($records, [['needle', '', 'needle']]));
+
+	$per_message = intdiv(SYSLOG_RECOMMENDATIONS_MAX_PATTERN_CHECKS, SYSLOG_RECOMMENDATIONS_MAX_PATTERNS);
+	$messages    = ['first' => 'a needle'];
+
+	foreach (range(2, $per_message) as $id) {
+		$messages['m' . $id] = 'message ' . $id;
+	}
+
+	$messages['late'] = 'another needle';
+	$flags            = syslog_recommendations_for_messages($messages);
+	$checks           = 1;
+
+	expect($flags['first'])->toBeTrue()
+		->and($flags['late'])->toBeFalse()
+		->and(syslog_recommendation_pattern_ids('a needle', '', '', 1, $checks))->toBe([])
+		->and($checks)->toBe(0)
+		->and(syslog_recommendation_pattern_ids('a needle', '', '', 1))->toBe([SYSLOG_RECOMMENDATIONS_MAX_PATTERNS]);
+});
+
+it('matches program wildcards at the start or end of the program, ignoring case', function (string $wanted, string $program, bool $matches) {
+	expect(syslog_recommendation_program_matches(strtolower($wanted), strtolower($program)))->toBe($matches);
+})->with([
+	'exact'            => ['sshd', 'SSHD', true],
+	'exact only'       => ['sshd', 'sshd-session', false],
+	'prefix'           => ['postfix*', 'postfix/smtpd', true],
+	'prefix mismatch'  => ['postfix*', 'xpostfix', false],
+	'suffix'           => ['*/smtpd', 'postfix/smtpd', true],
+	'contains'         => ['*systemd*', 'systemd-logind', true],
+	'contains absent'  => ['*systemd*', 'cron', false]
+]);
+
+it('resolves row programs from the row or its program id for pattern checks', function () {
+	$db = recommendation_pattern_db([['wazuh-5710', '', 'Failed password', 'sshd']]);
+	$db->exec('CREATE TABLE syslog_programs (program_id INTEGER, program TEXT)');
+	$db->exec("INSERT INTO syslog_programs VALUES (7, 'sshd'), (8, 'cron')");
+
+	$rows = [
+		'id'    => ['message' => 'Failed password for root', 'host_id' => 1, 'program_id' => 7],
+		'other' => ['message' => 'Failed password for root', 'host_id' => 1, 'program_id' => 8],
+		'named' => ['logmsg' => 'Failed password for root', 'host' => 'h', 'program' => 'sshd', 'program_id' => 8]
+	];
+
+	expect(syslog_recommendation_program_names($rows))->toBe([7 => 'sshd', 8 => 'cron'])
+		->and(syslog_recommendation_program_names([['program' => 'sshd', 'program_id' => 7], ['program_id' => '']]))->toBe([])
+		->and(syslog_recommendations_for_rows(array_slice($rows, 0, 2), 'syslog', [], syslog_recommendation_program_names($rows)))
+		->toBe(['id' => true, 'other' => false])
+		->and(syslog_recommendations_for_rows(['named' => $rows['named']], 'alert'))->toBe(['named' => true]);
+});
+
+it('saves a pattern and program from the edit form and refuses an invalid pattern without writing', function () {
+	syslog_load_plugin_source('includes/functions.php');
+
+	if (!function_exists('recommendation_require_post')) {
+		function recommendation_require_post(): void {}
+	}
+
+	$save     = syslog_test_extract_function('syslog_recommendations.php', 'recommendation_save');
+	$writes   = [];
+	$messages = [];
+	test_override('syslog_db_fetch_cell_prepared', static fn () => '');
+	test_override('syslog_db_execute_prepared', function ($sql, $params) use (&$writes) {
+		$writes[] = [$sql, $params];
+
+		return true;
+	});
+	test_override('raise_message', function ($id, $text = '') use (&$messages) {
+		$messages[] = [$id, $text];
+	});
+
+	$GLOBALS['request'] = ['id' => '0', 'save_component_recommendation' => '1', 'vendor' => 'Linux', 'identifier' => 'wazuh-5710',
+		'explanation' => 'Explained.', 'regex' => 'Failed password', 'program' => 'sshd'];
+	$save();
+
+	expect($writes)->toHaveCount(1)
+		->and($writes[0][0])->toContain('regex, program')
+		->and(array_slice($writes[0][1], -2))->toBe(['Failed password', 'sshd'])
+		->and(array_column($messages, 0))->toBe([1]);
+
+	$writes   = [];
+	$messages = [];
+	$GLOBALS['request']['regex'] = 'Failed (password';
+	$save();
+
+	expect($writes)->toBe([])
+		->and($messages[0][0])->toBe('syslog_recommendation_invalid')
+		->and($messages[0][1])->toContain('a valid pattern');
 });

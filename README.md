@@ -774,8 +774,10 @@ which returns JSON.
 
 ### How recommendations are matched
 
-* Only the `identifier` column is matched. The vendor, component, severity,
-  message and explanation are shown but never searched.
+* For an identifier recommendation only the `identifier` column is matched.
+  The vendor, component, severity, message and explanation are shown but never
+  searched. Pattern recommendations are matched by their pattern instead; see
+  [Pattern recommendations](#pattern-recommendations).
 * The first 2,048 characters of the syslog message are split into words. A word
   is a run of letters, digits and `_ . - /` that may start with `%`; any other
   character (space, colon, comma, bracket, and so on) ends a word. In
@@ -812,7 +814,8 @@ which returns JSON.
   `Linux <hostname> <kernel> ...`) is a Linux device. Many network operating
   systems run on Linux, so a vendor named in either always wins.
 * When several recommendations match, the longest identifiers are shown first,
-  up to three.
+  up to three, followed by pattern recommendations when fewer than three
+  identifiers match.
 * Identifiers containing other characters, such as the `#` slot placeholder or
   the `|` alternatives in some vendor documentation (`%ASA|PIX-3-331001`), are
   stored and exported but can never match. The bundled data has 860 of them;
@@ -824,10 +827,55 @@ which returns JSON.
 The same rules are summarised under **How Recommendations Are Matched** on the
 Recommendations page.
 
+### Pattern recommendations
+
+Many messages, such as most Linux service messages, carry no stable code to use
+as an identifier. A recommendation with a **Pattern** (`regex` in JSON) is
+matched by that regular expression instead, and its identifier only names it
+(for example `wazuh-5710`).
+
+* The pattern is a PCRE regular expression without delimiters, such as
+  `Failed password for (invalid user )?\S+ from`. It is tested against the first
+  2,048 characters of the message and is case sensitive unless it starts with
+  `(?i)`.
+* An optional **Program** (`program` in JSON), such as `sshd`, limits the
+  pattern to messages whose syslog program is equal to it, ignoring case. A `*`
+  at the start or end matches any text there: `postfix*` matches
+  `postfix/smtpd`, and `*systemd*` matches `systemd-logind`. A `*` anywhere
+  else is rejected.
+* A pattern recommendation applies to every sender except a Cacti device
+  recognised as a different vendor, so Linux servers that are not Cacti devices
+  are covered. One with an empty vendor applies to every sender.
+* Patterns are checked when a recommendation is saved or imported: a pattern
+  that does not compile, contains control characters or line breaks, is longer
+  than 1,024 characters, or matches an empty message (and therefore every
+  message) is rejected, as is a program without a pattern.
+* Pattern recommendations are tried after identifier recommendations, oldest
+  first. At most 2,000 of them are used, which keeps them within PHP's cache of
+  compiled patterns. A pattern that needs excessive backtracking on a message is
+  treated as not matching it. When a page of messages is flagged, pattern
+  checks stop after 200,000 pattern evaluations, so a very large page (such as
+  Show All) cannot stall the request; rows beyond that point show only
+  identifier matches, and opening a message still lists its pattern matches.
+
+```json
+{
+  "vendor": "Linux",
+  "identifier": "wazuh-5710",
+  "regex": "Failed password for invalid user",
+  "program": "sshd",
+  "explanation": "An SSH login was attempted with a user name that does not exist."
+}
+```
+
+`regex` and `program` are omitted from exported records that do not use them,
+so catalogues without patterns keep their existing form. Older plugin versions
+ignore both fields and would import a pattern record as an identifier record.
+
 Manage them under Console > Syslog Settings > Recommendations (the
 Syslog Administration realm). You can add, edit, and delete records, filter by
-vendor and severity, and import or export them as JSON. A recommendation is
-identified by its vendor and identifier.
+vendor, severity and whether they match by identifier or pattern, and import or
+export them as JSON. A recommendation is identified by its vendor and identifier.
 
 The bundled Cisco data in `docs/cisco.json.gz` is loaded once, the first time
 the plugin is installed or upgraded to 5.0 (see

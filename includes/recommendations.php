@@ -33,9 +33,18 @@
  *         "vendor": "Cisco", "identifier": "%LINK-3-UPDOWN", "component": "LINK",
  *         "severity": "error", "message": "Interface [chars], changed state to [chars]",
  *         "explanation": "...", "recommended_action": "...", "reference": "https://..."
+ *       },
+ *       {
+ *         "vendor": "Linux", "identifier": "wazuh-5710", "regex": "Failed password for invalid user",
+ *         "program": "sshd", "explanation": "..."
  *       }
  *     ]
  *   }
+ *
+ * A record with a "regex" is a pattern record: it is matched by that PCRE
+ * pattern (and, when "program" is set, the message's program) instead of by
+ * its identifier, which then only names it. "regex" and "program" are
+ * optional and omitted from records that do not use them.
  */
 
 const SYSLOG_RECOMMENDATIONS_FORMAT    = 'syslog-recommendations';
@@ -60,6 +69,23 @@ const SYSLOG_RECOMMENDATIONS_IDENTIFIER = '%?[A-Za-z0-9_](?:[A-Za-z0-9_.\/-]*[A-
 // The same shape as a POSIX expression for SQL REGEXP, which MySQL 5.7, MySQL 8
 // and MariaDB all accept (no non-capturing groups or escapes).
 const SYSLOG_RECOMMENDATIONS_IDENTIFIER_SQL = '^%?[A-Za-z0-9_]([A-Za-z0-9_./-]*[A-Za-z0-9_])?$';
+
+// Pattern records. A pattern is stored without delimiters and wrapped in a
+// control character that validation forbids inside it, so no escaping is needed.
+const SYSLOG_RECOMMENDATIONS_REGEX_DELIMITER = "\x01";
+const SYSLOG_RECOMMENDATIONS_MAX_REGEX       = 1024;
+
+// Kept well below PHP's compiled-pattern cache (4,096 entries) so a page
+// does not recompile every pattern for every row.
+const SYSLOG_RECOMMENDATIONS_MAX_PATTERNS    = 2000;
+
+// Backtracking budget per pattern and message: a catastrophic pattern fails
+// quickly as "no match" instead of stalling the page.
+const SYSLOG_RECOMMENDATIONS_BACKTRACK_LIMIT = 100000;
+
+// Pattern evaluations allowed when flagging one page of messages, so a very
+// large page (Show All) cannot run millions of evaluations in one request.
+const SYSLOG_RECOMMENDATIONS_MAX_PATTERN_CHECKS = 200000;
 
 /**
  * Syslog severity names indexed by their RFC 5424 number.
@@ -140,7 +166,8 @@ function syslog_recommendation_text($value, int $max = SYSLOG_RECOMMENDATIONS_MA
  *
  * Besides the native field names, the common names used by other catalogues
  * are accepted (name/code/event_code, description/cause, action/resolution,
- * level, references).
+ * level, references). The optional "regex" and "program" keys are only added
+ * to the result when they are set.
  *
  * @param array<string, mixed> $input  The raw record.
  * @param string|null          $reason Set to why the record was rejected.
@@ -191,7 +218,126 @@ function syslog_recommendation_normalize(array $input, ?string &$reason = null):
 		return null;
 	}
 
+	$regex   = is_scalar($input['regex'] ?? null) ? trim((string) $input['regex']) : '';
+	$program = syslog_recommendation_text($input['program'] ?? '', 65);
+
+	if ($regex !== '') {
+		$reason = syslog_recommendation_regex_error($regex);
+
+		if ($reason !== null) {
+			return null;
+		}
+		$record['regex'] = $regex;
+	}
+
+	if ($program !== '') {
+		if ($regex === '') {
+			$reason = __('a program is only used together with a pattern', 'syslog');
+		} elseif (strlen($program) > 64 || preg_match('/\s/u', $program)) {
+			$reason = __('the program is longer than 64 characters or contains spaces', 'syslog');
+		} elseif (!preg_match('/^\*?[^*]+\*?$/D', $program)) {
+			$reason = __('the program may only have a * wildcard at its start or end', 'syslog');
+		}
+
+		if ($reason !== null) {
+			return null;
+		}
+		$record['program'] = $program;
+	}
+
 	return $record;
+}
+
+/**
+ * Whether a message's syslog program satisfies a record's program.
+ *
+ * The record's program is compared ignoring case. A leading * accepts any
+ * start and a trailing * any end, so postfix* matches postfix/smtpd and
+ * *systemd* matches systemd-logind.
+ *
+ * @param string $wanted  The record's program, lower case.
+ * @param string $program The message's program, lower case.
+ *
+ * @return bool True when the program matches.
+ */
+function syslog_recommendation_program_matches(string $wanted, string $program): bool {
+	$prefix = $wanted !== '' && $wanted[0] === '*';
+	$suffix = strlen($wanted) > 1 && substr($wanted, -1) === '*';
+	$core   = substr($wanted, $prefix ? 1 : 0, strlen($wanted) - ($prefix ? 1 : 0) - ($suffix ? 1 : 0));
+
+	if ($prefix && $suffix) {
+		return str_contains($program, $core);
+	}
+
+	if ($prefix) {
+		return str_ends_with($program, $core);
+	}
+
+	if ($suffix) {
+		return str_starts_with($program, $core);
+	}
+
+	return $program === $core;
+}
+
+/**
+ * Check that a pattern can be stored and matched safely.
+ *
+ * @param string $regex The PCRE pattern, without delimiters.
+ *
+ * @return string|null Why the pattern is unusable, or null when it is valid.
+ */
+function syslog_recommendation_regex_error(string $regex): ?string {
+	if (strlen($regex) > SYSLOG_RECOMMENDATIONS_MAX_REGEX) {
+		return __('the pattern is longer than %d characters', SYSLOG_RECOMMENDATIONS_MAX_REGEX, 'syslog');
+	}
+
+	if (preg_match('/[\x00-\x1f\x7f]/', $regex)) {
+		return __('the pattern contains control characters or line breaks (write them as escapes such as \t)', 'syslog');
+	}
+
+	// Compile errors are expected here; keep them out of the PHP and Cacti logs.
+	set_error_handler(static fn (): bool => true);
+
+	try {
+		$result = preg_match(syslog_recommendation_regex($regex), '');
+	} finally {
+		restore_error_handler();
+	}
+
+	if ($result === false) {
+		return __('the pattern is not a valid regular expression', 'syslog');
+	}
+
+	if ($result === 1) {
+		return __('the pattern matches an empty message, so it would match every message', 'syslog');
+	}
+
+	return null;
+}
+
+/**
+ * Wrap a stored pattern in its delimiters.
+ *
+ * @param string $regex The PCRE pattern, without delimiters.
+ *
+ * @return string The pattern ready for preg_match().
+ */
+function syslog_recommendation_regex(string $regex): string {
+	return SYSLOG_RECOMMENDATIONS_REGEX_DELIMITER . $regex . SYSLOG_RECOMMENDATIONS_REGEX_DELIMITER;
+}
+
+/**
+ * Whether a stored record can ever match a message: a pattern record always
+ * can (its pattern was validated), an identifier record only when the
+ * identifier has the shape of a message word.
+ *
+ * @param array<string, mixed> $record The normalized record or table row.
+ *
+ * @return bool True when the lookup can find it.
+ */
+function syslog_recommendation_can_match(array $record): bool {
+	return (string) ($record['regex'] ?? '') !== '' || syslog_recommendation_matchable((string) ($record['identifier'] ?? ''));
 }
 
 /**
@@ -299,20 +445,21 @@ function syslog_recommendations_parse(string $payload) {
 function syslog_recommendations_store(array $records, bool $overwrite): array {
 	$result = ['imported' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 0];
 
-	$columns = 'vendor, identifier, component, severity, message, explanation, recommended_action, reference';
-	$sql     = "INSERT INTO syslog_recommendations ($columns) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+	$columns = 'vendor, identifier, component, severity, message, explanation, recommended_action, reference, regex, program';
+	$sql     = "INSERT INTO syslog_recommendations ($columns) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
 	if ($overwrite) {
 		$sql .= ' ON DUPLICATE KEY UPDATE component = VALUES(component), severity = VALUES(severity),
 			message = VALUES(message), explanation = VALUES(explanation),
-			recommended_action = VALUES(recommended_action), reference = VALUES(reference)';
+			recommended_action = VALUES(recommended_action), reference = VALUES(reference),
+			regex = VALUES(regex), program = VALUES(program)';
 	} else {
 		$sql = str_replace('INSERT INTO', 'INSERT IGNORE INTO', $sql);
 	}
 
 	foreach ($records as $r) {
 		$params = [$r['vendor'], $r['identifier'], $r['component'], $r['severity'], $r['message'],
-			$r['explanation'], $r['recommended_action'], $r['reference']];
+			$r['explanation'], $r['recommended_action'], $r['reference'], $r['regex'] ?? '', $r['program'] ?? ''];
 
 		if (!syslog_db_execute_prepared($sql, $params)) {
 			$result['failed']++;
@@ -345,7 +492,7 @@ function syslog_recommendations_store(array $records, bool $overwrite): array {
  * @return array<string, mixed> The exported record.
  */
 function syslog_recommendation_export_record(array $row): array {
-	return [
+	$record = [
 		'vendor'             => (string) $row['vendor'],
 		'identifier'         => (string) $row['identifier'],
 		'component'          => (string) $row['component'],
@@ -355,6 +502,14 @@ function syslog_recommendation_export_record(array $row): array {
 		'recommended_action' => (string) $row['recommended_action'],
 		'reference'          => (string) $row['reference']
 	];
+
+	foreach (['regex', 'program'] as $field) {
+		if ((string) ($row[$field] ?? '') !== '') {
+			$record[$field] = (string) $row[$field];
+		}
+	}
+
+	return $record;
 }
 
 /**
@@ -742,67 +897,224 @@ function syslog_recommendation_scope_sql(string $scope, string $column): array {
 }
 
 /**
+ * Load the pattern records once per request.
+ *
+ * Only what matching needs is loaded; the matched rows are fetched in full
+ * afterwards. At most SYSLOG_RECOMMENDATIONS_MAX_PATTERNS patterns are used.
+ *
+ * @param bool $reset Forget the loaded patterns (used by tests).
+ *
+ * @return list<array{id: int, vendor: string, regex: string, program: string}>|false
+ *         The patterns, oldest first, or false when they could not be loaded.
+ */
+function syslog_recommendation_patterns(bool $reset = false): array|false {
+	static $patterns = null;
+
+	if ($reset) {
+		$patterns = null;
+
+		return [];
+	}
+
+	if ($patterns === null) {
+		$rows = syslog_db_fetch_assoc_prepared('SELECT id, vendor, regex, program
+			FROM syslog_recommendations
+			WHERE regex > ?
+			ORDER BY id
+			LIMIT ' . SYSLOG_RECOMMENDATIONS_MAX_PATTERNS,
+			[''],
+			false
+		);
+
+		if (!is_array($rows)) {
+			$patterns = false;
+
+			return false;
+		}
+
+		$patterns = [];
+
+		foreach ($rows as $row) {
+			if ((string) ($row['regex'] ?? '') === '') {
+				continue;
+			}
+
+			$patterns[] = [
+				'id'      => (int) $row['id'],
+				'vendor'  => (string) $row['vendor'],
+				'regex'   => syslog_recommendation_regex((string) $row['regex']),
+				'program' => strtolower((string) ($row['program'] ?? ''))
+			];
+		}
+	}
+
+	return $patterns;
+}
+
+/**
+ * Find the pattern records that match a message.
+ *
+ * A pattern record applies to a sender unless the sender is a Cacti device
+ * recognised as another vendor, and, when it names a program, only to
+ * messages from that program (ignoring case).
+ *
+ * @param string   $message The syslog message text.
+ * @param string   $program The syslog program of the message, if known.
+ * @param string   $vendor  The recognised vendor of the sender, or ''.
+ * @param int      $limit   The maximum number of matches to return.
+ * @param int|null $checks  When given, the pattern evaluations still allowed; each
+ *                          evaluation uses one, and none are run once it reaches 0.
+ *
+ * @return list<int> The ids of the matching records, oldest first.
+ */
+function syslog_recommendation_pattern_ids(string $message, string $program, string $vendor, int $limit, ?int &$checks = null): array {
+	$patterns = syslog_recommendation_patterns();
+
+	if (!$patterns || $limit < 1 || ($checks !== null && $checks < 1)) {
+		return [];
+	}
+
+	$message  = substr($message, 0, 2048);
+	$program  = strtolower(trim($program));
+	$previous = ini_get('pcre.backtrack_limit');
+	$budget   = min(SYSLOG_RECOMMENDATIONS_BACKTRACK_LIMIT, max(1, (int) $previous));
+	$out      = [];
+
+	ini_set('pcre.backtrack_limit', (string) $budget);
+
+	try {
+		foreach ($patterns as $pattern) {
+			if ($pattern['program'] !== '' && !syslog_recommendation_program_matches($pattern['program'], $program)) {
+				continue;
+			}
+
+			if ($pattern['vendor'] !== '' && $vendor !== '' && strcasecmp($pattern['vendor'], $vendor) !== 0) {
+				continue;
+			}
+
+			if ($checks !== null) {
+				if ($checks < 1) {
+					break;
+				}
+
+				$checks--;
+			}
+
+			if (@preg_match($pattern['regex'], $message) === 1) {
+				$out[] = $pattern['id'];
+
+				if (count($out) >= $limit) {
+					break;
+				}
+			}
+		}
+	} finally {
+		ini_set('pcre.backtrack_limit', (string) $previous);
+	}
+
+	return $out;
+}
+
+/**
  * Find the recommendations that apply to a syslog message.
  *
  * Candidates are matched under syslog_recommendation_scope(): when the sending
  * device's vendor is recognised and has records, only that vendor's records and
- * vendor-neutral records (an empty vendor) are considered.
+ * vendor-neutral records (an empty vendor) are considered. Pattern records are
+ * then tried under syslog_recommendation_pattern_ids().
  *
  * @param string $message The syslog message text.
  * @param int    $limit   The maximum number of recommendations to return.
  * @param string $host    The syslog host that sent the message, if known.
+ * @param string $program The syslog program of the message, if known.
  *
- * @return list<array<string, mixed>> The matching rows, longest identifier first.
+ * @return list<array<string, mixed>> The matching rows: identifier matches,
+ *                                    longest identifier first, then pattern matches.
  */
-function syslog_recommendations_lookup(string $message, int $limit = 3, string $host = ''): array {
+function syslog_recommendations_lookup(string $message, int $limit = 3, string $host = '', string $program = ''): array {
+	$limit      = max(1, $limit);
 	$candidates = syslog_recommendation_candidates($message);
+	$recognised = $host === '' ? '' : (syslog_recommendation_host_vendors([$host])[$host] ?? '');
+	$columns    = 'id, vendor, identifier, component, severity, message, explanation, recommended_action, reference, regex, program';
+	$rows       = [];
 
-	if (!$candidates) {
-		return [];
+	if ($candidates) {
+		$vendor = syslog_recommendation_scoped_vendor($recognised);
+		$groups = [];
+
+		foreach ($candidates as $candidate) {
+			$groups[syslog_recommendation_scope($vendor, $candidate)][] = $candidate;
+		}
+
+		$where  = [];
+		$params = [];
+
+		foreach ($groups as $scope => $identifiers) {
+			[$condition, $extra] = syslog_recommendation_scope_sql((string) $scope, 'vendor');
+
+			$where[] = '(identifier IN (' . implode(',', array_fill(0, count($identifiers), '?')) . ')' . $condition . ')';
+			$params  = array_merge($params, $identifiers, $extra);
+		}
+
+		$rows = syslog_db_fetch_assoc_prepared(
+			"SELECT $columns
+			FROM syslog_recommendations
+			WHERE regex = '' AND (" . implode(' OR ', $where) . ')
+			ORDER BY CHAR_LENGTH(identifier) DESC, vendor
+			LIMIT ' . $limit,
+			$params,
+			false
+		);
+		$rows = is_array($rows) ? $rows : [];
 	}
 
-	$vendor = $host === '' ? '' : syslog_recommendation_scoped_vendor(syslog_recommendation_host_vendors([$host])[$host] ?? '');
-	$groups = [];
+	$ids = syslog_recommendation_pattern_ids($message, $program, $recognised, $limit - count($rows));
 
-	foreach ($candidates as $candidate) {
-		$groups[syslog_recommendation_scope($vendor, $candidate)][] = $candidate;
+	if ($ids) {
+		$matched = syslog_db_fetch_assoc_prepared(
+			"SELECT $columns
+			FROM syslog_recommendations
+			WHERE id IN (" . implode(',', array_fill(0, count($ids), '?')) . ')',
+			$ids,
+			false
+		);
+		$by_id = [];
+
+		foreach (is_array($matched) ? $matched : [] as $row) {
+			$by_id[(int) $row['id']] = $row;
+		}
+
+		foreach ($ids as $id) {
+			if (isset($by_id[$id])) {
+				$rows[] = $by_id[$id];
+			}
+		}
 	}
 
-	$where  = [];
-	$params = [];
-
-	foreach ($groups as $scope => $identifiers) {
-		[$condition, $extra] = syslog_recommendation_scope_sql((string) $scope, 'vendor');
-
-		$where[] = '(identifier IN (' . implode(',', array_fill(0, count($identifiers), '?')) . ')' . $condition . ')';
-		$params  = array_merge($params, $identifiers, $extra);
-	}
-
-	$rows = syslog_db_fetch_assoc_prepared(
-		'SELECT vendor, identifier, component, severity, message, explanation, recommended_action, reference
-		FROM syslog_recommendations
-		WHERE ' . implode(' OR ', $where) . '
-		ORDER BY CHAR_LENGTH(identifier) DESC, vendor
-		LIMIT ' . max(1, $limit),
-		$params,
-		false
-	);
-
-	return is_array($rows) ? $rows : [];
+	return $rows;
 }
 
 /**
  * Check the displayed messages for recommendations using bounded, shared queries.
  *
- * Candidates are matched under the same scopes as syslog_recommendations_lookup().
+ * Candidates are matched under the same scopes as syslog_recommendations_lookup(),
+ * and messages without an identifier match are then tried against the pattern records,
+ * within SYSLOG_RECOMMENDATIONS_MAX_PATTERN_CHECKS evaluations; messages left when it
+ * is used up are flagged by identifier only (opening one still finds its patterns).
  *
  * @param array<int|string, string> $messages The messages keyed by their display row.
  * @param array<int|string, string> $hosts    The syslog host of each message, keyed like $messages.
+ * @param array<int|string, string> $programs The syslog program of each message, keyed like $messages.
  *
  * @return array<int|string, bool> Whether each message has a matching recommendation.
  */
-function syslog_recommendations_for_messages(array $messages, array $hosts = []): array {
+function syslog_recommendations_for_messages(array $messages, array $hosts = [], array $programs = []): array {
 	$available  = array_fill_keys(array_keys($messages), false);
+
+	if (!$messages) {
+		return $available;
+	}
+
 	$vendors    = $hosts ? syslog_recommendation_host_vendors(array_values($hosts)) : [];
 	$candidates = [];
 
@@ -825,7 +1137,7 @@ function syslog_recommendations_for_messages(array $messages, array $hosts = [])
 				WHERE EXISTS (
 					SELECT 1
 					FROM syslog_recommendations AS recommendations
-					WHERE recommendations.identifier = candidates.identifier' . $condition . '
+					WHERE recommendations.identifier = candidates.identifier AND recommendations.regex = \'\'' . $condition . '
 				)',
 				array_merge($batch, $extra)
 			);
@@ -844,27 +1156,95 @@ function syslog_recommendations_for_messages(array $messages, array $hosts = [])
 		}
 	}
 
+	if (!in_array(false, $available, true)) {
+		return $available;
+	}
+
+	$patterns = syslog_recommendation_patterns();
+
+	if ($patterns === false) {
+		raise_message('syslog_recommendations', __('Recommendations could not be loaded.', 'syslog'), MESSAGE_LEVEL_ERROR);
+
+		return array_fill_keys(array_keys($messages), false);
+	}
+
+	$checked = [];
+	$checks  = SYSLOG_RECOMMENDATIONS_MAX_PATTERN_CHECKS;
+
+	foreach ($messages as $key => $message) {
+		if (!$patterns || $checks < 1) {
+			break;
+		}
+
+		if (!$available[$key]) {
+			$vendor  = $vendors[(string) ($hosts[$key] ?? '')] ?? '';
+			$program = (string) ($programs[$key] ?? '');
+			$seen    = $vendor . "\0" . strtolower($program) . "\0" . $message;
+
+			if (!isset($checked[$seen])) {
+				$checked[$seen] = syslog_recommendation_pattern_ids($message, $program, $vendor, 1, $checks) !== [];
+			}
+
+			$available[$key] = $checked[$seen];
+		}
+	}
+
 	return $available;
+}
+
+/**
+ * Resolve the program names of displayed rows that carry only a program_id.
+ *
+ * @param array<int|string, array<string, mixed>> $rows The displayed rows.
+ *
+ * @return array<int|string, string> Program names keyed by syslog_programs id.
+ */
+function syslog_recommendation_program_names(array $rows): array {
+	$ids = [];
+
+	foreach ($rows as $row) {
+		if (!isset($row['program']) && isset($row['program_id']) && $row['program_id'] !== '') {
+			$ids[(int) $row['program_id']] = true;
+		}
+	}
+
+	if (!$ids) {
+		return [];
+	}
+
+	$ids   = array_keys($ids);
+	$names = syslog_db_fetch_assoc_prepared('SELECT program_id, program FROM syslog_programs
+		WHERE program_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids, false);
+	$out   = [];
+
+	foreach (is_array($names) ? $names : [] as $name) {
+		$out[(int) $name['program_id']] = (string) $name['program'];
+	}
+
+	return $out;
 }
 
 /**
  * Flag the displayed log rows that have a recommendation.
  *
  * Stored messages carry a syslog_hosts id, resolved through $hosts; alert log
- * rows carry the host name and message text (logmsg) directly.
+ * rows carry the host name and message text (logmsg) directly. A row's program
+ * is its program column or, failing that, its program_id resolved through $programs.
  *
- * @param array<int|string, array<string, mixed>> $rows  The displayed rows.
- * @param string                                  $tab   'syslog' for stored messages, otherwise the alert log.
- * @param array<int|string, string>               $hosts Host names keyed by syslog_hosts id, for the syslog tab.
+ * @param array<int|string, array<string, mixed>> $rows     The displayed rows.
+ * @param string                                  $tab      'syslog' for stored messages, otherwise the alert log.
+ * @param array<int|string, string>               $hosts    Host names keyed by syslog_hosts id, for the syslog tab.
+ * @param array<int|string, string>               $programs Program names keyed by syslog_programs id.
  *
  * @return array<int|string, bool> Whether each row has a matching recommendation.
  */
-function syslog_recommendations_for_rows(array $rows, string $tab, array $hosts = []): array {
+function syslog_recommendations_for_rows(array $rows, string $tab, array $hosts = [], array $programs = []): array {
 	$stored = $tab === 'syslog';
 
 	return syslog_recommendations_for_messages(
 		array_map(static fn (array $row): string => (string) ($row[$stored ? 'message' : 'logmsg'] ?? ''), $rows),
-		array_map(static fn (array $row): string => (string) ($stored ? ($hosts[$row['host_id'] ?? ''] ?? '') : ($row['host'] ?? '')), $rows)
+		array_map(static fn (array $row): string => (string) ($stored ? ($hosts[$row['host_id'] ?? ''] ?? '') : ($row['host'] ?? '')), $rows),
+		array_map(static fn (array $row): string => (string) ($row['program'] ?? ($programs[$row['program_id'] ?? ''] ?? '')), $rows)
 	);
 }
 
@@ -936,12 +1316,13 @@ function syslog_recommendations_labels(): array {
  *
  * @param string $message The syslog message text.
  * @param string $host    The syslog host that sent the message, if known.
+ * @param string $program The syslog program of the message, if known.
  *
  * @return string The JSON document. It always carries the localized labels so
  *                the browser needs no translation catalogue of its own.
  */
-function syslog_recommendations_lookup_json(string $message, string $host = ''): string {
-	$matches = syslog_recommendations_format(syslog_recommendations_lookup($message, 3, $host));
+function syslog_recommendations_lookup_json(string $message, string $host = '', string $program = ''): string {
+	$matches = syslog_recommendations_format(syslog_recommendations_lookup($message, 3, $host, $program));
 
 	return (string) json_encode([
 		'found'           => $matches !== [],

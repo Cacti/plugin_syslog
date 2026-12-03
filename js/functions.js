@@ -273,7 +273,7 @@ function initSyslogWorkspace() {
 			note(recSection.dataset.loading);
 			var call = data.source && data.id
 				? $.ajax({url: 'syslog.php', type: 'GET', dataType: 'json', data: {action: 'message_details', source: data.source, id: data.id, logtime: data.received || ''}})
-				: $.ajax({url: 'syslog.php', type: 'POST', dataType: 'json', data: {action: 'recommendation', message: data.message || '', host: data.device || '', __csrf_magic: csrfMagicToken}});
+				: $.ajax({url: 'syslog.php', type: 'POST', dataType: 'json', data: {action: 'recommendation', message: data.message || '', host: data.device || '', program: data.program || '', __csrf_magic: csrfMagicToken}});
 			call.done(function(result) {
 				if (token !== request) return;
 				if (result && result.record) render($.extend({}, result.record, {rules: result.rules || {}}));
@@ -1737,7 +1737,7 @@ function initSyslogReports() {
 function syslogRecommendationsUrl(extra) {
 	var params = $.extend({
 		filter: $('#filter').val(), vendor: $('#vendor').val(), severity: $('#severity').val(),
-		matchable: $('#matchable').val(), rows: $('#rows').val(), page: $('#page').val()
+		match_type: $('#match_type').val(), matchable: $('#matchable').val(), rows: $('#rows').val(), page: $('#page').val()
 	}, extra || {});
 
 	return 'syslog_recommendations.php?' + $.param(params);
@@ -1757,7 +1757,7 @@ function initSyslogRecommendations() {
 			loadPageNoHeader('syslog_recommendations.php?clear=1&header=false');
 		});
 
-		$('#vendor, #severity, #matchable, #rows').off('change').on('change', function() {
+		$('#vendor, #severity, #match_type, #matchable, #rows').off('change').on('change', function() {
 			loadPageNoHeader(syslogRecommendationsUrl({page: 1, header: 'false'}));
 		});
 
