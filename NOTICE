@@ -24,6 +24,9 @@ Openly licensed catalogues, distributed under their own licenses:
                              Trend Micro, Inc. (OSSEC). GPL-2.0-only, so the
                              "or later" option of the plugin's license does
                              not extend to this file.
+  docs/linux-curated.json.gz Written for this plugin (source:
+                             contrib/recommendations/linux-curated.json).
+                             Copyright The Cacti Group. GPL-2.0-or-later.
 
 Vendor-derived catalogues:
 
