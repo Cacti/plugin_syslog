@@ -525,7 +525,8 @@ function syslog_recommendation_candidates(string $message): array {
 
 /**
  * Name the catalogue vendor of a Cacti device from its SNMP sysDescr or, when
- * that names no recognised vendor, its device template name.
+ * that names no recognised vendor, its device template name. A device that
+ * names no network vendor but mentions Linux in either is a Linux device.
  *
  * The names match the vendor field of the bundled catalogues in docs/.
  *
@@ -566,6 +567,14 @@ function syslog_recommendation_vendor_from_device(string $sys_descr, string $tem
 			if (preg_match($pattern, $text)) {
 				return $vendor;
 			}
+		}
+	}
+
+	// Many network operating systems run on Linux and report it, so Linux is the
+	// fallback when neither the description nor the template names a vendor.
+	foreach ([$sys_descr, $template] as $text) {
+		if (preg_match('/\blinux\b/i', $text)) {
+			return 'Linux';
 		}
 	}
 

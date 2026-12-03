@@ -18,6 +18,7 @@ Catalogues that are not covered by this build:
 
 The final step is `contrib/recommendations/build_catalogues.py`. It is run once per vendor, with the
 extracted JSON on standard input (`build_catalogues.py hpe < hpe.json`), and writes `docs/<vendor>.json.gz`.
+For Linux, `contrib/recommendations/extract_systemd_catalog.py` produces the extracted JSON (see [Linux](#linux)).
 For each vendor it:
 
 1. Reads the extracted `<vendor>.json` (envelope `{"format":"syslog-recommendations","version":1,"recommendations":[...]}`).
@@ -197,6 +198,44 @@ had 5,578 records: the build drops the 694 without a description and one case-on
     the first variant is kept.
   - `FECD/5/PARITY ERROR` was skipped because its mnemonic contains a space.
   - Lines with a format version other than `%%01`, or without the `%%dd` header, will not match.
+
+## Linux
+
+**Records: 102** (systemd's own journal messages: units and jobs, PID 1, journald, logind sessions and seats,
+core dumps, the OOM killer, sleep and shutdown, time and time zone changes, resolved DNSSEC, machined, the
+watchdog, TPM and portable services).
+
+| Document | Release | License | URL | Retrieved |
+|---|---|---|---|---|
+| systemd journal message catalog (`catalog/systemd.catalog.in`) | systemd v262.2 | LGPL-2.1-or-later | https://github.com/systemd/systemd/blob/v262.2/catalog/systemd.catalog.in | 2026-12-03 |
+| Journal Message Catalogs (catalog format) | current | | https://systemd.io/CATALOG/ | 2026-12-03 |
+
+Build:
+
+```shell
+curl -fsSL https://raw.githubusercontent.com/systemd/systemd/v262.2/catalog/systemd.catalog.in -o systemd.catalog.in
+contrib/recommendations/extract_systemd_catalog.py \
+  https://github.com/systemd/systemd/blob/v262.2/catalog/systemd.catalog.in < systemd.catalog.in > linux.json
+contrib/recommendations/build_catalogues.py linux < linux.json
+```
+
+- **Identifier:** the journal `MESSAGE_ID`, 32 lower-case hexadecimal digits. Plain syslog does not carry it, so
+  the sending host's forwarder must append it to the message as `MESSAGE_ID=<id>` (see Linux and systemd
+  message IDs in the README). For example,
+  `Dec  3 10:46:17 web01 systemd[1]: Failed to start nginx.service - A high performance web server. MESSAGE_ID=be02cf6855d2428ba40df7e9d022f03d`
+  gives `be02cf6855d2428ba40df7e9d022f03d`.
+- **Fields:** `message` is the entry's `Subject`, `component` its `Defined-By` (`systemd` for every record) and
+  `explanation` its prose with the 76-column line wrapping joined into paragraphs. `Documentation` headers are
+  appended to the explanation. `severity` is `null` because catalog entries have no priority, and
+  `recommended_action` is empty because systemd puts any advice in the prose.
+- **Gaps and notes:**
+  - `@FIELD@` placeholders, such as `@UNIT@` or `@COREDUMP_PID@`, are journal field names that `journalctl -x`
+    fills in. They are kept as published.
+  - 20 entries, mostly fatal PID 1 errors such as `Init received fatal signal and dumped core`, have a Subject
+    but no prose. Their Subject is used as the explanation.
+  - Only the English entries are used. The catalog's translations (`systemd.<locale>.catalog.in`) are not.
+  - Catalogs shipped by other packages in `/usr/lib/systemd/catalog/`, such as dbus-broker's, are not included.
+  - Most Linux services (sshd, the kernel, postfix and so on) log without a `MESSAGE_ID`, so they are not covered.
 
 ## MikroTik
 
