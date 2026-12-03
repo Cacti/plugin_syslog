@@ -306,17 +306,6 @@ it('ships compressed catalogues that import without losing records or fields', f
 		->and(hash('sha256', json_encode($parsed['records'])))->toBe($digest)
 		->and(array_unique(array_column($parsed['records'], 'vendor')))->toBe([$vendor]);
 })->with([
-	'Cisco'              => ['cisco.json.gz', 'Cisco', 27318],
-	'Juniper'            => ['juniper.json.gz', 'Juniper', 14],
-	'Arista'             => ['arista.json.gz', 'Arista', 1047],
-	'Dell'               => ['dell.json.gz', 'Dell', 7142],
-	'HPE'                => ['hpe.json.gz', 'HPE', 4883],
-	'Huawei'             => ['huawei.json.gz', 'Huawei', 3686],
-	'NVIDIA'             => ['nvidia.json.gz', 'NVIDIA', 251],
-	'Nokia'              => ['nokia.json.gz', 'Nokia', 2016],
-	'Fortinet'           => ['fortinet.json.gz', 'Fortinet', 1462],
-	'Palo Alto Networks' => ['paloalto.json.gz', 'Palo Alto Networks', 364],
-	'MikroTik'           => ['mikrotik.json.gz', 'MikroTik', 11],
 	'Linux'              => ['linux.json.gz', 'Linux', 102],
 	'Linux (Wazuh)'      => ['linux-wazuh.json.gz', 'Linux', 411],
 	'Linux (curated)'    => ['linux-curated.json.gz', 'Linux', 70]

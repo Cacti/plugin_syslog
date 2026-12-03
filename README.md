@@ -807,9 +807,10 @@ which returns JSON.
   (`Linux <hostname> ...`) is ignored. The syslog host is matched to a device by
   description or hostname, ignoring case; when several devices match and they
   name different vendors, or any of them is unrecognised, the host is treated
-  as unrecognised. The recognised vendors use the names of the bundled
-  catalogues: Arista, Cisco, Dell, Fortinet, HPE, Huawei, Juniper, MikroTik,
-  Nokia, NVIDIA and Palo Alto Networks. A device that names none of them but
+  as unrecognised. The recognised vendors are Arista, Cisco, Dell, Fortinet,
+  HPE, Huawei, Juniper, MikroTik, Nokia, NVIDIA and Palo Alto Networks; give
+  your own recommendations for these devices the same vendor name. A device
+  that names none of them but
   mentions Linux in its description or template (a Net-SNMP agent reports
   `Linux <hostname> <kernel> ...`) is a Linux device. Many network operating
   systems run on Linux, so a vendor named in either always wins.
@@ -818,8 +819,7 @@ which returns JSON.
   identifiers match.
 * Identifiers containing other characters, such as the `#` slot placeholder or
   the `|` alternatives in some vendor documentation (`%ASA|PIX-3-331001`), are
-  stored and exported but can never match. The bundled data has 860 of them;
-  set **Can Match** to No on the Recommendations page to list them, and edit
+  stored and exported but can never match. Set **Can Match** to No on the Recommendations page to list them, and edit
   them into the exact code (for
   example `%ASA-3-331001`). Saving or importing such an identifier shows a
   note saying it cannot match.
@@ -883,47 +883,23 @@ Syslog Administration realm). You can add, edit, and delete records, filter by
 vendor, severity and whether they match by identifier or pattern, and import or
 export them as JSON. A recommendation is identified by its vendor and identifier.
 
-No catalogue is loaded automatically. Import the ones you need from the
-Recommendations page; see [Recommendation sources and licensing](#recommendation-sources-and-licensing)
-for the terms that cover each file. Before this change, `docs/cisco.json.gz`
-was loaded once when the plugin was installed or upgraded to 5.0. Records loaded
-that way are kept, and you can delete them on the Recommendations page (filter
-by vendor Cisco and use the Delete action). The Cisco catalogue retains the
-CEMDB/php-syslog-ng data and field values.
-
-A curated, manually importable Juniper EX Series catalogue is available in
-`docs/juniper.json.gz`. Its 14 ESWD records are based on Juniper's System Log
-Explorer; most source records provide an explanation but no recommended action.
-This is not a complete Juniper catalogue and is not automatically installed.
-Message templates use bracketed variable names and explanatory wording, not
-regular expressions.
-
-Further manually importable catalogues are built from each vendor's public
-message references. None of them is installed automatically, and none is
-complete. Explanations and actions are condensed from the vendor text; where a
-vendor documents no action the field is empty. The `reference` field of each
-record links to its source. [RECOMMENDATION_SOURCES.md](docs/RECOMMENDATION_SOURCES.md)
-lists the source documents, versions and retrieval dates of each file, and
-`contrib/recommendations/build_catalogues.py` is the final build step.
+Three catalogues are provided in `docs/`. None is loaded automatically: import
+the ones you need from the Recommendations page. Each record's `reference` field
+links to its source. [RECOMMENDATION_SOURCES.md](docs/RECOMMENDATION_SOURCES.md)
+lists the source documents and versions, and
+`contrib/recommendations/build_catalogues.py` is the final build step. See
+[Recommendation sources and licensing](#recommendation-sources-and-licensing) for
+the license of each file.
 
 | File | Vendor | Records | Coverage and identifier form |
 |------|--------|---------|------------------------------|
-| `docs/arista.json.gz` | Arista | 1,047 | EOS System Message Guide (EOS 4.15), `%FACILITY-SEV-MNEMONIC` such as `%LINEPROTO-5-UPDOWN`. Later EOS messages are missing. |
-| `docs/dell.json.gz` | Dell | 7,142 | PowerEdge iDRAC/CMC messages that can be sent to remote syslog (6,811, MessageID such as `PSU0003`), SmartFabric OS10 (327, `%IFM_ASTATE_UP`) and four OS9 messages (`%CHMGR-2-MAJOR_TEMP`). |
-| `docs/hpe.json.gz` | HPE | 4,883 | Comware 5 and 7 switches (`%10IFNET/3/PHY_UPDOWN`, the default log-host format), AOS-CX 10.17 and ArubaOS-Switch 16.10 event IDs (`4701`, `00076`), which have explanations but no actions. 694 AOS-CX and ArubaOS-Switch events are omitted because HPE's guides give no description for them. |
-| `docs/huawei.json.gz` | Huawei | 3,686 | CloudEngine S16700 and 9800/8800/6800 (VRP8) and S1720–S6720 (VRP5) Log References, `%01MODULE/SEV/MNEMONIC` such as `%01IFNET/4/IF_STATE`, as the lookup reads `%%01IFNET/4/IF_STATE(l)`. Devices that send another version number than `01` do not match. AR and NE routers are not included. |
-| `docs/nvidia.json.gz` | NVIDIA | 251 | Cumulus Linux 5.18 switchd messages keyed on the function name they contain, FRRouting `[EC nnnnnnnn]` error codes, and the GPU `Xid`/NVSwitch `SXid` families. |
-| `docs/nokia.json.gz` | Nokia | 2,016 | SR OS Log Events Guide 25.10, `APP-SEVERITY-EventName-EventID` such as `SYSTEM-WARNING-tmnxStateChange-2009`, using each event's default severity. An event whose severity was changed on the router does not match. 7210 SAS and SR Linux are not included. |
-| `docs/fortinet.json.gz` | Fortinet | 1,462 | FortiOS 7.6.8 Log Message Reference, every traffic, event and UTM log ID as the 10-digit `logid` sent on the wire (`logid="0100032001"`). The full ID is built from the documented type, subtype and message ID. Fortinet documents no recommended actions. |
-| `docs/paloalto.json.gz` | Palo Alto Networks | 364 | PAN-OS System log event IDs from the Syslog Severity Reference, such as `tunnel-status-down`. Generic event IDs (`general`, `auth`) and event IDs that are ordinary networking phrases other vendors also log (`link-down`, `admin-down`, `auth-fail`, `lacp-up`) are excluded. Few records have a recommended action. |
-| `docs/mikrotik.json.gz` | MikroTik | 11 | RouterOS has no message IDs and MikroTik publishes no message catalogue; only documented messages that carry a distinctive word are included (for example `hashtype`, `auto-initialization`, `hw-limit`, `bpdu-guard`, `CTSYNC`, `deassigned`). |
 | `docs/linux.json.gz` | Linux | 102 | systemd's journal message catalog (systemd v262.2), keyed on the 32-digit hexadecimal journal `MESSAGE_ID`, such as `be02cf6855d2428ba40df7e9d022f03d` for a failed unit start. Covers units, PID 1, journald, logind, core dumps, the OOM killer, shutdown and time changes. Only matches when the forwarder appends the ID; see [Linux and systemd message IDs](#linux-and-systemd-message-ids). |
 | `docs/linux-wazuh.json.gz` | Linux | 411 | [Pattern recommendations](#pattern-recommendations) converted from the Wazuh 4.14.11 ruleset: core Linux (syslog, kernel, sshd, PAM, su, sudo, systemd, auditd, AppArmor, firewalld, Docker, USB), mail (Postfix, Sendmail, Exim, Dovecot, Courier and others), network services (BIND, Unbound, FTP servers, Samba, Apache, nginx, Squid, OpenVPN and others) and databases and applications (MySQL, MariaDB, PostgreSQL, MongoDB, Redis, ClamAV, Puppet, FreeIPA). Matched by message text and program, so no forwarder change is needed. Explanations are Wazuh's one-line rule descriptions with its classification; there are no recommended actions. |
 | `docs/linux-curated.json.gz` | Linux | 70 | Hand-written pattern recommendations **with recommended actions** for the most important Linux kernel and service messages: out-of-memory kills, soft and hard lockups, hung tasks, RCU stalls, panics and oopses, machine-check and EDAC memory errors, thermal events, block, SATA, SCSI and NVMe errors, ext4, XFS and Btrfs errors, read-only remounts, full filesystems, software RAID, SMART, multipath, NFS and iSCSI, link, bonding, NIC and connection-tracking problems, time synchronisation, sshd, sudo, PAM, SELinux, AppArmor and audit events, systemd unit failures and crashes, and journald and rsyslog message loss. Import it together with `docs/linux-wazuh.json.gz`: recommendations with an action are shown first. |
 
-Numeric identifiers, such as HPE event IDs, Fortinet log IDs and FRRouting
-error codes, only match messages from a Cacti device whose vendor is recognised
-(see the matching rules above).
+Identifiers made only of digits only match messages from a Cacti device whose
+vendor is recognised, unless they are stored without a vendor (see the matching
+rules above).
 
 ### Linux and systemd message IDs
 
@@ -1019,49 +995,32 @@ it applies to and where its records come from. **Copyright and license** names
 who owns the source material and the terms it is published under. **How it was
 obtained** summarises how the records were produced.
 
-Three catalogues are openly licensed: the systemd catalogue
+All three catalogues are openly licensed: the systemd catalogue
 (LGPL-2.1-or-later), the Wazuh-derived catalogue (GPL-2.0 only, so the
 plugin's "or later" option does not extend to that file), and the curated
 Linux catalogue, which was written for this plugin and is covered by its own
-GPL-2.0-or-later. Those records keep
-their source's license and copyright notices. All the others are condensed from
-vendors' public documentation, which remains the copyright of the vendor under
-the website terms linked below. They are **not covered by this plugin's GPL**:
-the plugin's license grant applies to its code and to its openly licensed data,
-not to vendor-derived catalogues. Those records are short summaries that link
-back to the vendor's page in their `reference` field, and the vendor's own
-documentation is the authoritative text. Check the linked terms before you
-redistribute a catalogue outside your organisation. No catalogue is loaded
-automatically; each is imported only when an administrator chooses to.
+GPL-2.0-or-later. Their records keep their source's license and copyright
+notices. No catalogue is loaded automatically; each is imported only when an
+administrator chooses to.
 
 Every catalogue has a `.license` file next to it (for example
 `docs/linux-wazuh.json.gz.license`) with SPDX copyright and license tags, and
 the same information is in the `copyright`, `license`, `license_url` and
-`source` fields at the top of its JSON document. Vendor terms are named with
-`LicenseRef-` identifiers, such as `LicenseRef-Cisco-Terms-of-Use`; they refer
-to the vendor's terms of use and are not open licenses. The [NOTICE](NOTICE)
-file summarises the licensing of the whole plugin and states that the
-vendor-derived catalogues are separate works aggregated with it, not part of
-the plugin. This section describes where the data comes from; it is not legal
-advice. Source documents, versions and retrieval dates are listed in
-[RECOMMENDATION_SOURCES.md](docs/RECOMMENDATION_SOURCES.md).
+`source` fields at the top of its JSON document. The [NOTICE](NOTICE) file
+summarises the licensing of the whole plugin. This section describes where the
+data comes from; it is not legal advice. Source documents and versions are
+listed in [RECOMMENDATION_SOURCES.md](docs/RECOMMENDATION_SOURCES.md).
+
+The plugin does not ship recommendations derived from network vendors'
+documentation, because that documentation is not licensed for redistribution.
+You can create such records for your own use on the Recommendations page or
+import them from a file you build yourself.
 
 | Vendor | File | Source | Copyright and license | How it was obtained |
 |--------|------|--------|-----------------------|---------------------|
-| Arista | `docs/arista.json.gz` | EOS System Message Guide (EOS 4.15, 2015) | © Arista Networks, Inc.; proprietary documentation, [Arista Terms of Use](https://www.arista.com/en/terms-of-use) | Extracted from Internet Archive copies of the public EOS 4.15 System Message Guide PDF. |
-| Cisco | `docs/cisco.json.gz` | Cisco Error Message Database (CEMDB) | © Cisco and/or its affiliates; proprietary documentation, [Cisco Terms of Use](https://www.cisco.com/c/en/us/about/legal/terms-conditions.html) and [Copyright Use Policies](https://www.cisco.com/c/en/us/about/brand-center/copyright-use.html). The data was distributed with the GPL-2.0 php-syslog-ng project. | Converted from the CEMDB data shipped with php-syslog-ng; no longer loaded automatically. |
-| Dell | `docs/dell.json.gz` | PowerEdge Error and Event Messages Reference (EEMI), SmartFabric OS10 System Log Message Reference, OS9 configuration guide | © Dell Inc.; proprietary documentation, [Dell Terms of Use](https://www.dell.com/en-us/legal/lp/site-terms-of-use) | Extracted from Dell's public EEMI guide and OS10 and OS9 documentation pages. |
-| Fortinet | `docs/fortinet.json.gz` | FortiOS 7.6.8 Log Message Reference | © Fortinet, Inc.; proprietary documentation, [Fortinet Legal, Limited License](https://www.fortinet.com/corporate/about-us/legal) | Generated from the public FortiOS Log Message Reference pages; explanations are built from the documented message, type and level. |
-| HPE | `docs/hpe.json.gz` | Comware 5 and 7 System Log Messages References, AOS-CX 10.17 and ArubaOS-Switch 16.10 Event Log Message References | © Hewlett Packard Enterprise Development LP; proprietary documentation, [HPE Terms of Use](https://www.hpe.com/us/en/about/legal/terms-of-use.html) | Extracted from public HPE and Aruba log message reference guides on support.hpe.com. |
-| Huawei | `docs/huawei.json.gz` | CloudEngine and S-series (VRP5 and VRP8) Log References | © Huawei Technologies Co., Ltd.; proprietary documentation, [Huawei Terms of Use](https://www.huawei.com/en/legal) | Extracted from Huawei's public log references through its regional documentation mirror. |
-| Juniper | `docs/juniper.json.gz` | Juniper System Log Explorer (EX Series `ESWD` messages) | © Juniper Networks, Inc.; proprietary documentation, [Juniper Legal Notices](https://www.juniper.net/us/en/legal-notices.html) | Hand-curated from 14 EX Series entries in Juniper's public System Log Explorer. |
 | Linux | `docs/linux.json.gz` | systemd journal message catalog (systemd v262.2) | systemd contributors; open source, [LGPL-2.1-or-later](https://github.com/systemd/systemd/blob/v262.2/catalog/systemd.catalog.in) | Converted from systemd's `catalog/systemd.catalog.in` with `contrib/recommendations/extract_systemd_catalog.py`. |
 | Linux | `docs/linux-wazuh.json.gz` | Wazuh ruleset 4.14.11 (rules and decoders, based on OSSEC) | © Wazuh Inc., portions © Trend Micro Inc.; open source, [GPL-2.0](https://github.com/wazuh/wazuh/blob/v4.14.11/LICENSE) | Converted from the Wazuh rule and decoder XML with `contrib/recommendations/extract_wazuh_rules.py`. |
 | Linux | `docs/linux-curated.json.gz` | Written for this plugin; each record's `reference` links to the Linux kernel, man page or project documentation it relies on | © The Cacti Group; open source, [GPL-2.0-or-later](LICENSE), the plugin's own license | Written for this plugin from the linked documentation and kept, with sample messages that the unit tests check, in `contrib/recommendations/linux-curated.json`. |
-| MikroTik | `docs/mikrotik.json.gz` | RouterOS documentation pages on help.mikrotik.com | MikroTik; no license or terms are stated for the documentation | Hand-picked from messages documented on public RouterOS help pages. |
-| Nokia | `docs/nokia.json.gz` | SR OS 25.10 Log Events Guide | © Nokia; proprietary documentation, [Nokia Terms of Use](https://www.nokia.com/notices/terms/) | Extracted from the public SR OS Log Events Guide HTML pages. |
-| NVIDIA | `docs/nvidia.json.gz` | Cumulus Linux 5.18 switchd and FRRouting Log Message References, Xid errors, Fabric Manager SXid errors | © NVIDIA Corporation & affiliates. The Cumulus Linux switchd and FRRouting records come from NVIDIA networking documentation licensed [CC BY-NC-SA 4.0](https://docs.nvidia.com/networking-ethernet-software/license/) (non-commercial sharing with attribution, under the same license; not GPL-compatible). The Xid and SXid records come from documentation under the [NVIDIA Terms of Service](https://www.nvidia.com/en-us/about-nvidia/terms-of-service/). The FRRouting `[EC nnnnnnnn]` code numbers are defined by the GPL-2.0-or-later FRRouting software. | Extracted from NVIDIA's public Cumulus Linux, Xid and Fabric Manager documentation. |
-| Palo Alto Networks | `docs/paloalto.json.gz` | PAN-OS System Log Reference, System Log Fields and selected Knowledge Base articles | © Palo Alto Networks, Inc.; proprietary documentation, [Palo Alto Networks Terms of Use](https://www.paloaltonetworks.com/legal-notices/terms-of-use) | Extracted from the public PAN-OS System Log Reference; most explanations are generated from the documented message and severity. |
 
 ## Settings
 

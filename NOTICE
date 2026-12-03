@@ -12,9 +12,7 @@ The recommendation catalogues are data files that the plugin can import on
 request. None is loaded automatically. Each catalogue has a <file>.license
 file next to it with its SPDX copyright and license tags, and the same
 copyright, license, license_url and source fields at the top of its JSON
-document.
-
-Openly licensed catalogues, distributed under their own licenses:
+document. All are openly licensed and distributed under their own licenses:
 
   docs/linux.json.gz         systemd journal message catalog.
                              Copyright systemd contributors.
@@ -27,33 +25,6 @@ Openly licensed catalogues, distributed under their own licenses:
   docs/linux-curated.json.gz Written for this plugin (source:
                              contrib/recommendations/linux-curated.json).
                              Copyright The Cacti Group. GPL-2.0-or-later.
-
-Vendor-derived catalogues:
-
-  docs/arista.json.gz, docs/cisco.json.gz, docs/dell.json.gz,
-  docs/fortinet.json.gz, docs/hpe.json.gz, docs/huawei.json.gz,
-  docs/juniper.json.gz, docs/mikrotik.json.gz, docs/nokia.json.gz,
-  docs/nvidia.json.gz, docs/paloalto.json.gz
-
-These catalogues are separate works aggregated with the Syslog plugin. They are
-not part of the plugin and are not licensed under the GNU General Public
-License. Their content is condensed from the vendors' public documentation,
-which remains Copyright its respective owners, all rights reserved, and is
-subject to each owner's terms. Their .license files name those terms with
-LicenseRef- identifiers (for example LicenseRef-Cisco-Terms-of-Use); these are
-references to the vendor's terms of use, not open licenses. The terms are
-linked from the "Recommendation sources and licensing" section of README.md
-and in each file's license_url field. The catalogues are provided for
-reference and interoperability with the vendors' products. Check the vendor's
-terms before redistributing a catalogue outside your organisation.
-
-docs/nvidia.json.gz is partly openly licensed: its Cumulus Linux switchd and
-FRRouting records come from NVIDIA networking documentation licensed under
-Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
-(CC-BY-NC-SA-4.0, https://docs.nvidia.com/networking-ethernet-software/license/),
-which permits non-commercial sharing with attribution under the same license.
-That license is not compatible with the GPL. Its Xid and SXid records come from
-documentation under the NVIDIA Terms of Service.
 
 Trademarks are the property of their respective owners. This notice describes
 where the data comes from and is not legal advice.
