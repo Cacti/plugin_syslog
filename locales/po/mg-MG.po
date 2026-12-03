@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-11-20 14:13-0500\n"
+"POT-Creation-Date: 2026-12-03 11:25-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Malagasy\n"
@@ -818,6 +818,38 @@ msgstr "misy elanelana na fahatapahan'andalana ny famantarana"
 #: includes/recommendations.php
 msgid "it has neither an explanation nor a recommended action"
 msgstr "tsy misy fanazavana na hetsika soso-kevitra izy"
+
+#: includes/recommendations.php
+msgid "a program is only used together with a pattern"
+msgstr ""
+
+#: includes/recommendations.php
+#, fuzzy
+#| msgid "the identifier is longer than 190 characters"
+msgid "the program is longer than 64 characters or contains spaces"
+msgstr "mihoatra ny tarehin-tsoratra 190 ny famantarana"
+
+#: includes/recommendations.php
+msgid "the program may only have a * wildcard at its start or end"
+msgstr ""
+
+#: includes/recommendations.php
+#, fuzzy, php-format
+#| msgid "the identifier is longer than 190 characters"
+msgid "the pattern is longer than %d characters"
+msgstr "mihoatra ny tarehin-tsoratra 190 ny famantarana"
+
+#: includes/recommendations.php
+msgid "the pattern contains control characters or line breaks (write them as escapes such as \\t)"
+msgstr ""
+
+#: includes/recommendations.php
+msgid "the pattern is not a valid regular expression"
+msgstr ""
+
+#: includes/recommendations.php
+msgid "the pattern matches an empty message, so it would match every message"
+msgstr ""
 
 #: includes/recommendations.php
 msgid "it is not a JSON object"
@@ -1710,8 +1742,8 @@ msgstr "Andro"
 msgid "Field"
 msgstr "Saha"
 
-#: lib/syslog_dashboard.php syslog.php syslog_alerts.php syslog_removal.php
-#: syslog_reports.php
+#: lib/syslog_dashboard.php syslog.php syslog_alerts.php
+#: syslog_recommendations.php syslog_removal.php syslog_reports.php
 msgid "Program"
 msgstr "Rindranasa"
 
@@ -3463,8 +3495,9 @@ msgid "Use priority exception"
 msgstr "Ampiasao ny fanavahana laharam-pahamehana"
 
 #: syslog_recommendations.php
-#, php-format
-msgid "The recommendation was not saved because %s. Enter an identifier without spaces and at least an explanation or a recommended action."
+#, fuzzy, php-format
+#| msgid "The recommendation was not saved because %s. Enter an identifier without spaces and at least an explanation or a recommended action."
+msgid "The recommendation was not saved because %s. Enter an identifier without spaces, at least an explanation or a recommended action, and, for a pattern recommendation, a valid pattern."
 msgstr "Tsy voatahiry ny tolo-kevitra satria %s. Ampidiro ny famantarana tsy misy elanelana ary farafaharatsiny fanazavana na hetsika atolotra."
 
 #: syslog_recommendations.php
@@ -3517,7 +3550,9 @@ msgid "Import Recommendations from Local File"
 msgstr "Manafatra Soso-kevitra avy amin'ny Rakitra Eto An-toerana"
 
 #: syslog_recommendations.php
-msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference."
+#, fuzzy
+#| msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference."
+msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference, plus regex and program for pattern recommendations."
 msgstr "Safidio ny rakitra .json na .json.gz ao amin'ny solosainao. Ampiasao ny fiasa Fanondranana hijerena ny endrika andrasana: lisitry ny firaketana misy vendor, identifier, component, severity, message, explanation, recommended_action ary reference."
 
 #: syslog_recommendations.php
@@ -3573,8 +3608,22 @@ msgid "Identifier"
 msgstr "Famantarana"
 
 #: syslog_recommendations.php
-msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. See How Recommendations Are Matched on the list page."
+#, fuzzy
+#| msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. See How Recommendations Are Matched on the list page."
+msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. For a pattern recommendation it only names the record. See How Recommendations Are Matched on the list page."
 msgstr "Ny kaody hafatra hotadiavina, ohatra %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN na 4625. Tsy maintsy mitovy amin'ny teny iray manontolo ao amin'ny hafatra syslog izany (litera, isa ary _ . - /); ny % eo aloha dia ara-bakiteny ary tsy maintsy mifanaraka araka ny nanoratana azy. Tsy manavaka sorabaventy sy soramandry ny fifanitsiana. Jereo ny Fomba Fampifanitsiana ny Tolo-kevitra ao amin'ny pejy lisitra."
+
+#: syslog_recommendations.php
+msgid "Optional. A PCRE regular expression, without delimiters, that the message must match, for example Failed password for (invalid user )?\\S+ from. When set, the recommendation is matched by this pattern instead of by its identifier. The match is case sensitive unless the pattern starts with (?i), and the pattern must not match an empty message."
+msgstr ""
+
+#: syslog_recommendations.php
+msgid "Pattern"
+msgstr ""
+
+#: syslog_recommendations.php
+msgid "Optional, and only used with a pattern. The syslog program the message must come from, for example sshd. The match is not case sensitive. A * at the start or end matches any text there: postfix* matches postfix/smtpd and *systemd* matches systemd-logind."
+msgstr ""
 
 #: syslog_recommendations.php
 msgid "Component"
@@ -3617,7 +3666,9 @@ msgid "A lightbulb before the message marks matching recommendations on the Syst
 msgstr "Ny takamoa kely eo alohan'ny hafatra dia manamarika ireo soso-kevitra mifanaraka eo amin'ny vakitenin'ny Tatitry ny rafitra sy Tatitry ny fanairana. Tsindrio ny hafatra hamakiana azy ireo ao amin'ny takelaka antsipiriany. Ny fanatonana amin'ny totozy dia tsy mangataka amin'ny lohamilina velively."
 
 #: syslog_recommendations.php
-msgid "Only the <b>Identifier</b> column is used for matching. The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
+#, fuzzy
+#| msgid "Only the <b>Identifier</b> column is used for matching. The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
+msgid "For an identifier recommendation only the <b>Identifier</b> column is used for matching; a pattern recommendation is matched by its <b>Pattern</b> instead (see the last item). The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
 msgstr "Ny tsanganana <b>Famantarana</b> ihany no ampiasaina amin'ny fampifanandrifiana. Aseho ao amin'ny takelaka antsipiriany ny mpamatsy, singa, hamafiny, hafatra ary fanazavana fa tsy karohina mihitsy."
 
 #: syslog_recommendations.php
@@ -3641,8 +3692,18 @@ msgid "Identifiers that contain other characters, such as the <code>#</code> slo
 msgstr "Tazomina sy aondrana ireo famantarana izay misy litera na marika hafa, toy ny toerana fametrahana <code>#</code> na ny safidy <code>|</code> ao amin'ny antontan-taratasin'ny mpivarotra sasany (ohatra <code>%ASA|PIX-3-331001</code>), saingy tsy afaka mifanaraka mihitsy. Ataovy Tsia ny <b>Afaka mifanaraka</b> mba hitanisana azy ireo, ary ovao ho ny kaody marina izy ireo, ohatra <code>%ASA-3-331001</code>."
 
 #: syslog_recommendations.php
+msgid "A recommendation with a <b>Pattern</b> is matched by that regular expression instead of by its identifier, and only against messages from its <b>Program</b> when one is set. It applies to every sender except a Cacti device recognised as a different vendor. Pattern recommendations are tried after identifier recommendations, oldest first, when fewer than three identifiers match."
+msgstr ""
+
+#: syslog_recommendations.php
 msgid "How Recommendations Are Matched"
 msgstr "Ny fomba fampifanarahana ny soso-kevitra"
+
+#: syslog_recommendations.php
+#, fuzzy
+#| msgid "Match Type"
+msgid "Match By"
+msgstr "Karazana fifanarahana"
 
 #: syslog_recommendations.php
 msgid "Can Match"
@@ -4088,4 +4149,3 @@ msgstr "Ahitsio ny rafi-panoratana fangatahana raha hampiasa ny mpanamboatra fan
 #: syslog_saved_searches.php
 msgid "Choose a field, operator, and value. Use AND, OR, NOT, or Group to build the query. Changes apply to this shared template for all users."
 msgstr "Safidio ny saha, ny mpampiasa kajy, ary ny sanda. Ampiasao ny AND, OR, NOT, na Vondrona mba hananganana ny fangatahana. Ny fanovana dia mihatra amin'ity modely nozaraina ity ho an'ny mpampiasa rehetra."
-
