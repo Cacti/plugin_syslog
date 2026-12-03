@@ -4,7 +4,19 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 msgid ""
-msgstr "Project-Id-Version: \nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-11-20 14:13-0500\nPO-Revision-Date: 2026-11-26 10:50+0000\nLast-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\nLanguage-Team: Dutch <https://translate.cacti.net/projects/cacti/syslog/nl/>\nLanguage: nl-NL\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: developers@cacti.net\n"
+"POT-Creation-Date: 2026-12-03 11:25-0500\n"
+"PO-Revision-Date: 2026-11-26 10:50+0000\n"
+"Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
+"Language-Team: Dutch <https://translate.cacti.net/projects/cacti/syslog/nl/>\n"
+"Language: nl-NL\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 5.11.4\n"
 
 #: includes/functions.php includes/settings.php
 #, php-format
@@ -807,6 +819,38 @@ msgstr "de identificatie bevat spaties of regeleinden"
 #: includes/recommendations.php
 msgid "it has neither an explanation nor a recommended action"
 msgstr "het heeft noch een uitleg noch een aanbevolen actie"
+
+#: includes/recommendations.php
+msgid "a program is only used together with a pattern"
+msgstr ""
+
+#: includes/recommendations.php
+#, fuzzy
+#| msgid "the identifier is longer than 190 characters"
+msgid "the program is longer than 64 characters or contains spaces"
+msgstr "de identificatie is langer dan 190 tekens"
+
+#: includes/recommendations.php
+msgid "the program may only have a * wildcard at its start or end"
+msgstr ""
+
+#: includes/recommendations.php
+#, fuzzy, php-format
+#| msgid "the identifier is longer than 190 characters"
+msgid "the pattern is longer than %d characters"
+msgstr "de identificatie is langer dan 190 tekens"
+
+#: includes/recommendations.php
+msgid "the pattern contains control characters or line breaks (write them as escapes such as \\t)"
+msgstr ""
+
+#: includes/recommendations.php
+msgid "the pattern is not a valid regular expression"
+msgstr ""
+
+#: includes/recommendations.php
+msgid "the pattern matches an empty message, so it would match every message"
+msgstr ""
 
 #: includes/recommendations.php
 msgid "it is not a JSON object"
@@ -1699,8 +1743,8 @@ msgstr "Dag"
 msgid "Field"
 msgstr "Veld"
 
-#: lib/syslog_dashboard.php syslog.php syslog_alerts.php syslog_removal.php
-#: syslog_reports.php
+#: lib/syslog_dashboard.php syslog.php syslog_alerts.php
+#: syslog_recommendations.php syslog_removal.php syslog_reports.php
 msgid "Program"
 msgstr "Programma"
 
@@ -3452,8 +3496,9 @@ msgid "Use priority exception"
 msgstr "Prioriteitsuitzondering gebruiken"
 
 #: syslog_recommendations.php
-#, php-format
-msgid "The recommendation was not saved because %s. Enter an identifier without spaces and at least an explanation or a recommended action."
+#, fuzzy, php-format
+#| msgid "The recommendation was not saved because %s. Enter an identifier without spaces and at least an explanation or a recommended action."
+msgid "The recommendation was not saved because %s. Enter an identifier without spaces, at least an explanation or a recommended action, and, for a pattern recommendation, a valid pattern."
 msgstr "De aanbeveling is niet opgeslagen omdat %s. Voer een identificatie zonder spaties in en ten minste een uitleg of een aanbevolen actie."
 
 #: syslog_recommendations.php
@@ -3506,7 +3551,9 @@ msgid "Import Recommendations from Local File"
 msgstr "Aanbevelingen importeren uit lokaal bestand"
 
 #: syslog_recommendations.php
-msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference."
+#, fuzzy
+#| msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference."
+msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference, plus regex and program for pattern recommendations."
 msgstr "Selecteer een .json- of .json.gz-bestand op uw lokale computer. Gebruik de functie Exporteren om de verwachte indeling te bekijken: een lijst met records met vendor, identifier, component, severity, message, explanation, recommended_action en reference."
 
 #: syslog_recommendations.php
@@ -3562,8 +3609,22 @@ msgid "Identifier"
 msgstr "Identificatie"
 
 #: syslog_recommendations.php
-msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. See How Recommendations Are Matched on the list page."
+#, fuzzy
+#| msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. See How Recommendations Are Matched on the list page."
+msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. For a pattern recommendation it only names the record. See How Recommendations Are Matched on the list page."
 msgstr "De berichtcode waarnaar gezocht moet worden, bijvoorbeeld %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN of 4625. Deze moet overeenkomen met een volledig woord van het syslog-bericht (letters, cijfers en _ . - /); een voorloop-% is letterlijk en moet precies zo overeenkomen. De overeenkomst is niet hoofdlettergevoelig. Zie Hoe aanbevelingen worden vergeleken op de lijstpagina."
+
+#: syslog_recommendations.php
+msgid "Optional. A PCRE regular expression, without delimiters, that the message must match, for example Failed password for (invalid user )?\\S+ from. When set, the recommendation is matched by this pattern instead of by its identifier. The match is case sensitive unless the pattern starts with (?i), and the pattern must not match an empty message."
+msgstr ""
+
+#: syslog_recommendations.php
+msgid "Pattern"
+msgstr ""
+
+#: syslog_recommendations.php
+msgid "Optional, and only used with a pattern. The syslog program the message must come from, for example sshd. The match is not case sensitive. A * at the start or end matches any text there: postfix* matches postfix/smtpd and *systemd* matches systemd-logind."
+msgstr ""
 
 #: syslog_recommendations.php
 msgid "Component"
@@ -3606,7 +3667,9 @@ msgid "A lightbulb before the message marks matching recommendations on the Syst
 msgstr "Een gloeilampje vóór het bericht markeert overeenkomende aanbevelingen op de tabbladen Systeemlogboeken en Waarschuwingslogboeken. Klik op het bericht om ze in het detailpaneel te lezen. Aanwijzen doet nooit een verzoek naar de server."
 
 #: syslog_recommendations.php
-msgid "Only the <b>Identifier</b> column is used for matching. The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
+#, fuzzy
+#| msgid "Only the <b>Identifier</b> column is used for matching. The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
+msgid "For an identifier recommendation only the <b>Identifier</b> column is used for matching; a pattern recommendation is matched by its <b>Pattern</b> instead (see the last item). The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
 msgstr "Alleen de kolom <b>Identifier</b> wordt gebruikt voor overeenkomsten. De leverancier, component, ernst, het bericht en de toelichting worden weergegeven in het detailpaneel, maar worden nooit doorzocht."
 
 #: syslog_recommendations.php
@@ -3630,8 +3693,18 @@ msgid "Identifiers that contain other characters, such as the <code>#</code> slo
 msgstr "Identifiers die andere tekens bevatten, zoals de tijdelijke aanduiding <code>#</code> voor een slot of de alternatieven met <code>|</code> in sommige leveranciersdocumentatie (bijvoorbeeld <code>%ASA|PIX-3-331001</code>), worden bewaard en geëxporteerd maar kunnen nooit overeenkomen. Stel <b>Kan overeenkomen</b> in op Nee om ze weer te geven en bewerk ze naar de exacte code, bijvoorbeeld <code>%ASA-3-331001</code>."
 
 #: syslog_recommendations.php
+msgid "A recommendation with a <b>Pattern</b> is matched by that regular expression instead of by its identifier, and only against messages from its <b>Program</b> when one is set. It applies to every sender except a Cacti device recognised as a different vendor. Pattern recommendations are tried after identifier recommendations, oldest first, when fewer than three identifiers match."
+msgstr ""
+
+#: syslog_recommendations.php
 msgid "How Recommendations Are Matched"
 msgstr "Hoe aanbevelingen worden gekoppeld"
+
+#: syslog_recommendations.php
+#, fuzzy
+#| msgid "Match Type"
+msgid "Match By"
+msgstr "Wedstrijd Type"
 
 #: syslog_recommendations.php
 msgid "Can Match"
