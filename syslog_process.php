@@ -600,16 +600,19 @@ function syslog_worker_main($debug = false) {
 	if (!syslog_processing_master_alive((int) $master_pid)) {
 		cacti_log(sprintf('WARNING: Syslog child %s exited; the processing run that launched it (master pid %d) is no longer running', $child, (int) $master_pid), false, 'SYSLOG');
 
-		// Report the failure so the master stops waiting for this child
-		// and counts the phase as failed.
-		set_config_option('stats_syslog_child_' . $child, json_encode([
-			'child'   => $child,
-			'run_id'  => $run_id,
-			'phase'   => $phase,
-			'moved'   => 0,
-			'success' => false,
-			'reason'  => 'master',
-		]));
+		// A replacement master owns the reusable worker statistics slots.
+		$registered_pid = db_fetch_cell_prepared("SELECT pid FROM processes
+			WHERE tasktype = 'syslog' AND taskname = 'master' AND taskid = ?", [$GLOBALS['config']['poller_id']]);
+		if ($registered_pid !== false && (!$registered_pid || (int) $registered_pid === (int) $master_pid)) {
+			set_config_option('stats_syslog_child_' . $child, json_encode([
+				'child'   => $child,
+				'run_id'  => $run_id,
+				'phase'   => $phase,
+				'moved'   => 0,
+				'success' => false,
+				'reason'  => 'master',
+			]));
+		}
 
 		unregister_process('syslog', 'child', $child);
 
