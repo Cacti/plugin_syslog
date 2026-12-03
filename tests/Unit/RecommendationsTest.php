@@ -994,6 +994,41 @@ it('treats a pattern that exhausts its backtracking budget as no match and resto
 		->and(ini_get('pcre.backtrack_limit'))->toBe($limit);
 });
 
+it('surfaces a failed pattern load instead of reporting no pattern matches', function () {
+	$errors = [];
+	test_override('syslog_db_fetch_assoc_prepared', function ($sql, $params) {
+		return str_contains($sql, 'regex > ?') ? false : [];
+	});
+	test_override('raise_message', function ($id, $message, $level) use (&$errors) {
+		$errors[] = [$message, $level];
+	});
+
+	expect(syslog_recommendations_for_messages(['a' => 'Failed password', 'b' => 'Out of memory']))->toBe(['a' => false, 'b' => false])
+		->and($errors)->toBe([['Recommendations could not be loaded.', MESSAGE_LEVEL_ERROR]]);
+});
+
+it('stops pattern checks for a page once the evaluation budget is used', function () {
+	$records = array_map(static fn ($id) => ['p' . $id, '', 'zzz' . $id . 'zzz'], range(1, SYSLOG_RECOMMENDATIONS_MAX_PATTERNS - 1));
+	recommendation_pattern_db(array_merge($records, [['needle', '', 'needle']]));
+
+	$per_message = intdiv(SYSLOG_RECOMMENDATIONS_MAX_PATTERN_CHECKS, SYSLOG_RECOMMENDATIONS_MAX_PATTERNS);
+	$messages    = ['first' => 'a needle'];
+
+	foreach (range(2, $per_message) as $id) {
+		$messages['m' . $id] = 'message ' . $id;
+	}
+
+	$messages['late'] = 'another needle';
+	$flags            = syslog_recommendations_for_messages($messages);
+	$checks           = 1;
+
+	expect($flags['first'])->toBeTrue()
+		->and($flags['late'])->toBeFalse()
+		->and(syslog_recommendation_pattern_ids('a needle', '', '', 1, $checks))->toBe([])
+		->and($checks)->toBe(0)
+		->and(syslog_recommendation_pattern_ids('a needle', '', '', 1))->toBe([SYSLOG_RECOMMENDATIONS_MAX_PATTERNS]);
+});
+
 it('matches program wildcards at the start or end of the program, ignoring case', function (string $wanted, string $program, bool $matches) {
 	expect(syslog_recommendation_program_matches(strtolower($wanted), strtolower($program)))->toBe($matches);
 })->with([

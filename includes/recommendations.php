@@ -83,6 +83,10 @@ const SYSLOG_RECOMMENDATIONS_MAX_PATTERNS    = 2000;
 // quickly as "no match" instead of stalling the page.
 const SYSLOG_RECOMMENDATIONS_BACKTRACK_LIMIT = 100000;
 
+// Pattern evaluations allowed when flagging one page of messages, so a very
+// large page (Show All) cannot run millions of evaluations in one request.
+const SYSLOG_RECOMMENDATIONS_MAX_PATTERN_CHECKS = 200000;
+
 /**
  * Syslog severity names indexed by their RFC 5424 number.
  *
@@ -900,9 +904,10 @@ function syslog_recommendation_scope_sql(string $scope, string $column): array {
  *
  * @param bool $reset Forget the loaded patterns (used by tests).
  *
- * @return list<array{id: int, vendor: string, regex: string, program: string}> The patterns, oldest first.
+ * @return list<array{id: int, vendor: string, regex: string, program: string}>|false
+ *         The patterns, oldest first, or false when they could not be loaded.
  */
-function syslog_recommendation_patterns(bool $reset = false): array {
+function syslog_recommendation_patterns(bool $reset = false): array|false {
 	static $patterns = null;
 
 	if ($reset) {
@@ -921,9 +926,15 @@ function syslog_recommendation_patterns(bool $reset = false): array {
 			false
 		);
 
+		if (!is_array($rows)) {
+			$patterns = false;
+
+			return false;
+		}
+
 		$patterns = [];
 
-		foreach (is_array($rows) ? $rows : [] as $row) {
+		foreach ($rows as $row) {
 			if ((string) ($row['regex'] ?? '') === '') {
 				continue;
 			}
@@ -947,17 +958,19 @@ function syslog_recommendation_patterns(bool $reset = false): array {
  * recognised as another vendor, and, when it names a program, only to
  * messages from that program (ignoring case).
  *
- * @param string $message The syslog message text.
- * @param string $program The syslog program of the message, if known.
- * @param string $vendor  The recognised vendor of the sender, or ''.
- * @param int    $limit   The maximum number of matches to return.
+ * @param string   $message The syslog message text.
+ * @param string   $program The syslog program of the message, if known.
+ * @param string   $vendor  The recognised vendor of the sender, or ''.
+ * @param int      $limit   The maximum number of matches to return.
+ * @param int|null $checks  When given, the pattern evaluations still allowed; each
+ *                          evaluation uses one, and none are run once it reaches 0.
  *
  * @return list<int> The ids of the matching records, oldest first.
  */
-function syslog_recommendation_pattern_ids(string $message, string $program, string $vendor, int $limit): array {
+function syslog_recommendation_pattern_ids(string $message, string $program, string $vendor, int $limit, ?int &$checks = null): array {
 	$patterns = syslog_recommendation_patterns();
 
-	if (!$patterns || $limit < 1) {
+	if (!$patterns || $limit < 1 || ($checks !== null && $checks < 1)) {
 		return [];
 	}
 
@@ -977,6 +990,14 @@ function syslog_recommendation_pattern_ids(string $message, string $program, str
 
 			if ($pattern['vendor'] !== '' && $vendor !== '' && strcasecmp($pattern['vendor'], $vendor) !== 0) {
 				continue;
+			}
+
+			if ($checks !== null) {
+				if ($checks < 1) {
+					break;
+				}
+
+				$checks--;
 			}
 
 			if (@preg_match($pattern['regex'], $message) === 1) {
@@ -1077,7 +1098,9 @@ function syslog_recommendations_lookup(string $message, int $limit = 3, string $
  * Check the displayed messages for recommendations using bounded, shared queries.
  *
  * Candidates are matched under the same scopes as syslog_recommendations_lookup(),
- * and messages without an identifier match are then tried against the pattern records.
+ * and messages without an identifier match are then tried against the pattern records,
+ * within SYSLOG_RECOMMENDATIONS_MAX_PATTERN_CHECKS evaluations; messages left when it
+ * is used up are flagged by identifier only (opening one still finds its patterns).
  *
  * @param array<int|string, string> $messages The messages keyed by their display row.
  * @param array<int|string, string> $hosts    The syslog host of each message, keyed like $messages.
@@ -1133,16 +1156,33 @@ function syslog_recommendations_for_messages(array $messages, array $hosts = [],
 		}
 	}
 
+	if (!in_array(false, $available, true)) {
+		return $available;
+	}
+
+	$patterns = syslog_recommendation_patterns();
+
+	if ($patterns === false) {
+		raise_message('syslog_recommendations', __('Recommendations could not be loaded.', 'syslog'), MESSAGE_LEVEL_ERROR);
+
+		return array_fill_keys(array_keys($messages), false);
+	}
+
 	$checked = [];
+	$checks  = SYSLOG_RECOMMENDATIONS_MAX_PATTERN_CHECKS;
 
 	foreach ($messages as $key => $message) {
+		if (!$patterns || $checks < 1) {
+			break;
+		}
+
 		if (!$available[$key]) {
 			$vendor  = $vendors[(string) ($hosts[$key] ?? '')] ?? '';
 			$program = (string) ($programs[$key] ?? '');
 			$seen    = $vendor . "\0" . strtolower($program) . "\0" . $message;
 
 			if (!isset($checked[$seen])) {
-				$checked[$seen] = syslog_recommendation_pattern_ids($message, $program, $vendor, 1) !== [];
+				$checked[$seen] = syslog_recommendation_pattern_ids($message, $program, $vendor, 1, $checks) !== [];
 			}
 
 			$available[$key] = $checked[$seen];

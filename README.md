@@ -853,7 +853,10 @@ matched by that regular expression instead, and its identifier only names it
 * Pattern recommendations are tried after identifier recommendations, oldest
   first. At most 2,000 of them are used, which keeps them within PHP's cache of
   compiled patterns. A pattern that needs excessive backtracking on a message is
-  treated as not matching it.
+  treated as not matching it. When a page of messages is flagged, pattern
+  checks stop after 200,000 pattern evaluations, so a very large page (such as
+  Show All) cannot stall the request; rows beyond that point show only
+  identifier matches, and opening a message still lists its pattern matches.
 
 ```json
 {
