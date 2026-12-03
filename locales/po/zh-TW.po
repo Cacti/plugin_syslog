@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-11-20 14:13-0500\n"
+"POT-Creation-Date: 2026-12-03 11:25-0500\n"
 "PO-Revision-Date: 2026-11-25 10:18+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Chinese (Traditional Han script) <https://translate.cacti.net/projects/cacti/syslog/zh_Hant/>\n"
@@ -819,6 +819,38 @@ msgstr "識別碼包含空白或換行符號"
 #: includes/recommendations.php
 msgid "it has neither an explanation nor a recommended action"
 msgstr "它既沒有說明也沒有建議動作"
+
+#: includes/recommendations.php
+msgid "a program is only used together with a pattern"
+msgstr ""
+
+#: includes/recommendations.php
+#, fuzzy
+#| msgid "the identifier is longer than 190 characters"
+msgid "the program is longer than 64 characters or contains spaces"
+msgstr "識別碼長度超過 190 個字元"
+
+#: includes/recommendations.php
+msgid "the program may only have a * wildcard at its start or end"
+msgstr ""
+
+#: includes/recommendations.php
+#, fuzzy, php-format
+#| msgid "the identifier is longer than 190 characters"
+msgid "the pattern is longer than %d characters"
+msgstr "識別碼長度超過 190 個字元"
+
+#: includes/recommendations.php
+msgid "the pattern contains control characters or line breaks (write them as escapes such as \\t)"
+msgstr ""
+
+#: includes/recommendations.php
+msgid "the pattern is not a valid regular expression"
+msgstr ""
+
+#: includes/recommendations.php
+msgid "the pattern matches an empty message, so it would match every message"
+msgstr ""
 
 #: includes/recommendations.php
 msgid "it is not a JSON object"
@@ -1711,8 +1743,8 @@ msgstr "天"
 msgid "Field"
 msgstr "欄位"
 
-#: lib/syslog_dashboard.php syslog.php syslog_alerts.php syslog_removal.php
-#: syslog_reports.php
+#: lib/syslog_dashboard.php syslog.php syslog_alerts.php
+#: syslog_recommendations.php syslog_removal.php syslog_reports.php
 msgid "Program"
 msgstr "程序"
 
@@ -3464,8 +3496,9 @@ msgid "Use priority exception"
 msgstr "使用優先順序例外"
 
 #: syslog_recommendations.php
-#, php-format
-msgid "The recommendation was not saved because %s. Enter an identifier without spaces and at least an explanation or a recommended action."
+#, fuzzy, php-format
+#| msgid "The recommendation was not saved because %s. Enter an identifier without spaces and at least an explanation or a recommended action."
+msgid "The recommendation was not saved because %s. Enter an identifier without spaces, at least an explanation or a recommended action, and, for a pattern recommendation, a valid pattern."
 msgstr "由於 %s，未能儲存建議。請輸入不含空格的識別碼，以及至少一項說明或建議動作。"
 
 #: syslog_recommendations.php
@@ -3518,7 +3551,9 @@ msgid "Import Recommendations from Local File"
 msgstr "從本機檔案匯入建議"
 
 #: syslog_recommendations.php
-msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference."
+#, fuzzy
+#| msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference."
+msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference, plus regex and program for pattern recommendations."
 msgstr "在本機電腦上選取 .json 或 .json.gz 檔案。請使用匯出功能查看預期格式：包含 vendor、identifier、component、severity、message、explanation、recommended_action 與 reference 的記錄清單。"
 
 #: syslog_recommendations.php
@@ -3574,8 +3609,22 @@ msgid "Identifier"
 msgstr "識別碼"
 
 #: syslog_recommendations.php
-msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. See How Recommendations Are Matched on the list page."
+#, fuzzy
+#| msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. See How Recommendations Are Matched on the list page."
+msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. For a pattern recommendation it only names the record. See How Recommendations Are Matched on the list page."
 msgstr "要尋找的訊息代碼，例如 %LINK-3-UPDOWN、RPD_OSPF_NBRDOWN 或 4625。它必須等於 syslog 訊息中的完整字詞（字母、數字與 _ . - /）；開頭的 % 為字面字元，必須完全相符。此比對不區分大小寫。請參閱清單頁面上的「建議比對方式」。"
+
+#: syslog_recommendations.php
+msgid "Optional. A PCRE regular expression, without delimiters, that the message must match, for example Failed password for (invalid user )?\\S+ from. When set, the recommendation is matched by this pattern instead of by its identifier. The match is case sensitive unless the pattern starts with (?i), and the pattern must not match an empty message."
+msgstr ""
+
+#: syslog_recommendations.php
+msgid "Pattern"
+msgstr ""
+
+#: syslog_recommendations.php
+msgid "Optional, and only used with a pattern. The syslog program the message must come from, for example sshd. The match is not case sensitive. A * at the start or end matches any text there: postfix* matches postfix/smtpd and *systemd* matches systemd-logind."
+msgstr ""
 
 #: syslog_recommendations.php
 msgid "Component"
@@ -3618,7 +3667,9 @@ msgid "A lightbulb before the message marks matching recommendations on the Syst
 msgstr "在「系統記錄」與「警示記錄」分頁中，訊息前的燈泡圖示代表有符合的建議。按一下訊息即可在詳細資訊飛出視窗中檢視內容；將游標停留在上面不會向伺服器發出請求。"
 
 #: syslog_recommendations.php
-msgid "Only the <b>Identifier</b> column is used for matching. The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
+#, fuzzy
+#| msgid "Only the <b>Identifier</b> column is used for matching. The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
+msgid "For an identifier recommendation only the <b>Identifier</b> column is used for matching; a pattern recommendation is matched by its <b>Pattern</b> instead (see the last item). The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
 msgstr "僅使用 <b>識別碼</b> 欄位進行比對。廠商、元件、嚴重性、訊息與說明會顯示在詳細資訊浮動面板中，但不會用於搜尋。"
 
 #: syslog_recommendations.php
@@ -3642,8 +3693,18 @@ msgid "Identifiers that contain other characters, such as the <code>#</code> slo
 msgstr "包含其他字元的識別碼，例如部分廠商文件中的 <code>#</code> 插槽預留位置或 <code>|</code> 替代項目 (例如 <code>%ASA|PIX-3-331001</code>)，雖會被保留並匯出，但永遠無法比對成功。請將<b>可比對</b>設為「否」以列出這些項目，並將其編輯為確切的代碼，例如 <code>%ASA-3-331001</code>。"
 
 #: syslog_recommendations.php
+msgid "A recommendation with a <b>Pattern</b> is matched by that regular expression instead of by its identifier, and only against messages from its <b>Program</b> when one is set. It applies to every sender except a Cacti device recognised as a different vendor. Pattern recommendations are tried after identifier recommendations, oldest first, when fewer than three identifiers match."
+msgstr ""
+
+#: syslog_recommendations.php
 msgid "How Recommendations Are Matched"
 msgstr "建議項目的比對方式"
+
+#: syslog_recommendations.php
+#, fuzzy
+#| msgid "Match Type"
+msgid "Match By"
+msgstr "比對類型"
 
 #: syslog_recommendations.php
 msgid "Can Match"
