@@ -180,7 +180,64 @@ it('counts a worker once while it is both registered and reported', function () 
 
 	syslog_wait_workers(2);
 
-	expect($polls())->toBeGreaterThanOrEqual(3, 'The master must keep waiting for the unregistered child');
+	// Registration ends on the second poll and the drain takes one more.
+	// Adding the counts would end registration on the first poll and need
+	// four polls in total.
+	expect($polls())->toBe(3, 'The master must keep waiting for the unregistered child');
+});
+
+it('does not count a late report from an earlier run as a current result', function () {
+	$logs    = [];
+	$deletes = [];
+
+	$polls = syslog_wait_test_environment([[], [601, 602], []], $logs, $deletes, [1, 2], 0);
+
+	// Both rows belong to another run, so they must neither end the
+	// registration wait nor satisfy the completion check.
+	test_override('db_fetch_assoc', (function ($inner) {
+		return function ($sql) use ($inner) {
+			$rows = $inner($sql);
+
+			if (str_contains($sql, 'FROM settings')) {
+				foreach ($rows as &$row) {
+					$row['value'] = json_encode(['run_id' => 'earlier', 'phase' => 'transfer']);
+				}
+			}
+
+			return $rows;
+		};
+	})($GLOBALS['__test_overrides']['db_fetch_assoc']));
+
+	syslog_wait_workers(2, 'current', 'transfer');
+
+	expect($polls())->toBe(3, 'Stale reports must not end the registration wait');
+	expect($logs)->toContain('WARNING: Syslog worker(s) exited without recording completion: 1, 2');
+});
+
+it('accepts the reports of the current run and phase', function () {
+	$logs    = [];
+	$deletes = [];
+
+	$polls = syslog_wait_test_environment([[]], $logs, $deletes, [1, 2], 0);
+
+	test_override('db_fetch_assoc', (function ($inner) {
+		return function ($sql) use ($inner) {
+			$rows = $inner($sql);
+
+			if (str_contains($sql, 'FROM settings')) {
+				foreach ($rows as &$row) {
+					$row['value'] = json_encode(['run_id' => 'current', 'phase' => 'references']);
+				}
+			}
+
+			return $rows;
+		};
+	})($GLOBALS['__test_overrides']['db_fetch_assoc']));
+
+	syslog_wait_workers(2, 'current', 'references');
+
+	expect($polls())->toBe(2);
+	expect($logs)->toBeEmpty();
 });
 
 it('waits out the registration window instead of racing ahead at zero', function () {
@@ -209,9 +266,8 @@ it('wires the wait into both parallel phases of the master poller', function () 
 	$root    = dirname(__DIR__, 2);
 	$process = file_get_contents($root . '/syslog_process.php');
 
-	// The master must block after launching each phase.
-	expect(substr_count($process, 'syslog_wait_workers($launched);'))->toBe(2, 'Both launch sites must be followed by a wait');
-
+	// The master must block after launching each phase, scoped to the run
+	// and phase it launched.
 	foreach (['references', 'transfer'] as $phase) {
 		$launch = strpos($process, "syslog_launch_workers('$phase'");
 
@@ -219,10 +275,12 @@ it('wires the wait into both parallel phases of the master poller', function () 
 			throw new RuntimeException("The '$phase' phase launch is missing from the master flow");
 		}
 
-		if (strpos($process, 'syslog_wait_workers($launched);', $launch) === false) {
+		if (strpos($process, "syslog_wait_workers(\$launched, \$run_id, '$phase');", $launch) === false) {
 			throw new RuntimeException("The '$phase' phase launch is not followed by a wait");
 		}
 	}
+
+	expect($process)->toContain("syslog_aggregate_worker_stats(\$launched, \$run_id, 'transfer')");
 
 	// A child that cannot register must leave a breadcrumb and exit
 	// non-zero, never exit silently.

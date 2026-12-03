@@ -365,7 +365,7 @@ if ($parallel && $max_seq > 0) {
 	 * follow all operate on the same incoming rows the workers are
 	 * updating, so the master must not race ahead of its children.
 	 */
-	syslog_wait_workers($launched);
+	syslog_wait_workers($launched, $run_id, 'references');
 
 	$phase_start = time();
 	$phase_micro = microtime(true);
@@ -449,9 +449,9 @@ if ($parallel && $max_seq > 0) {
 		 * block until every child has recorded its statistics and
 		 * unregistered itself.
 		 */
-		syslog_wait_workers($launched);
+		syslog_wait_workers($launched, $run_id, 'transfer');
 
-		$worker_stats = syslog_aggregate_worker_stats($launched);
+		$worker_stats = syslog_aggregate_worker_stats($launched, $run_id, 'transfer');
 
 		$moved = $worker_stats['moved'];
 
@@ -613,15 +613,18 @@ function syslog_worker_main($debug = false) {
 		cacti_log(sprintf('WARNING: Syslog child %s exited; the processing run that launched it no longer holds the processing lock (expected connection %d, IS_USED_LOCK returned %s)', $child, (int) $lock_owner, $holder === null ? 'NULL' : $holder), false, 'SYSLOG');
 
 		// Report the failure so the master stops waiting for this child
-		// and counts the phase as failed.
-		set_config_option('stats_syslog_child_' . $child, json_encode([
-			'child'   => $child,
-			'run_id'  => $run_id,
-			'phase'   => $phase,
-			'moved'   => 0,
-			'success' => false,
-			'reason'  => 'lock',
-		]));
+		// and counts the phase as failed.  When another session holds the
+		// lock, a newer run owns the statistics rows, so leave them alone.
+		if ($holder === null) {
+			set_config_option('stats_syslog_child_' . $child, json_encode([
+				'child'   => $child,
+				'run_id'  => $run_id,
+				'phase'   => $phase,
+				'moved'   => 0,
+				'success' => false,
+				'reason'  => 'lock',
+			]));
+		}
 
 		unregister_process('syslog', 'child', $child);
 

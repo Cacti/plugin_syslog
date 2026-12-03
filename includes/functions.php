@@ -2345,11 +2345,13 @@ function syslog_worker_stats_get() {
  * The settings table lives in the main Cacti database, so the core
  * db helper is required here.
  *
- * @param int $workers The number of workers that may have run
+ * @param int    $workers The number of workers that may have run
+ * @param string $run_id  The run whose reports count, or '' for any run
+ * @param string $phase   The phase whose reports count, or '' for any phase
  *
  * @return array Aggregated moved and resolved totals
  */
-function syslog_aggregate_worker_stats($workers) {
+function syslog_aggregate_worker_stats($workers, $run_id = '', $phase = '') {
 	$moved    = 0;
 	$resolved = 0;
 	$reported = [];
@@ -2370,6 +2372,11 @@ function syslog_aggregate_worker_stats($workers) {
 		}
 
 		$data = json_decode((string) $row['value'], true);
+
+		// A report from another run or phase is not this phase's result.
+		if (is_array($data) && !syslog_worker_report_matches($row['value'], $run_id, $phase)) {
+			continue;
+		}
 
 		if (!is_array($data)) {
 			cacti_log('WARNING: Ignoring malformed Syslog worker statistics.', false, 'SYSLOG');
@@ -3408,28 +3415,48 @@ function syslog_workers_running_ids() {
  * read_config_option() caches values per process, so a value read while
  * the children were still running would never be seen to change.
  *
+ * @param string $run_id The run whose reports count, or '' for any run
+ * @param string $phase  The phase whose reports count, or '' for any phase
+ *
  * @return array<int> The child number of each worker that reported
  */
-function syslog_workers_reported() {
-	$rows = db_fetch_assoc("SELECT `name`
+function syslog_workers_reported($run_id = '', $phase = '') {
+	$rows = db_fetch_assoc("SELECT `name`, `value`
 		FROM settings
 		WHERE `name` LIKE 'stats_syslog_child_%'");
 
-	if (!is_array($rows)) {
-		return [];
-	}
-
 	$reported = [];
 
-	foreach ($rows as $row) {
+	foreach ((array) $rows as $row) {
 		$child = (int) str_replace('stats_syslog_child_', '', (string) $row['name']);
 
-		if ($child > 0) {
+		if ($child > 0 && syslog_worker_report_matches($row['value'] ?? '', $run_id, $phase)) {
 			$reported[] = $child;
 		}
 	}
 
 	return $reported;
+}
+
+/**
+ * syslog_worker_report_matches - whether a worker's recorded statistics
+ * belong to the given run and phase.
+ *
+ * A child of an earlier run can report after the next run has cleared the
+ * statistics rows, so a report counts only for the run and phase that
+ * launched it.  An empty run or phase matches any report.
+ *
+ * @param mixed  $value  The recorded statistics, JSON encoded
+ * @param string $run_id The run whose reports count, or '' for any run
+ * @param string $phase  The phase whose reports count, or '' for any phase
+ *
+ * @return bool
+ */
+function syslog_worker_report_matches($value, $run_id, $phase) {
+	$data = json_decode((string) $value, true);
+
+	return ($run_id === '' || (is_array($data) && ($data['run_id'] ?? '') === $run_id))
+		&& ($phase === '' || (is_array($data) && ($data['phase'] ?? '') === $phase));
 }
 
 /**
@@ -3446,11 +3473,13 @@ function syslog_workers_reported() {
  * not spam the process table.  Children that disappear without recording
  * their statistics are warned about after the wait completes.
  *
- * @param int $expected The number of children that were launched
+ * @param int    $expected The number of children that were launched
+ * @param string $run_id   The run that launched them, or '' for any run
+ * @param string $phase    The phase they run, or '' for any phase
  *
  * @return (void)
  */
-function syslog_wait_workers($expected) {
+function syslog_wait_workers($expected, $run_id = '', $phase = '') {
 	// STAGE 1: give every launched child time to register, bounded so a
 	// child that crashed before registering cannot stall the master.
 	// The grace window stays at ten seconds; the tenth of a second poll
@@ -3460,7 +3489,7 @@ function syslog_wait_workers($expected) {
 	// whole window.
 	$grace_polls = 100;
 
-	for ($i = 0; $i < $grace_polls && syslog_workers_accounted($expected) < $expected; $i++) {
+	for ($i = 0; $i < $grace_polls && syslog_workers_accounted($expected, $run_id, $phase) < $expected; $i++) {
 		syslog_debug(sprintf('Waiting for %s Worker(s) to register.', $expected));
 
 		usleep(100000);
@@ -3479,7 +3508,7 @@ function syslog_wait_workers($expected) {
 	}
 
 	// verify that each child recorded its completion
-	$missing = array_values(array_diff(range(1, max(1, $expected)), syslog_workers_reported()));
+	$missing = array_values(array_diff(range(1, max(1, $expected)), syslog_workers_reported($run_id, $phase)));
 
 	if ($expected > 0 && cacti_sizeof($missing)) {
 		cacti_log('WARNING: Syslog worker(s) exited without recording completion: ' . implode(', ', $missing), false, 'SYSLOG');
@@ -3494,12 +3523,14 @@ function syslog_wait_workers($expected) {
  * both registered and reported between writing its statistics and
  * unregistering.
  *
- * @param int $expected The number of children that were launched
+ * @param int    $expected The number of children that were launched
+ * @param string $run_id   The run that launched them, or '' for any run
+ * @param string $phase    The phase they run, or '' for any phase
  *
  * @return int The number of distinct children accounted for
  */
-function syslog_workers_accounted($expected) {
-	$children = array_unique(array_merge(syslog_workers_running_ids(), syslog_workers_reported()));
+function syslog_workers_accounted($expected, $run_id = '', $phase = '') {
+	$children = array_unique(array_merge(syslog_workers_running_ids(), syslog_workers_reported($run_id, $phase)));
 
 	return cacti_sizeof(array_filter($children, function ($child) use ($expected) {
 		return $child >= 1 && $child <= $expected;
