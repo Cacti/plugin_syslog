@@ -96,6 +96,25 @@ it('ignores malformed rows and rows outside the configured worker range', functi
 	expect($warnings)->toBe(1, 'Exactly one malformed row warning is logged');
 });
 
+it('counts only the reports of the run and phase being aggregated', function () {
+	$GLOBALS['syslogdb_default'] = 'syslog';
+
+	test_override('db_fetch_assoc', function () {
+		return [
+			['name' => 'stats_syslog_child_1', 'value' => json_encode(['run_id' => 'current', 'phase' => 'transfer', 'moved' => 40, 'success' => true])],
+			['name' => 'stats_syslog_child_2', 'value' => json_encode(['run_id' => 'earlier', 'phase' => 'transfer', 'moved' => 900, 'success' => true])]
+		];
+	});
+
+	test_override('db_execute', function () {
+		return true;
+	});
+
+	// A late report from an earlier run is neither counted nor accepted as
+	// child 2's result for this run.
+	expect(syslog_aggregate_worker_stats(2, 'current', 'transfer'))->toBe(['moved' => 40, 'resolved' => 0, 'success' => false]);
+});
+
 it('reports a failed transfer slice through the child result and skips stale cleanup', function () {
 	$process = file_get_contents(dirname(__DIR__, 2) . '/syslog_process.php');
 

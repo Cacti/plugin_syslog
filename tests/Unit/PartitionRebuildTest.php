@@ -17,6 +17,8 @@ function partition_rebuild_runner(): string {
 			function syslog_upart_source_zone_error(...$args): string { return \test_call_override("syslog_upart_source_zone_error", $args, ""); }
 			function posix_kill($pid, $signal) { return \test_call_override("posix_kill", [$pid, $signal], false); }
 			function posix_get_last_error() { return \test_call_override("posix_get_last_error", [], 3); }
+			function register_process_start(...$args) { return \test_call_override("register_process_start", $args, true); }
+			function unregister_process(...$args) { return \test_call_override("unregister_process", $args, true); }
 			' . $run[0] . "\n" . $locked[0] . "\n" . $workers[0] . "\n" . $widen[0] . "\n" . $type[0]);
 
 		try {
@@ -39,6 +41,7 @@ function partition_rebuild_setup(): stdClass {
 		'bytes' => '10737418240',
 		'lock' => 1,
 		'queries' => [],
+		'registry' => [],
 		'rebuilds' => [],
 		'settings' => [],
 		'executions' => [],
@@ -73,6 +76,18 @@ function partition_rebuild_setup(): stdClass {
 	test_override('syslog_db_fetch_row', static fn() => ['Value' => $state->version]);
 	test_override('set_config_option', static function ($key, $value) use ($state) {
 		$state->settings[$key] = $value;
+	});
+	// The rebuild coordinates through Cacti's process registry; $state->lock
+	// doubles as "the registry is free" (1) or "already taken" (0).
+	test_override('register_process_start', static function (...$args) use ($state) {
+		$state->registry[] = ['start', $args];
+
+		return $state->lock === 1;
+	});
+	test_override('unregister_process', static function (...$args) use ($state) {
+		$state->registry[] = ['stop', $args];
+
+		return true;
 	});
 	test_override('syslog_db_execute_prepared', static function ($sql, $params) use ($state) {
 		$state->executions[] = [$sql, $params];
@@ -124,9 +139,9 @@ it('reports database size, equal extra space and several-hour duration even with
 		->toContain('receive new sequence numbers')
 		->not->toContain('Type "yes"')
 		->and($state->rebuilds)->toBe([['syslog', false, true, 'InnoDB', 30, 3, 'day', 8192, 50000, null]])
-		->and($state->queries[0])->toBe(['SELECT GET_LOCK(?, 0)', [syslog_processing_lock_name()]]);
+		->and($state->registry[0])->toBe(['start', ['syslog', 'master', 1, 86400]]);
 	expect($state->settings)->toBe([]);
-	expect(array_column($state->queries, 0))->toContain('SELECT RELEASE_LOCK(?)');
+	expect(array_column($state->registry, 0))->toContain('stop');
 });
 
 it('saves --partition=hourly once confirmed and rebuilds with at least two days ahead', function () {
@@ -180,7 +195,8 @@ it('refuses to rebuild while processing or another rebuild holds the processing 
 	$run = partition_rebuild_runner();
 
 	expect($run(true, false))->toBeFalse()
-		->and($state->queries)->toBe([['SELECT GET_LOCK(?, 0)', [syslog_processing_lock_name()]]])
+		->and($state->registry)->toBe([['start', ['syslog', 'master', 1, 86400]]])
+		->and($state->queries)->toBe([])
 		->and($state->rebuilds)->toBe([]);
 });
 
@@ -204,7 +220,7 @@ it('refuses to rebuild while transfer workers launched before the lock are still
 	expect($run(true, false))->toBeFalse()
 		->and($state->rebuilds)->toBe([])
 		->and($state->statements)->toBe([])
-		->and(end($state->queries))->toBe(['SELECT RELEASE_LOCK(?)', [syslog_processing_lock_name()]]);
+		->and(end($state->registry))->toBe(['stop', ['syslog', 'master', 1]]);
 
 	// Only stale rows remain: the rebuild proceeds.
 	test_override('posix_kill', static fn() => false);
@@ -224,7 +240,7 @@ it('refuses legacy DATETIME history before any change and releases the lock', fu
 	expect($run(true, false))->toBeFalse()
 		->and($state->rebuilds)->toBe([])
 		->and($state->statements)->toBe([])
-		->and(end($state->queries))->toBe(['SELECT RELEASE_LOCK(?)', [syslog_processing_lock_name()]]);
+		->and(end($state->registry))->toBe(['stop', ['syslog', 'master', 1]]);
 });
 
 it('refuses a source time zone that fails validation before any change', function () {
@@ -237,7 +253,7 @@ it('refuses a source time zone that fails validation before any change', functio
 		->and($state->rebuilds)->toBe([])
 		->and($state->statements)->toBe([])
 		->and($state->settings)->toBe([])
-		->and(end($state->queries))->toBe(['SELECT RELEASE_LOCK(?)', [syslog_processing_lock_name()]]);
+		->and(end($state->registry))->toBe(['stop', ['syslog', 'master', 1]]);
 });
 
 it('copies legacy DATETIME history in the validated source zone and clears the retry zone afterwards', function () {
@@ -368,7 +384,7 @@ it('refuses to rebuild when the database size is unreadable', function () {
 
 	expect($run(true, false))->toBeFalse()
 		->and($state->rebuilds)->toBe([]);
-	expect(array_column($state->queries, 0))->toContain('SELECT RELEASE_LOCK(?)');
+	expect(array_column($state->registry, 0))->toContain('stop');
 });
 
 it('prevents a destructive retry from deleting retained originals', function () {

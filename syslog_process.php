@@ -62,7 +62,7 @@ global $debug, $syslog_facilities, $syslog_levels;
  */
 global $config;
 
-global $child, $run_id, $phase, $seq_start, $seq_end, $lock_owner;
+global $child, $run_id, $phase, $seq_start, $seq_end, $master_pid;
 
 $debug      = false;
 $forcer     = false;
@@ -71,7 +71,7 @@ $run_id     = '';
 $phase      = '';
 $seq_start  = 0;
 $seq_end    = 0;
-$lock_owner = 0;
+$master_pid = 0;
 
 // process calling arguments
 $parms = $_SERVER['argv'];
@@ -147,14 +147,14 @@ if (cacti_sizeof($parms)) {
 				$seq_end = (int) $value;
 
 				break;
-			case '--lock-owner':
+			case '--master-pid':
 				if (preg_match('/^[1-9][0-9]*$/', $value) !== 1) {
-					print "ERROR: Lock owner must be a positive integer.\n\n";
+					print "ERROR: Master pid must be a positive integer.\n\n";
 					display_help();
 					exit(1);
 				}
 
-				$lock_owner = (int) $value;
+				$master_pid = (int) $value;
 
 				break;
 			case '--version':
@@ -244,21 +244,11 @@ if (!register_process_start('syslog', 'master', $config['poller_id'], 1200)) {
 	exit(0);
 }
 
-// cli/upgrade_partitioning.php holds this lock while it rebuilds the message
-// tables. It is taken on a connection of its own and held until this process
-// exits and that connection closes.
-$processing_lock = syslog_processing_lock_acquire();
-
-if ($processing_lock !== true) {
-	if ($processing_lock === false) {
-		cacti_log('NOTE: Syslog processing skipped while cli/upgrade_partitioning.php rebuilds the message tables.', false, 'SYSLOG');
-	} else {
-		cacti_log('ERROR: Syslog processing skipped; the processing lock connection could not be opened or kept open.', false, 'SYSLOG');
-	}
-
-	unregister_process('syslog', 'master', $config['poller_id']);
-	exit($processing_lock === false ? 0 : 1);
-}
+// The master's registration in Cacti's process table is the single-master
+// mutex: cli/upgrade_partitioning.php and on-demand table repair register the
+// same ('syslog', 'master') task, so a rebuild never runs beside processing.
+// Transfer workers verify this process by pid, not a connection-bound lock.
+$GLOBALS['syslog_master_registered'] = true;
 
 require_once(__DIR__ . '/includes/schema.php');
 
@@ -365,7 +355,7 @@ if ($parallel && $max_seq > 0) {
 	 * follow all operate on the same incoming rows the workers are
 	 * updating, so the master must not race ahead of its children.
 	 */
-	syslog_wait_workers($launched);
+	syslog_wait_workers($launched, $run_id, 'references');
 
 	$phase_start = time();
 	$phase_micro = microtime(true);
@@ -449,9 +439,9 @@ if ($parallel && $max_seq > 0) {
 		 * block until every child has recorded its statistics and
 		 * unregistered itself.
 		 */
-		syslog_wait_workers($launched);
+		syslog_wait_workers($launched, $run_id, 'transfer');
 
-		$worker_stats = syslog_aggregate_worker_stats($launched);
+		$worker_stats = syslog_aggregate_worker_stats($launched, $run_id, 'transfer');
 
 		$moved = $worker_stats['moved'];
 
@@ -581,7 +571,7 @@ function sig_handler($signo) {
  * @return (void) This function always exits.
  */
 function syslog_worker_main($debug = false) {
-	global $child, $run_id, $phase, $seq_start, $seq_end, $lock_owner;
+	global $child, $run_id, $phase, $seq_start, $seq_end, $master_pid;
 
 	// The command line is the only source of these values, revalidate
 	if (!syslog_validate_worker_args($child, $run_id, $phase, $seq_start, $seq_end)) {
@@ -603,12 +593,23 @@ function syslog_worker_main($debug = false) {
 	}
 
 	/*
-	 * Write only while the master that launched this worker still holds the
-	 * processing lock. Registration comes first, so a partition rebuild that
-	 * takes the lock afterwards sees this worker and refuses to start.
+	 * Write only while the master processing run that launched this worker is
+	 * still alive. Registration comes first, so a partition rebuild that
+	 * registers afterwards sees this worker and refuses to start.
 	 */
-	if (!syslog_processing_lock_held_by((int) $lock_owner)) {
-		cacti_log("WARNING: Syslog child $child exited; the processing run that launched it no longer holds the processing lock", false, 'SYSLOG');
+	if (!syslog_processing_master_alive((int) $master_pid)) {
+		cacti_log(sprintf('WARNING: Syslog child %s exited; the processing run that launched it (master pid %d) is no longer running', $child, (int) $master_pid), false, 'SYSLOG');
+
+		// Report the failure so the master stops waiting for this child
+		// and counts the phase as failed.
+		set_config_option('stats_syslog_child_' . $child, json_encode([
+			'child'   => $child,
+			'run_id'  => $run_id,
+			'phase'   => $phase,
+			'moved'   => 0,
+			'success' => false,
+			'reason'  => 'master',
+		]));
 
 		unregister_process('syslog', 'child', $child);
 
@@ -738,7 +739,7 @@ function syslog_launch_workers($phase, $slices, $run_id, $debug = false) {
 			' --phase=' . $phase .
 			' --seq-start=' . $slice['start'] .
 			' --seq-end=' . $slice['end'] .
-			' --lock-owner=' . (int) ($GLOBALS['syslog_processing_lock_id'] ?? 0) .
+			' --master-pid=' . (int) getmypid() .
 			($debug ? ' --debug' : '');
 
 		exec_background($php_binary, $extra_args);
@@ -807,7 +808,7 @@ function display_help() {
 
 	print 'The main Syslog poller process script for Cacti Syslogging.' . PHP_EOL . PHP_EOL;
 	print 'usage: syslog_process.php [--debug] [--force-report]' . PHP_EOL . PHP_EOL;
-	print '       syslog_process.php --child=N --run-id=<32hex> --phase=references|transfer --seq-start=N --seq-end=N --lock-owner=N' . PHP_EOL . PHP_EOL;
+	print '       syslog_process.php --child=N --run-id=<32hex> --phase=references|transfer --seq-start=N --seq-end=N --master-pid=N' . PHP_EOL . PHP_EOL;
 	print 'options:' . PHP_EOL;
 	print '    --force-report   Send email reports now.' . PHP_EOL;
 	print '    --debug          Provide more verbose debug output.' . PHP_EOL . PHP_EOL;
@@ -817,5 +818,5 @@ function display_help() {
 	print '    --phase          The phase to process, references or transfer.' . PHP_EOL;
 	print '    --seq-start      The first seq of the slice to process.' . PHP_EOL;
 	print '    --seq-end        The last seq of the slice to process.' . PHP_EOL;
-	print '    --lock-owner     The database session holding the master\'s processing lock.' . PHP_EOL . PHP_EOL;
+	print '    --master-pid     The process id of the master processing run that launched this worker.' . PHP_EOL . PHP_EOL;
 }
