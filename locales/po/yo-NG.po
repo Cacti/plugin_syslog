@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-11-20 14:13-0500\n"
+"POT-Creation-Date: 2026-12-03 11:25-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Yoruba\n"
@@ -818,6 +818,38 @@ msgstr "olùdánimọ̀ náà ní àwọn àlàfo tàbí ìpínyà ìlà"
 #: includes/recommendations.php
 msgid "it has neither an explanation nor a recommended action"
 msgstr "kò ní àlàyé kankan tàbí ìgbésẹ̀ tí a dábàá"
+
+#: includes/recommendations.php
+msgid "a program is only used together with a pattern"
+msgstr ""
+
+#: includes/recommendations.php
+#, fuzzy
+#| msgid "the identifier is longer than 190 characters"
+msgid "the program is longer than 64 characters or contains spaces"
+msgstr "olùdánimọ̀ náà gùn ju àmì-ìkọ̀wé 190 lọ"
+
+#: includes/recommendations.php
+msgid "the program may only have a * wildcard at its start or end"
+msgstr ""
+
+#: includes/recommendations.php
+#, fuzzy, php-format
+#| msgid "the identifier is longer than 190 characters"
+msgid "the pattern is longer than %d characters"
+msgstr "olùdánimọ̀ náà gùn ju àmì-ìkọ̀wé 190 lọ"
+
+#: includes/recommendations.php
+msgid "the pattern contains control characters or line breaks (write them as escapes such as \\t)"
+msgstr ""
+
+#: includes/recommendations.php
+msgid "the pattern is not a valid regular expression"
+msgstr ""
+
+#: includes/recommendations.php
+msgid "the pattern matches an empty message, so it would match every message"
+msgstr ""
 
 #: includes/recommendations.php
 msgid "it is not a JSON object"
@@ -1710,8 +1742,8 @@ msgstr "Ọjọ́"
 msgid "Field"
 msgstr "Pápá"
 
-#: lib/syslog_dashboard.php syslog.php syslog_alerts.php syslog_removal.php
-#: syslog_reports.php
+#: lib/syslog_dashboard.php syslog.php syslog_alerts.php
+#: syslog_recommendations.php syslog_removal.php syslog_reports.php
 msgid "Program"
 msgstr "Pírógírámù"
 
@@ -3463,8 +3495,9 @@ msgid "Use priority exception"
 msgstr "Lo ìyọkúrò ìṣáájú"
 
 #: syslog_recommendations.php
-#, php-format
-msgid "The recommendation was not saved because %s. Enter an identifier without spaces and at least an explanation or a recommended action."
+#, fuzzy, php-format
+#| msgid "The recommendation was not saved because %s. Enter an identifier without spaces and at least an explanation or a recommended action."
+msgid "The recommendation was not saved because %s. Enter an identifier without spaces, at least an explanation or a recommended action, and, for a pattern recommendation, a valid pattern."
 msgstr "A kò fi àbá náà pamọ́ nítorí %s. Tẹ ìdánimọ̀ kan láìsí àyè àti ó kéré jù àlàyé kan tàbí ìgbésẹ̀ tí a dábàá."
 
 #: syslog_recommendations.php
@@ -3517,7 +3550,9 @@ msgid "Import Recommendations from Local File"
 msgstr "Kó Àwọn Ìmọ̀ràn Wọlé láti Fáìlì Abẹ́lé"
 
 #: syslog_recommendations.php
-msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference."
+#, fuzzy
+#| msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference."
+msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference, plus regex and program for pattern recommendations."
 msgstr "Yan fáìlì .json tàbí .json.gz kan lórí ẹ̀rọ ìbílẹ̀ rẹ. Lo iṣẹ́ Ìgbéjáde láti rí ìṣètò tí a retí: àtòjọ àwọn àkọsílẹ̀ pẹ̀lú vendor, identifier, component, severity, message, explanation, recommended_action àti reference."
 
 #: syslog_recommendations.php
@@ -3573,8 +3608,22 @@ msgid "Identifier"
 msgstr "Ohun Ìdámọ̀"
 
 #: syslog_recommendations.php
-msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. See How Recommendations Are Matched on the list page."
+#, fuzzy
+#| msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. See How Recommendations Are Matched on the list page."
+msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. For a pattern recommendation it only names the record. See How Recommendations Are Matched on the list page."
 msgstr "Kóòdù ìránṣẹ́ láti wá, fún àpẹẹrẹ %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN tàbí 4625. Ó gbọ́dọ̀ dọ́gba pẹ̀lú odidi ọ̀rọ̀ kan nínú ìránṣẹ́ syslog (àwọn lẹ́tà, nọ́ńbà àti _ . - /); àmì % ní ìbẹ̀rẹ̀ jẹ́ gangan ó sì gbọ́dọ̀ bá a mu bí a ṣe kọ ọ́. Ìbáramu náà kò ka lẹ́tà ńlá tàbí kékeré sí. Wo Bí A Ṣe Ń Bá Àwọn Ìmọ̀ràn Mu lórí ojú-ìwé àtòjọ."
+
+#: syslog_recommendations.php
+msgid "Optional. A PCRE regular expression, without delimiters, that the message must match, for example Failed password for (invalid user )?\\S+ from. When set, the recommendation is matched by this pattern instead of by its identifier. The match is case sensitive unless the pattern starts with (?i), and the pattern must not match an empty message."
+msgstr ""
+
+#: syslog_recommendations.php
+msgid "Pattern"
+msgstr ""
+
+#: syslog_recommendations.php
+msgid "Optional, and only used with a pattern. The syslog program the message must come from, for example sshd. The match is not case sensitive. A * at the start or end matches any text there: postfix* matches postfix/smtpd and *systemd* matches systemd-logind."
+msgstr ""
 
 #: syslog_recommendations.php
 msgid "Component"
@@ -3617,7 +3666,9 @@ msgid "A lightbulb before the message marks matching recommendations on the Syst
 msgstr "Fìtílà kan ṣáájú ìfiranṣẹ́ ń fi àmì sí àwọn ìmọ̀ràn tó báramu lórí àwọn táàbù Àkọsílẹ̀ Ètò àti Àkọsílẹ̀ Ìtànijì. Tẹ ìfiranṣẹ́ náà láti kà wọ́n nínú àpótí àlàyé tó ń jáde. Fífà kọ́sọ̀ lé e kì í béèrè lọ́wọ́ olùpèsè."
 
 #: syslog_recommendations.php
-msgid "Only the <b>Identifier</b> column is used for matching. The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
+#, fuzzy
+#| msgid "Only the <b>Identifier</b> column is used for matching. The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
+msgid "For an identifier recommendation only the <b>Identifier</b> column is used for matching; a pattern recommendation is matched by its <b>Pattern</b> instead (see the last item). The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
 msgstr "Òpó <b>Olùdámọ̀</b> nìkan ni a ń lò fún ìbámu. A máa ń fi olùtajà, ẹ̀yà, ìlepa, ìfiranṣẹ́ àti àlàyé hàn nínú àpótí àlàyé kíkún ṣùgbọ́n a kì í wá wọn."
 
 #: syslog_recommendations.php
@@ -3641,8 +3692,18 @@ msgid "Identifiers that contain other characters, such as the <code>#</code> slo
 msgstr "Àwọn ohun ìdámọ̀ tí ó ní àwọn lẹ́tà tàbí àmì mìíràn, bíi ààyè ìdúró <code>#</code> tàbí àwọn àṣàyàn <code>|</code> nínú àwọn ìwé àkọsílẹ̀ olùtajà kan (fún àpẹẹrẹ <code>%ASA|PIX-3-331001</code>), ni a tọ́jú tí a sì kó jáde ṣùgbọ́n wọn kò lè báramu láé. Ṣètò <b>Lè Báramu</b> sí Rárá láti tò wọ́n sílẹ̀, kí o sì ṣàtúnṣe wọn sí kóòdù pàtó, fún àpẹẹrẹ <code>%ASA-3-331001</code>."
 
 #: syslog_recommendations.php
+msgid "A recommendation with a <b>Pattern</b> is matched by that regular expression instead of by its identifier, and only against messages from its <b>Program</b> when one is set. It applies to every sender except a Cacti device recognised as a different vendor. Pattern recommendations are tried after identifier recommendations, oldest first, when fewer than three identifiers match."
+msgstr ""
+
+#: syslog_recommendations.php
 msgid "How Recommendations Are Matched"
 msgstr "Bí A Ṣe Ń Bá Àwọn Ìmọ̀ràn Mu"
+
+#: syslog_recommendations.php
+#, fuzzy
+#| msgid "Match Type"
+msgid "Match By"
+msgstr "Irú Ìbámu"
 
 #: syslog_recommendations.php
 msgid "Can Match"
@@ -4088,4 +4149,3 @@ msgstr "Tún sínítáàsì ìbéèrè ṣe láti lo olùkọ́ ìbéèrè."
 #: syslog_saved_searches.php
 msgid "Choose a field, operator, and value. Use AND, OR, NOT, or Group to build the query. Changes apply to this shared template for all users."
 msgstr "Yan pápá kan, olùṣiṣẹ́, àti iye. Lo AND, OR, NOT, tàbí Group láti kọ ìbéèrè náà. Àwọn àyípadà wúlò fún Àdàkọ tí a pín yìí fún gbogbo àwọn olùlò."
-
