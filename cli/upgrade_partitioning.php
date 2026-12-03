@@ -166,26 +166,32 @@ function syslog_upart_run(bool $confirm, bool $convert_ms, bool $preserve_data =
 	}
 
 	// Writers would interleave with copied rows and break verification, so
-	// processing must be disabled, and the processing lock that
-	// syslog_process.php also takes is held for the duration. Unlike Cacti's
-	// process registry, the lock never takes over or terminates a live run.
+	// processing must be disabled, and this rebuild registers as the
+	// ('syslog', 'master') process for the duration, which syslog_process.php
+	// also registers, so the two mutually exclude through Cacti's process
+	// registry rather than a connection-bound GET_LOCK.
 	if ((string) read_config_option('syslog_enabled', true) !== '') {
 		fwrite(STDERR, 'ERROR: Syslog processing is enabled. Uncheck Settings > Syslog > Syslog Enabled, stop remote collectors and any other Syslog database writers, then retry. No changes were made.' . PHP_EOL);
 
 		return false;
 	}
 
-	$lock = syslog_processing_lock_name();
+	global $config;
 
-	if ((int) syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 0)', [$lock]) !== 1) {
+	// A rebuild can run far longer than the default process timeout; a large
+	// timeout keeps register_process_start() from treating this run as stale
+	// and killing it, while the live-worker check below still prevents takeover.
+	if (!register_process_start('syslog', 'master', (int) $config['poller_id'], 86400)) {
 		fwrite(STDERR, 'ERROR: A Syslog processing run or another rebuild is still active; wait for it to finish, then retry. No changes were made.' . PHP_EOL);
 
 		return false;
 	}
 
+	$GLOBALS['syslog_master_registered'] = true;
+
 	try {
-		// Workers launched before the lock was taken may still be writing;
-		// later ones see the lock is no longer their master's and exit.
+		// Workers launched before this rebuild registered may still be writing;
+		// later ones find their master's pid gone and exit.
 		$workers = syslog_upart_live_workers();
 
 		if ($workers > 0) {
@@ -196,7 +202,8 @@ function syslog_upart_run(bool $confirm, bool $convert_ms, bool $preserve_data =
 
 		return syslog_upart_run_locked($confirm, $convert_ms, $preserve_data, $engines[strtolower($engine)], (int) $days, $ahead, $granularity, $limit, $partition !== null, $source_zone);
 	} finally {
-		syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock]);
+		unregister_process('syslog', 'master', (int) $config['poller_id']);
+		unset($GLOBALS['syslog_master_registered']);
 	}
 }
 
