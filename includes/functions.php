@@ -2962,7 +2962,19 @@ function syslog_processing_lock_release(): void {
  * @return bool
  */
 function syslog_processing_lock_held_by(int $owner): bool {
-	return $owner > 0 && (int) syslog_db_fetch_cell_prepared('SELECT IS_USED_LOCK(?)', [syslog_processing_lock_name()], '', false) === $owner;
+	return $owner > 0 && syslog_processing_lock_holder() === $owner;
+}
+
+/**
+ * The session currently holding the processing lock, as IS_USED_LOCK()
+ * reports it on the Syslog connection.
+ *
+ * @return int|null The holder's CONNECTION_ID(), or null when the lock is free.
+ */
+function syslog_processing_lock_holder(): ?int {
+	$holder = syslog_db_fetch_cell_prepared('SELECT IS_USED_LOCK(?)', [syslog_processing_lock_name()], '', false);
+
+	return $holder === null || $holder === '' || $holder === false ? null : (int) $holder;
 }
 
 /**
@@ -3346,22 +3358,33 @@ function syslog_validate_worker_args($child, $run_id, $phase, $seq_start, $seq_e
  * @return int The number of live, registered workers
  */
 function syslog_workers_running() {
-	$processes = db_fetch_assoc("SELECT pid
+	return cacti_sizeof(syslog_workers_running_ids());
+}
+
+/**
+ * syslog_workers_running_ids - list the child numbers of the live worker
+ * children registered in Cacti's process table, removing stale rows as
+ * described for syslog_workers_running().
+ *
+ * @return array<int> The child number of each live, registered worker
+ */
+function syslog_workers_running_ids() {
+	$processes = db_fetch_assoc("SELECT pid, taskid
 		FROM processes
 		WHERE tasktype = 'syslog'
 		AND taskname = 'child'");
 
 	if (!is_array($processes) || !cacti_sizeof($processes)) {
-		return 0;
+		return [];
 	}
 
-	$running = 0;
+	$running = [];
 
 	foreach ($processes as $process) {
 		$pid = (int) $process['pid'];
 
 		if (cacti_process_still_running($pid)) {
-			$running++;
+			$running[] = (int) ($process['taskid'] ?? 0);
 
 			continue;
 		}
@@ -3375,6 +3398,38 @@ function syslog_workers_running() {
 	}
 
 	return $running;
+}
+
+/**
+ * syslog_workers_reported - list the child numbers that recorded their
+ * statistics for the current phase.
+ *
+ * The rows are read from the settings table directly because
+ * read_config_option() caches values per process, so a value read while
+ * the children were still running would never be seen to change.
+ *
+ * @return array<int> The child number of each worker that reported
+ */
+function syslog_workers_reported() {
+	$rows = db_fetch_assoc("SELECT `name`
+		FROM settings
+		WHERE `name` LIKE 'stats_syslog_child_%'");
+
+	if (!is_array($rows)) {
+		return [];
+	}
+
+	$reported = [];
+
+	foreach ($rows as $row) {
+		$child = (int) str_replace('stats_syslog_child_', '', (string) $row['name']);
+
+		if ($child > 0) {
+			$reported[] = $child;
+		}
+	}
+
+	return $reported;
 }
 
 /**
@@ -3399,10 +3454,13 @@ function syslog_wait_workers($expected) {
 	// STAGE 1: give every launched child time to register, bounded so a
 	// child that crashed before registering cannot stall the master.
 	// The grace window stays at ten seconds; the tenth of a second poll
-	// just notices registration as soon as it happens.
+	// just notices registration as soon as it happens.  A child that has
+	// already recorded its statistics and unregistered is accounted for
+	// too, otherwise a phase that finishes quickly always waits out the
+	// whole window.
 	$grace_polls = 100;
 
-	for ($i = 0; $i < $grace_polls && syslog_workers_running() < $expected; $i++) {
+	for ($i = 0; $i < $grace_polls && syslog_workers_accounted($expected) < $expected; $i++) {
 		syslog_debug(sprintf('Waiting for %s Worker(s) to register.', $expected));
 
 		usleep(100000);
@@ -3421,19 +3479,31 @@ function syslog_wait_workers($expected) {
 	}
 
 	// verify that each child recorded its completion
-	$missing = [];
+	$missing = array_values(array_diff(range(1, max(1, $expected)), syslog_workers_reported()));
 
-	for ($i = 1; $i <= $expected; $i++) {
-		$stat = read_config_option('stats_syslog_child_' . $i);
-
-		if ($stat === false || $stat === '' || $stat === null) {
-			$missing[] = $i;
-		}
-	}
-
-	if (cacti_sizeof($missing)) {
+	if ($expected > 0 && cacti_sizeof($missing)) {
 		cacti_log('WARNING: Syslog worker(s) exited without recording completion: ' . implode(', ', $missing), false, 'SYSLOG');
 	}
+}
+
+/**
+ * syslog_workers_accounted - count the launched children that are either
+ * registered and running or have already recorded their statistics.
+ *
+ * Child numbers are combined rather than added, because a child is briefly
+ * both registered and reported between writing its statistics and
+ * unregistering.
+ *
+ * @param int $expected The number of children that were launched
+ *
+ * @return int The number of distinct children accounted for
+ */
+function syslog_workers_accounted($expected) {
+	$children = array_unique(array_merge(syslog_workers_running_ids(), syslog_workers_reported()));
+
+	return cacti_sizeof(array_filter($children, function ($child) use ($expected) {
+		return $child >= 1 && $child <= $expected;
+	}));
 }
 
 /**

@@ -608,7 +608,20 @@ function syslog_worker_main($debug = false) {
 	 * takes the lock afterwards sees this worker and refuses to start.
 	 */
 	if (!syslog_processing_lock_held_by((int) $lock_owner)) {
-		cacti_log("WARNING: Syslog child $child exited; the processing run that launched it no longer holds the processing lock", false, 'SYSLOG');
+		$holder = syslog_processing_lock_holder();
+
+		cacti_log(sprintf('WARNING: Syslog child %s exited; the processing run that launched it no longer holds the processing lock (expected connection %d, IS_USED_LOCK returned %s)', $child, (int) $lock_owner, $holder === null ? 'NULL' : $holder), false, 'SYSLOG');
+
+		// Report the failure so the master stops waiting for this child
+		// and counts the phase as failed.
+		set_config_option('stats_syslog_child_' . $child, json_encode([
+			'child'   => $child,
+			'run_id'  => $run_id,
+			'phase'   => $phase,
+			'moved'   => 0,
+			'success' => false,
+			'reason'  => 'lock',
+		]));
 
 		unregister_process('syslog', 'child', $child);
 

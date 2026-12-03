@@ -37,24 +37,39 @@ syslog_load_plugin_source('includes/functions.php');
  * Install fakes that replay a fixed snapshot of the process table on
  * every poll and record every log line and DELETE issued.
  *
- * @param array $snapshots List of pid arrays, one per db_fetch_assoc call
+ * @param array $snapshots List of pid arrays, one per process table poll
  * @param array $logs      Filled with every cacti_log() message
  * @param array $deletes   Filled with every db_execute() statement
  * @param array $stats     Child numbers that recorded statistics
+ * @param int   $stats_at  Process table poll from which the statistics are
+ *                         visible; by default once the last snapshot is reached
  *
  * @return void
  */
-function syslog_wait_test_environment(array $snapshots, array &$logs, array &$deletes, array $stats = [1, 2]) {
-	$logs    = [];
-	$deletes = [];
-	$poll    = 0;
+function syslog_wait_test_environment(array $snapshots, array &$logs, array &$deletes, array $stats = [1, 2], ?int $stats_at = null) {
+	$logs     = [];
+	$deletes  = [];
+	$poll     = 0;
+	$stats_at = $stats_at ?? max(0, cacti_sizeof($snapshots) - 1);
 
-	test_override('db_fetch_assoc', function ($sql) use ($snapshots, &$poll) {
+	test_override('db_fetch_assoc', function ($sql) use ($snapshots, $stats, $stats_at, &$poll) {
+		if (str_contains($sql, 'FROM settings')) {
+			if ($poll < $stats_at) {
+				return [];
+			}
+
+			return array_map(function ($child) {
+				return ['name' => 'stats_syslog_child_' . $child];
+			}, $stats);
+		}
+
 		// The last snapshot repeats so a runaway loop fails the poll
 		// count assertion below rather than looping the suite forever.
-		return array_map(function ($pid) {
-			return ['pid' => $pid];
-		}, $snapshots[min($poll++, max(0, cacti_sizeof($snapshots) - 1))]);
+		$pids = $snapshots[min($poll++, max(0, cacti_sizeof($snapshots) - 1))];
+
+		return array_map(function ($pid, $index) {
+			return ['pid' => $pid, 'taskid' => $index + 1];
+		}, $pids, array_keys($pids));
 	});
 
 	test_override('cacti_process_still_running', function ($pid) {
@@ -69,14 +84,6 @@ function syslog_wait_test_environment(array $snapshots, array &$logs, array &$de
 
 	test_override('cacti_log', function ($message) use (&$logs) {
 		$logs[] = $message;
-	});
-
-	test_override('read_config_option', function ($name) use ($stats) {
-		if (preg_match('/^stats_syslog_child_(\d+)$/', $name, $m) && in_array((int) $m[1], $stats, true)) {
-			return json_encode(['child' => (int) $m[1], 'moved' => 10, 'resolved' => 0, 'runtime' => 0.1]);
-		}
-
-		return '';
 	});
 
 	return function () use (&$poll) {
@@ -145,6 +152,35 @@ it('warns when a worker exits without recording its statistics', function () {
 	syslog_wait_workers(2);
 
 	expect($logs)->toContain('WARNING: Syslog worker(s) exited without recording completion: 2');
+});
+
+it('does not wait out the registration window for workers that already finished (issue#479)', function () {
+	$logs    = [];
+	$deletes = [];
+
+	// Both children registered, recorded statistics and unregistered
+	// before the master's first poll.  Counting only registered workers
+	// held the master for the whole ten second window on every phase.
+	$polls = syslog_wait_test_environment([[]], $logs, $deletes, [1, 2], 0);
+
+	syslog_wait_workers(2);
+
+	expect($polls())->toBe(2, 'Finished workers must end the registration wait at once');
+	expect($logs)->toBeEmpty();
+});
+
+it('counts a worker once while it is both registered and reported', function () {
+	$logs    = [];
+	$deletes = [];
+
+	// Child 1 has written its statistics but not yet unregistered, and
+	// child 2 has not registered.  Adding the two counts would end the
+	// registration wait before child 2 appears.
+	$polls = syslog_wait_test_environment([[501], [501, 502], []], $logs, $deletes, [1], 0);
+
+	syslog_wait_workers(2);
+
+	expect($polls())->toBeGreaterThanOrEqual(3, 'The master must keep waiting for the unregistered child');
 });
 
 it('waits out the registration window instead of racing ahead at zero', function () {

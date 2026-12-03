@@ -132,7 +132,13 @@ it('lets a worker write only while its master session holds the lock', function 
 	// A released lock reports NULL.
 	test_override('syslog_db_fetch_cell_prepared', fn() => null);
 
-	expect(syslog_processing_lock_held_by(42))->toBeFalse();
+	expect(syslog_processing_lock_held_by(42))->toBeFalse()
+		->and(syslog_processing_lock_holder())->toBeNull();
+
+	// The holder is reported so a worker can log what it saw.
+	test_override('syslog_db_fetch_cell_prepared', fn () => '77');
+
+	expect(syslog_processing_lock_holder())->toBe(77);
 });
 
 it('reports a lock held elsewhere and a lock connection that cannot be opened', function () {
