@@ -117,6 +117,7 @@ class Fetcher:
             try:
                 parser.read()
             except (urllib.error.URLError, OSError):
+                # An unreadable robots.txt is not permission to crawl.
                 parser = None
             self.robots[root] = parser
 
@@ -125,7 +126,7 @@ class Fetcher:
     def allowed(self, url):
         parser = self._robots(url)
 
-        return parser is None or parser.can_fetch(self.user_agent, url)
+        return parser is not None and parser.can_fetch(self.user_agent, url)
 
     def wait_for(self, url):
         """Seconds to wait between requests to url's site: --delay, or the site's Crawl-delay if longer."""
@@ -152,6 +153,9 @@ class Fetcher:
             with open(path, 'rb') as fh:
                 body = fh.read()
         else:
+            if self._robots(url) is None:
+                raise PermissionError('robots.txt for %s could not be read; not fetching %s' % (parts.hostname, url))
+
             if not self.allowed(url):
                 raise PermissionError('robots.txt disallows %s' % url)
 
@@ -171,9 +175,9 @@ class Fetcher:
                 except urllib.error.HTTPError as e:
                     if e.code in (401, 403, 404, 410):
                         raise
-                    time.sleep(5 * (attempt + 1))
+                    time.sleep(max(self.wait_for(url), 5 * (attempt + 1)))
                 except (urllib.error.URLError, OSError):
-                    time.sleep(5 * (attempt + 1))
+                    time.sleep(max(self.wait_for(url), 5 * (attempt + 1)))
             self.last = time.time()
 
             if body is None:
@@ -251,6 +255,9 @@ def write(vendor_key, vendor_name, records, output, source, exclude=()):
             row[field] = (row[field] or '').strip()
         out.append(row)
 
+    if not out:
+        raise SystemExit('%s: no records collected (%d dropped); %s left unchanged' % (vendor_key, dropped, output))
+
     copyright, license, license_url = LICENSING[vendor_key]
     document = {
         'format': 'syslog-recommendations', 'version': 1,
@@ -261,7 +268,7 @@ def write(vendor_key, vendor_name, records, output, source, exclude=()):
     text = json.dumps(document, indent=2, ensure_ascii=False) + '\n'
 
     output = local_path(output)
-    plugin = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    plugin = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
     if os.path.abspath(output).startswith(plugin + os.sep):
         sys.stderr.write('warning: writing inside the plugin directory; do not commit or redistribute %s\n' % output)

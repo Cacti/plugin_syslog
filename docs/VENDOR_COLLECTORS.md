@@ -56,7 +56,10 @@ working directory or the system temporary directory; anything else is refused.
 Downloads are made over HTTPS from the vendor's own documentation hosts only.
 
 The scripts identify themselves with their own User-Agent, obey each site's
-`robots.txt`, and never try to get around a block, login or paywall. When a
+`robots.txt` (a site whose `robots.txt` cannot be read is not fetched from),
+space retries by at least the request delay, and never try to get around a
+block, login or paywall. A run that collects no records exits with an error and
+leaves an existing output file unchanged. When a
 site does not allow scripted downloads, the script says so and asks for files
 you saved with a browser.
 
