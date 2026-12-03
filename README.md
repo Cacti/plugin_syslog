@@ -860,8 +860,8 @@ matched by that regular expression instead, and its identifier only names it
   evaluations, so a very large page (such as Show All) cannot stall the
   request; rows beyond that point show only identifier matches, and opening a
   message still lists its pattern matches.
-* A pattern recommendation with the same vendor, message and explanation as one
-  already matched is skipped, so a recommendation split into several patterns
+* A pattern recommendation with the same vendor, message, explanation and
+  recommended action as one already matched is skipped, so a recommendation split into several patterns
   (for example one per program) is listed once.
 
 ```json

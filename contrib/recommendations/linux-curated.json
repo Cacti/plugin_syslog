@@ -1,7 +1,7 @@
 {
   "format": "syslog-recommendations",
   "version": 1,
-  "_comment": "Source of docs/linux-curated.json.gz, written for the Cacti syslog plugin (GPL-2.0-or-later). Each record lists sample messages under \"samples\"; the unit tests check that every sample finds its record. Build with: build_catalogues.py linux-curated < contrib/recommendations/linux-curated.json",
+  "_comment": "Source of docs/linux-curated.json.gz, written for the Cacti syslog plugin (GPL-2.0-or-later). Each record lists sample messages under \"samples\", and may list messages it must not match under \"non_matches\"; the unit tests check both. Build with: build_catalogues.py linux-curated < contrib/recommendations/linux-curated.json",
   "recommendations": [
     {
       "vendor": "Linux",
@@ -194,7 +194,7 @@
       "explanation": "The kernel detected an invalid memory access or an internal consistency check failed (an oops). The faulting task is killed, but the kernel may be left in an unstable state.",
       "recommended_action": "Save the full oops text including the call trace (journalctl -k -b -1 after a reboot). Note the module named in the trace, update the kernel and that driver, and check memory with a hardware diagnostic if oopses appear in unrelated places. Plan a reboot, because the kernel may be inconsistent after an oops.",
       "reference": "https://docs.kernel.org/admin-guide/bug-hunting.html",
-      "regex": "BUG: (?:unable to handle (?:kernel )?(?:paging request|page fault|NULL pointer dereference)|kernel NULL pointer dereference)|general protection fault|kernel BUG at \\S+:\\d+",
+      "regex": "BUG: (?:unable to handle (?:kernel )?(?:paging request|page fault|NULL pointer dereference)|kernel NULL pointer dereference)|general protection fault(?:, probably for non-canonical address 0x[0-9a-f]+)?: [0-9a-f]{4} \\[#\\d+\\]|kernel BUG at \\S+:\\d+",
       "program": "kernel",
       "samples": [
         {
@@ -211,7 +211,17 @@
         },
         {
           "program": "kernel",
+          "message": "general protection fault: 0000 [#1] SMP PTI"
+        },
+        {
+          "program": "kernel",
           "message": "kernel BUG at mm/slub.c:4042!"
+        }
+      ],
+      "non_matches": [
+        {
+          "program": "kernel",
+          "message": "traps: myapp[1234] general protection fault ip:7f2c1a2b3c4d sp:7ffd5e6f7a8b error:0 in libc.so.6[7f2c1a200000+195000]"
         }
       ]
     },
@@ -1232,7 +1242,7 @@
       "explanation": "A systemd unit failed. The result tells how: exit-code (the program exited with an error), signal or core-dump (it crashed), timeout (it did not start or stop in time), oom-kill, or start-limit-hit.",
       "recommended_action": "Run systemctl status <unit> and journalctl -u <unit> -b to see the program's own error messages just before the failure. Fix the configuration or dependency it reports, then systemctl restart <unit>. Use systemctl --failed to list all failed units.",
       "reference": "https://man7.org/linux/man-pages/man5/systemd.service.5.html",
-      "regex": "\\S+\\.(?:service|socket|mount|timer|path|scope): Failed with result '[^']+'|^Failed to start \\S",
+      "regex": "^[^\\s:]+\\.(?:service|socket|mount|timer|path|scope): Failed with result '[^']+'|^Failed to start \\S",
       "program": "systemd",
       "samples": [
         {

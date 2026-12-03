@@ -1065,7 +1065,7 @@ it('finds each curated Linux recommendation first for every sample message in it
 	$root    = dirname(__DIR__, 2);
 	$source  = json_decode((string) file_get_contents($root . '/contrib/recommendations/linux-curated.json'), true);
 	$records = syslog_recommendations_parse(syslog_recommendations_read_file($root . '/docs/linux-curated.json.gz'))['records'];
-	$built   = array_map(static fn (array $r): array => array_diff_key($r, ['samples' => true]), $source['recommendations']);
+	$built   = array_map(static fn (array $r): array => array_diff_key($r, ['samples' => true, 'non_matches' => true]), $source['recommendations']);
 
 	// The shipped file is the source without its test samples.
 	expect(array_map(static fn (array $r): string => (string) json_encode($r), $records))
@@ -1084,9 +1084,26 @@ it('finds each curated Linux recommendation first for every sample message in it
 			expect($found[0] ?? null)->toBe($record['identifier'], $sample['message']);
 			$checked++;
 		}
+
+		foreach ($record['non_matches'] ?? [] as $sample) {
+			$found = array_column(syslog_recommendations_lookup($sample['message'], 3, '', $sample['program']), 'identifier');
+
+			expect($found)->not->toContain($record['identifier'], $sample['message']);
+			$checked++;
+		}
 	}
 
 	expect($checked)->toBeGreaterThan(90);
+});
+
+it('keeps a matching record whose only difference from an earlier one is its recommended action', function () {
+	$db     = recommendation_pattern_db([]);
+	$insert = $db->prepare('INSERT INTO syslog_recommendations (identifier, vendor, message, explanation, recommended_action, regex, program) VALUES (?, ?, ?, ?, ?, ?, ?)');
+
+	$insert->execute(['plain', 'Linux', 'Disk failed', 'The disk failed.', '', 'disk failed', '']);
+	$insert->execute(['actioned', 'Linux', 'Disk failed', 'The disk failed.', 'Replace the disk.', 'disk failed', '']);
+
+	expect(array_column(syslog_recommendations_lookup('sda: disk failed', 3), 'identifier'))->toBe(['actioned', 'plain']);
 });
 
 it('shows a curated recommendation with an action before a description-only one imported earlier', function () {

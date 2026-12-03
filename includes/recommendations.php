@@ -918,7 +918,7 @@ function syslog_recommendation_patterns(bool $reset = false): array|false {
 	}
 
 	if ($patterns === null) {
-		$rows = syslog_db_fetch_assoc_prepared('SELECT id, vendor, regex, program, message, explanation
+		$rows = syslog_db_fetch_assoc_prepared('SELECT id, vendor, regex, program, message, explanation, recommended_action
 			FROM syslog_recommendations
 			WHERE regex > ?
 			ORDER BY id
@@ -947,7 +947,7 @@ function syslog_recommendation_patterns(bool $reset = false): array|false {
 				'vendor'  => (string) $row['vendor'],
 				'regex'   => syslog_recommendation_regex((string) $row['regex']),
 				'program' => strtolower((string) ($row['program'] ?? '')),
-				'advice'  => $message === '' ? '' : hash('sha256', $row['vendor'] . "\0" . $message . "\0" . ($row['explanation'] ?? ''))
+				'advice'  => $message === '' ? '' : hash('sha256', $row['vendor'] . "\0" . $message . "\0" . ($row['explanation'] ?? '') . "\0" . ($row['recommended_action'] ?? ''))
 			];
 		}
 	}
@@ -961,8 +961,8 @@ function syslog_recommendation_patterns(bool $reset = false): array|false {
  * A pattern record applies to a sender unless the sender is a Cacti device
  * recognised as another vendor, and, when it names a program, only to
  * messages from that program (ignoring case). A record repeating the vendor,
- * message and explanation of an earlier match is skipped, so one
- * recommendation is not listed twice.
+ * message, explanation and recommended action of an earlier match is
+ * skipped, so one recommendation is not listed twice.
  *
  * @param string   $message The syslog message text.
  * @param string   $program The syslog program of the message, if known.
