@@ -1197,7 +1197,14 @@ function syslog_ensure_table_structures(): bool {
 		}
 	}
 
-	if (!syslog_db_index_exists('syslog_recommendations', 'regex', false)
+	$regex_index = syslog_db_fetch_cell_prepared(
+		'SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND INDEX_NAME = ?',
+		[$syslogdb_default, 'syslog_recommendations', 'regex'],
+		'',
+		false
+	);
+
+	if (!(int) $regex_index
 		&& !syslog_db_execute("ALTER TABLE `$syslogdb_default`.`syslog_recommendations` ADD INDEX `regex` (`regex`(1))")) {
 		return false;
 	}

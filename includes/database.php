@@ -285,21 +285,6 @@ function syslog_db_add_column($table, $column, $log = true): bool {
 }
 
 /**
- * syslog_db_index_exists - checks whether an index exists on a table
- *
- * @param string $table The name of the table
- * @param string $index The name of the index
- * @param bool   $log   Whether to log error messages, defaults to true
- *
- * @return bool true if the index exists, false otherwise
- */
-function syslog_db_index_exists($table, $index, $log = true): bool {
-	global $syslog_cnn;
-
-	return db_index_exists($table, $index, $log, $syslog_cnn);
-}
-
-/**
  * syslog_db_affected_rows - return the number of rows affected by the last transaction
  *
  * @return int|false The number of rows affected by the last transaction, or false on error

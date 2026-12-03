@@ -251,12 +251,6 @@ if (!function_exists('syslog_db_add_column')) {
 	}
 }
 
-if (!function_exists('syslog_db_index_exists')) {
-	function syslog_db_index_exists($table, $index, $log = true) {
-		return test_call_override('syslog_db_index_exists', [$table, $index, $log], db_index_exists($table, $index));
-	}
-}
-
 if (!function_exists('syslog_db_column_exists')) {
 	function syslog_db_column_exists($table, $column, $log = true) {
 		return test_call_override('syslog_db_column_exists', [$table, $column, $log], db_column_exists($table, $column));

@@ -62,7 +62,6 @@ function syslog_create_device_rule_table() {}
 function syslog_create_recommendations_table() {}
 function syslog_ensure_message_digest_columns() {}
 function syslog_db_add_column($table, $column, $log = true) { return true; }
-function syslog_db_index_exists($table, $index, $log = true) { return true; }
 function syslog_db_fetch_cell_prepared($sql, $params = [], $col_name = '', $log = true) { return '50'; }
 function syslog_status_set($name, $value) { return true; }
 // Repair of a missing table runs under the process registry.

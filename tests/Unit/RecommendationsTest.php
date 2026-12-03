@@ -1053,6 +1053,7 @@ it('resolves row programs from the row or its program id for pattern checks', fu
 	];
 
 	expect(syslog_recommendation_program_names($rows))->toBe([7 => 'sshd', 8 => 'cron'])
+		->and(syslog_recommendation_program_names([['program' => 'sshd', 'program_id' => 7], ['program_id' => '']]))->toBe([])
 		->and(syslog_recommendations_for_rows(array_slice($rows, 0, 2), 'syslog', [], syslog_recommendation_program_names($rows)))
 		->toBe(['id' => true, 'other' => false])
 		->and(syslog_recommendations_for_rows(['named' => $rows['named']], 'alert'))->toBe(['named' => true]);
