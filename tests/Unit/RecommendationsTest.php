@@ -397,7 +397,8 @@ it('ships compressed catalogues that import without losing records or fields', f
 	'Nokia'              => ['nokia.json.gz', 'Nokia', 2016],
 	'Fortinet'           => ['fortinet.json.gz', 'Fortinet', 1462],
 	'Palo Alto Networks' => ['paloalto.json.gz', 'Palo Alto Networks', 364],
-	'MikroTik'           => ['mikrotik.json.gz', 'MikroTik', 11]
+	'MikroTik'           => ['mikrotik.json.gz', 'MikroTik', 11],
+	'Linux'              => ['linux.json.gz', 'Linux', 102]
 ]);
 
 it('streams compressed exports across database pages without changing the filters or records', function () {
@@ -645,10 +646,13 @@ it('names the catalogue vendor from a device sysDescr or its template', function
 	'template only'    => ['', 'Arista Switch', 'Arista'],
 	'template fallback' => ['Hardware: Intel64 Family 6 - Software: Windows Version 6.3', 'Palo Alto Firewall', 'Palo Alto Networks'],
 	'ProCurve model'   => ['HP J9772A 2530-48G-PoEP Switch, revision YA.16.10.0009', '', 'HPE'],
-	'Net-SNMP host'    => ['Linux cisco-syslog01 5.15.0-91-generic #101-Ubuntu SMP x86_64', '', ''],
-	'HP server name'   => ['Linux hp-dl380-01 6.1.0 #1 SMP x86_64', '', ''],
+	'Net-SNMP host'    => ['Linux cisco-syslog01 5.15.0-91-generic #101-Ubuntu SMP x86_64', '', 'Linux'],
+	'HP server name'   => ['Linux hp-dl380-01 6.1.0 #1 SMP x86_64', '', 'Linux'],
+	'Linux template'   => ['', 'Linux Local Machine', 'Linux'],
+	'vendor template over Linux' => ['Linux leaf01 4.19.0 #1 SMP x86_64', 'Arista Switch', 'Arista'],
+	'Nokia SR Linux'   => ['SRLinux-v23.10.1 7220 IXR-D2L Copyright (c) 2023 Nokia', '', 'Nokia'],
 	'Alcatel-Lucent'   => ['Alcatel-Lucent Enterprise OS6860E-48 8.7.354.R01 GA', '', ''],
-	'unknown'          => ['Linux web01 6.1.0 x86_64', 'Generic SNMP Device', '']
+	'unknown'          => ['Hardware: Intel64 Family 6 - Software: Windows Version 6.3', 'Generic SNMP Device', '']
 ]);
 
 it('scopes recommendations to the vendor of the sending Cacti device', function () {
@@ -717,6 +721,48 @@ it('scopes recommendations to the vendor of the sending Cacti device', function 
 	expect(array_column(syslog_recommendations_lookup('Port 4701 changed state', 3, 'vendor-scope-hpe'), 'vendor'))->toBe(['HPE']);
 });
 
+it('matches a forwarded systemd MESSAGE_ID from a Linux host against the Linux catalogue', function () {
+	$records = syslog_recommendations_parse(syslog_recommendations_read_file(dirname(__DIR__, 2) . '/docs/linux.json.gz'))['records'];
+	$db      = new PDO('sqlite::memory:');
+	$db->exec('CREATE TABLE syslog_recommendations (identifier TEXT, vendor TEXT, component TEXT,
+		severity INTEGER, message TEXT, explanation TEXT, recommended_action TEXT, reference TEXT)');
+	$insert = $db->prepare('INSERT INTO syslog_recommendations VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+
+	foreach ($records as $record) {
+		$insert->execute([$record['identifier'], $record['vendor'], $record['component'], $record['severity'],
+			$record['message'], $record['explanation'], $record['recommended_action'], $record['reference']]);
+	}
+	$insert->execute(['%LINK-3-UPDOWN', 'Cisco', '', null, '', 'A link changed state.', '', '']);
+
+	test_override('syslog_db_fetch_assoc_prepared', function ($sql, $params) use ($db) {
+		$statement = $db->prepare(str_replace('CHAR_LENGTH(', 'LENGTH(', $sql));
+		$statement->execute($params);
+
+		return $statement->fetchAll(PDO::FETCH_ASSOC);
+	});
+	test_override('syslog_db_fetch_cell_prepared', function ($sql, $params) use ($db) {
+		$statement = $db->prepare($sql);
+		$statement->execute($params);
+
+		return $statement->fetchColumn();
+	});
+	test_override('db_fetch_assoc_prepared', function ($sql, $params) {
+		return str_contains($sql, 'WHERE h.description') && in_array('linux-catalogue-web01', $params, true)
+			? [['id' => 1, 'name' => 'linux-catalogue-web01', 'snmp_sysDescr' => 'Linux web01 6.1.0 #1 SMP x86_64', 'template' => '']]
+			: [];
+	});
+
+	// The forwarder template appends the journal field as MESSAGE_ID=<id>.
+	$failed = 'Failed to start nginx.service - A high performance web server. MESSAGE_ID=be02cf6855d2428ba40df7e9d022f03d';
+	$match  = syslog_recommendations_lookup($failed, 3, 'linux-catalogue-web01');
+
+	expect(array_column($match, 'identifier'))->toBe(['be02cf6855d2428ba40df7e9d022f03d'])
+		->and($match[0]['vendor'])->toBe('Linux')
+		->and($match[0]['message'])->toBe('A start job for unit @UNIT@ has failed')
+		->and(syslog_recommendations_lookup($failed, 3, 'linux-catalogue-unknown'))->toHaveCount(1)
+		->and(syslog_recommendations_lookup('%LINK-3-UPDOWN: Interface eth0 down', 3, 'linux-catalogue-web01'))->toBe([]);
+});
+
 it('resolves host vendors across case, numeric names and ambiguous device matches', function () {
 	// Rows as a case-insensitive Cacti database returns them for the requested names.
 	test_override('db_fetch_assoc_prepared', function ($sql, $params) {
@@ -732,7 +778,7 @@ it('resolves host vendors across case, numeric names and ambiguous device matche
 				['id' => 14, 'name' => 'SHARED-NAME', 'snmp_sysDescr' => 'HPE Comware Platform Software', 'template' => ''],
 				['id' => 15, 'name' => 'same-vendor', 'snmp_sysDescr' => 'Juniper Networks JUNOS', 'template' => ''],
 				['id' => 16, 'name' => 'same-vendor', 'snmp_sysDescr' => 'Juniper Networks JUNOS', 'template' => ''],
-				['id' => 18, 'name' => 'partly-known', 'snmp_sysDescr' => 'Linux server', 'template' => '']
+				['id' => 18, 'name' => 'partly-known', 'snmp_sysDescr' => 'Generic SNMP agent', 'template' => '']
 			];
 
 		return array_values(array_filter($rows, static fn ($row) => in_array(strtolower($row['name']), array_map('strtolower', $params), true)));

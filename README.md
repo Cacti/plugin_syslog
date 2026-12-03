@@ -807,7 +807,10 @@ which returns JSON.
   name different vendors, or any of them is unrecognised, the host is treated
   as unrecognised. The recognised vendors use the names of the bundled
   catalogues: Arista, Cisco, Dell, Fortinet, HPE, Huawei, Juniper, MikroTik,
-  Nokia, NVIDIA and Palo Alto Networks.
+  Nokia, NVIDIA and Palo Alto Networks. A device that names none of them but
+  mentions Linux in its description or template (a Net-SNMP agent reports
+  `Linux <hostname> <kernel> ...`) is a Linux device. Many network operating
+  systems run on Linux, so a vendor named in either always wins.
 * When several recommendations match, the longest identifiers are shown first,
   up to three.
 * Identifiers containing other characters, such as the `#` slot placeholder or
@@ -863,10 +866,52 @@ lists the source documents, versions and retrieval dates of each file, and
 | `docs/fortinet.json.gz` | Fortinet | 1,462 | FortiOS 7.6.8 Log Message Reference, every traffic, event and UTM log ID as the 10-digit `logid` sent on the wire (`logid="0100032001"`). The full ID is built from the documented type, subtype and message ID. Fortinet documents no recommended actions. |
 | `docs/paloalto.json.gz` | Palo Alto Networks | 364 | PAN-OS System log event IDs from the Syslog Severity Reference, such as `tunnel-status-down`. Generic event IDs (`general`, `auth`) and event IDs that are ordinary networking phrases other vendors also log (`link-down`, `admin-down`, `auth-fail`, `lacp-up`) are excluded. Few records have a recommended action. |
 | `docs/mikrotik.json.gz` | MikroTik | 11 | RouterOS has no message IDs and MikroTik publishes no message catalogue; only documented messages that carry a distinctive word are included (for example `hashtype`, `auto-initialization`, `hw-limit`, `bpdu-guard`, `CTSYNC`, `deassigned`). |
+| `docs/linux.json.gz` | Linux | 102 | systemd's journal message catalog (systemd v262.2), keyed on the 32-digit hexadecimal journal `MESSAGE_ID`, such as `be02cf6855d2428ba40df7e9d022f03d` for a failed unit start. Covers units, PID 1, journald, logind, core dumps, the OOM killer, shutdown and time changes. Only matches when the forwarder appends the ID; see [Linux and systemd message IDs](#linux-and-systemd-message-ids). |
 
 Numeric identifiers, such as HPE event IDs, Fortinet log IDs and FRRouting
 error codes, only match messages from a Cacti device whose vendor is recognised
 (see the matching rules above).
+
+### Linux and systemd message IDs
+
+Plain syslog does not carry the journal's `MESSAGE_ID`, so the Linux catalogue
+only matches when the sending host's forwarder reads the journal and appends
+the ID to the message text as ` MESSAGE_ID=<id>`. Configure this on each Linux
+host that forwards to Cacti, not on the Cacti collector. Messages without an ID
+are forwarded unchanged.
+
+rsyslog, with the `imjournal` input (Red Hat family distributions load it by
+default; do not load it twice):
+
+```console
+module(load="imjournal" StateFile="imjournal.state")
+
+template(name="CactiJournal" type="string"
+         string="<%PRI%>%TIMESTAMP% %HOSTNAME% %syslogtag%%msg:::sp-if-no-1st-sp%%msg% MESSAGE_ID=%$!MESSAGE_ID%")
+
+if $!MESSAGE_ID != "" then {
+  action(type="omfwd" target="cacti.example.com" port="514" protocol="udp" template="CactiJournal")
+} else {
+  action(type="omfwd" target="cacti.example.com" port="514" protocol="udp" template="RSYSLOG_TraditionalForwardFormat")
+}
+```
+
+syslog-ng, with the `systemd-journal()` source:
+
+```console
+source s_journal { systemd-journal(); };
+destination d_cacti {
+  network("cacti.example.com" port(514) transport("udp")
+    template("<${PRI}>${DATE} ${HOST} ${MSGHDR}${MESSAGE}$(if (\"${.journald.MESSAGE_ID}\" ne \"\") \" MESSAGE_ID=${.journald.MESSAGE_ID}\" \"\")\n"));
+};
+log { source(s_journal); destination(d_cacti); };
+```
+
+Both examples were checked with rsyslog 8.2604 and syslog-ng 3.35. A forwarded
+failed unit start then reads
+`systemd[1]: Failed to start nginx.service - A high performance web server. MESSAGE_ID=be02cf6855d2428ba40df7e9d022f03d`.
+`journalctl -x` shows the same catalogue text on the host itself, and
+`journalctl -o verbose` shows the `MESSAGE_ID` of an entry.
 
 The file picker accepts `.json` and `.json.gz`; pasted JSON is also supported.
 Exports (selected rows or the current filters) download as `.json.gz` by default.
