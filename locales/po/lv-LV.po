@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-03 11:25-0500\n"
+"POT-Creation-Date: 2026-12-03 11:51-0500\n"
 "PO-Revision-Date: 2026-11-28 02:00+0000\n"
 "Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
 "Language-Team: Latvian <https://translate.cacti.net/projects/cacti/syslog/lv/>\n"
@@ -3692,7 +3692,7 @@ msgid "Identifiers that contain other characters, such as the <code>#</code> slo
 msgstr "Identifikatori, kas satur citas rakstzīmes, piemēram, slota vietturi <code>#</code> vai alternatīvu atdalītāju <code>|</code> atsevišķu ražotāju dokumentācijā (piemēram, <code>%ASA|PIX-3-331001</code>), tiek saglabāti un eksportēti, bet nekad nevar atbilst. Iestatiet <b>Var atbilst</b> uz Nē, lai tos parādītu sarakstā, un rediģējiet tos par precīzu kodu, piemēram, <code>%ASA-3-331001</code>."
 
 #: syslog_recommendations.php
-msgid "A recommendation with a <b>Pattern</b> is matched by that regular expression instead of by its identifier, and only against messages from its <b>Program</b> when one is set. It applies to every sender except a Cacti device recognised as a different vendor. Pattern recommendations are tried after identifier recommendations, oldest first, when fewer than three identifiers match."
+msgid "A recommendation with a <b>Pattern</b> is matched by that regular expression instead of by its identifier, and only against messages from its <b>Program</b> when one is set. It applies to every sender except a Cacti device recognised as a different vendor. Pattern recommendations are shown after identifier recommendations, when fewer than three identifiers match; those with a recommended action come first, then the oldest."
 msgstr ""
 
 #: syslog_recommendations.php
