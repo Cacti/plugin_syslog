@@ -84,7 +84,14 @@ EXCLUDE = {
 }
 
 
-def read_xml(path):
+def read_xml(base, name):
+    # Only read files directly inside the ruleset directory being converted.
+    base = os.path.realpath(base)
+    path = os.path.realpath(os.path.join(base, os.path.basename(name)))
+
+    if os.path.dirname(path) != base or not path.endswith('.xml'):
+        raise ValueError('refusing to read %r outside %r' % (name, base))
+
     with open(path, encoding='utf-8', errors='replace') as fh:
         text = fh.read()
 
@@ -230,7 +237,7 @@ class Ruleset:
         for name in sorted(os.listdir(os.path.join(root, 'rules'))):
             if not name.endswith('.xml'):
                 continue
-            text, tree = read_xml(os.path.join(root, 'rules', name))
+            text, tree = read_xml(os.path.join(root, 'rules'), name)
             self.text[name] = text
 
             for var in tree.iter('var'):
@@ -242,7 +249,7 @@ class Ruleset:
         for name in sorted(os.listdir(os.path.join(root, 'decoders'))):
             if not name.endswith('.xml'):
                 continue
-            _, tree = read_xml(os.path.join(root, 'decoders', name))
+            _, tree = read_xml(os.path.join(root, 'decoders'), name)
 
             for decoder in tree.iter('decoder'):
                 if decoder.find('parent') is None:
@@ -467,7 +474,7 @@ def main(argv):
                 links = [i.text.strip() for i in rule.findall('info') if i.get('type') == 'link' and (i.text or '').strip()]
                 line = line_of(ruleset.text[name], rule_id)
                 reference = 'https://github.com/wazuh/wazuh/blob/%s/ruleset/rules/%s%s' % (tag, name, '#L%d' % line if line else '')
-                component = re.sub(r'^\d+-|_rules\.xml$', '', name)
+                component = re.sub(r'(?:^\d+-)|(?:_rules\.xml$)', '', name)
                 expanded = []
 
                 for programs, conditions in variants:
