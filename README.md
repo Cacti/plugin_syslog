@@ -877,16 +877,13 @@ Syslog Administration realm). You can add, edit, and delete records, filter by
 vendor, severity and whether they match by identifier or pattern, and import or
 export them as JSON. A recommendation is identified by its vendor and identifier.
 
-The bundled Cisco data in `docs/cisco.json.gz` is loaded once, the first time
-the plugin is installed or upgraded to 5.0 (see
-[Important: Upgrading the Plugin](#important-upgrading-the-plugin); the page
-returns Permission Denied until the upgrade has run). It is read with PHP's zlib extension;
-without it the load is skipped and a warning is logged. Records that already exist
-are never overwritten and records you delete are not restored by later upgrades.
-To reload it manually, import `docs/cisco.json.gz` from the Recommendations page
-and choose to keep existing recommendations. This replaces the former
-`docs/recommendations.sql.gz` SQL seed without changing its one-time seed flag.
-The Cisco catalogue retains the CEMDB/php-syslog-ng data and field values.
+No catalogue is loaded automatically. Import the ones you need from the
+Recommendations page; see [Recommendation sources and licensing](#recommendation-sources-and-licensing)
+for the terms that cover each file. Before this change, `docs/cisco.json.gz`
+was loaded once when the plugin was installed or upgraded to 5.0. Records loaded
+that way are kept, and you can delete them on the Recommendations page (filter
+by vendor Cisco and use the Delete action). The Cisco catalogue retains the
+CEMDB/php-syslog-ng data and field values.
 
 A curated, manually importable Juniper EX Series catalogue is available in
 `docs/juniper.json.gz`. Its 14 ESWD records are based on Juniper's System Log
@@ -1015,23 +1012,35 @@ it applies to and where its records come from. **Copyright and license** names
 who owns the source material and the terms it is published under. **How it was
 obtained** summarises how the records were produced.
 
-Only three catalogues come from openly licensed sources: the systemd catalogue
-(LGPL-2.1-or-later), the Wazuh-derived catalogue (GPL-2.0) and the FRRouting
-error codes in the NVIDIA catalogue (GPL-2.0-or-later). Those records keep
-their source's license. All the others are condensed from vendors' public
-documentation, which remains the copyright of the vendor under the website
-terms linked below. Those records are short factual summaries that link back to
-the vendor's page in their `reference` field. They are not relicensed under
-this plugin's GPL, and the vendor's own documentation is the authoritative text.
-Check the linked terms before you redistribute a catalogue outside your
-organisation. This section describes where the data comes from; it is not legal
+Two catalogues come from openly licensed sources: the systemd catalogue
+(LGPL-2.1-or-later) and the Wazuh-derived catalogue (GPL-2.0 only, so the
+plugin's "or later" option does not extend to that file). Those records keep
+their source's license and copyright notices. All the others are condensed from
+vendors' public documentation, which remains the copyright of the vendor under
+the website terms linked below. They are **not covered by this plugin's GPL**:
+the plugin's license grant applies to its code and to its openly licensed data,
+not to vendor-derived catalogues. Those records are short summaries that link
+back to the vendor's page in their `reference` field, and the vendor's own
+documentation is the authoritative text. Check the linked terms before you
+redistribute a catalogue outside your organisation. No catalogue is loaded
+automatically; each is imported only when an administrator chooses to.
+
+Every catalogue has a `.license` file next to it (for example
+`docs/linux-wazuh.json.gz.license`) with SPDX copyright and license tags, and
+the same information is in the `copyright`, `license`, `license_url` and
+`source` fields at the top of its JSON document. Vendor terms are named with
+`LicenseRef-` identifiers, such as `LicenseRef-Cisco-Terms-of-Use`; they refer
+to the vendor's terms of use and are not open licenses. The [NOTICE](NOTICE)
+file summarises the licensing of the whole plugin and states that the
+vendor-derived catalogues are separate works aggregated with it, not part of
+the plugin. This section describes where the data comes from; it is not legal
 advice. Source documents, versions and retrieval dates are listed in
 [RECOMMENDATION_SOURCES.md](docs/RECOMMENDATION_SOURCES.md).
 
 | Vendor | File | Source | Copyright and license | How it was obtained |
 |--------|------|--------|-----------------------|---------------------|
 | Arista | `docs/arista.json.gz` | EOS System Message Guide (EOS 4.15, 2015) | © Arista Networks, Inc.; proprietary documentation, [Arista Terms of Use](https://www.arista.com/en/terms-of-use) | Extracted from Internet Archive copies of the public EOS 4.15 System Message Guide PDF. |
-| Cisco | `docs/cisco.json.gz` | Cisco Error Message Database (CEMDB) | © Cisco and/or its affiliates; proprietary documentation, [Cisco Terms of Use](https://www.cisco.com/c/en/us/about/legal/terms-conditions.html) and [Copyright Use Policies](https://www.cisco.com/c/en/us/about/brand-center/copyright-use.html). The data was distributed with the GPL-2.0 php-syslog-ng project. | Converted from the CEMDB data shipped with php-syslog-ng; this is the only catalogue loaded automatically. |
+| Cisco | `docs/cisco.json.gz` | Cisco Error Message Database (CEMDB) | © Cisco and/or its affiliates; proprietary documentation, [Cisco Terms of Use](https://www.cisco.com/c/en/us/about/legal/terms-conditions.html) and [Copyright Use Policies](https://www.cisco.com/c/en/us/about/brand-center/copyright-use.html). The data was distributed with the GPL-2.0 php-syslog-ng project. | Converted from the CEMDB data shipped with php-syslog-ng; no longer loaded automatically. |
 | Dell | `docs/dell.json.gz` | PowerEdge Error and Event Messages Reference (EEMI), SmartFabric OS10 System Log Message Reference, OS9 configuration guide | © Dell Inc.; proprietary documentation, [Dell Terms of Use](https://www.dell.com/en-us/legal/lp/site-terms-of-use) | Extracted from Dell's public EEMI guide and OS10 and OS9 documentation pages. |
 | Fortinet | `docs/fortinet.json.gz` | FortiOS 7.6.8 Log Message Reference | © Fortinet, Inc.; proprietary documentation, [Fortinet Legal, Limited License](https://www.fortinet.com/corporate/about-us/legal) | Generated from the public FortiOS Log Message Reference pages; explanations are built from the documented message, type and level. |
 | HPE | `docs/hpe.json.gz` | Comware 5 and 7 System Log Messages References, AOS-CX 10.17 and ArubaOS-Switch 16.10 Event Log Message References | © Hewlett Packard Enterprise Development LP; proprietary documentation, [HPE Terms of Use](https://www.hpe.com/us/en/about/legal/terms-of-use.html) | Extracted from public HPE and Aruba log message reference guides on support.hpe.com. |
@@ -1041,7 +1050,7 @@ advice. Source documents, versions and retrieval dates are listed in
 | Linux | `docs/linux-wazuh.json.gz` | Wazuh ruleset 4.14.11 (rules and decoders, based on OSSEC) | © Wazuh Inc., portions © Trend Micro Inc.; open source, [GPL-2.0](https://github.com/wazuh/wazuh/blob/v4.14.11/LICENSE) | Converted from the Wazuh rule and decoder XML with `contrib/recommendations/extract_wazuh_rules.py`. |
 | MikroTik | `docs/mikrotik.json.gz` | RouterOS documentation pages on help.mikrotik.com | MikroTik; no license or terms are stated for the documentation | Hand-picked from messages documented on public RouterOS help pages. |
 | Nokia | `docs/nokia.json.gz` | SR OS 25.10 Log Events Guide | © Nokia; proprietary documentation, [Nokia Terms of Use](https://www.nokia.com/notices/terms/) | Extracted from the public SR OS Log Events Guide HTML pages. |
-| NVIDIA | `docs/nvidia.json.gz` | Cumulus Linux 5.18 switchd and FRRouting Log Message References, Xid errors, Fabric Manager SXid errors | © NVIDIA Corporation & affiliates; proprietary documentation, [NVIDIA Terms of Service](https://www.nvidia.com/en-us/about-nvidia/terms-of-service/). The FRRouting error codes come from [FRRouting](https://github.com/FRRouting/frr/blob/master/COPYING) (GPL-2.0-or-later). | Extracted from NVIDIA's public Cumulus Linux, Xid and Fabric Manager documentation. |
+| NVIDIA | `docs/nvidia.json.gz` | Cumulus Linux 5.18 switchd and FRRouting Log Message References, Xid errors, Fabric Manager SXid errors | © NVIDIA Corporation & affiliates. The Cumulus Linux switchd and FRRouting records come from NVIDIA networking documentation licensed [CC BY-NC-SA 4.0](https://docs.nvidia.com/networking-ethernet-software/license/) (non-commercial sharing with attribution, under the same license; not GPL-compatible). The Xid and SXid records come from documentation under the [NVIDIA Terms of Service](https://www.nvidia.com/en-us/about-nvidia/terms-of-service/). The FRRouting `[EC nnnnnnnn]` code numbers are defined by the GPL-2.0-or-later FRRouting software. | Extracted from NVIDIA's public Cumulus Linux, Xid and Fabric Manager documentation. |
 | Palo Alto Networks | `docs/paloalto.json.gz` | PAN-OS System Log Reference, System Log Fields and selected Knowledge Base articles | © Palo Alto Networks, Inc.; proprietary documentation, [Palo Alto Networks Terms of Use](https://www.paloaltonetworks.com/legal-notices/terms-of-use) | Extracted from the public PAN-OS System Log Reference; most explanations are generated from the documented message and severity. |
 
 ## Settings

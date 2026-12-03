@@ -1076,10 +1076,6 @@ function syslog_check_upgrade(bool $force = false): bool {
 	}
 	syslog_dashboard_seed_default();
 
-	// Load the bundled recommendations once; records already present are kept.
-	if ((int) $config['poller_id'] <= 1) {
-		syslog_recommendations_seed();
-	}
 	db_execute_prepared('DELETE FROM plugin_hooks WHERE name = ? AND hook = ?', ['syslog', 'config_insert']);
 
 	// don't let this script timeout

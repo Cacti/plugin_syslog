@@ -11,7 +11,7 @@ imported manually. Each was built from public vendor documentation. No login-pro
 
 Catalogues that are not covered by this build:
 
-- `docs/cisco.json.gz`: Cisco CEMDB data via php-syslog-ng. It is seeded automatically.
+- `docs/cisco.json.gz`: Cisco CEMDB data via php-syslog-ng. It is no longer loaded automatically.
 - `docs/juniper.json.gz`: Juniper System Log Explorer, 14 curated EX Series `ESWD` records.
 
 ## Build
@@ -33,6 +33,10 @@ For each vendor it:
    The pattern-record fields `regex` and `program` follow when they are set.
 6. Writes UTF-8 JSON with 2-space indentation (`ensure_ascii=False`) and a trailing newline, compressed with
    gzip level 9, `mtime=0` and an empty file name, so the output is reproducible.
+7. Adds the `copyright`, `license` (SPDX expression), `license_url` and `source` fields from the `LICENSING`
+   table to the document, and writes the same copyright and license as SPDX tags to
+   `docs/<vendor>.json.gz.license`. `build_catalogues.py --metadata-only <vendor>` refreshes only these, keeping
+   the shipped records exactly; it is the way to update `cisco` and `juniper`, which have no extractor.
 
 Excluded identifiers. These are generic words that would match other vendors' messages:
 
