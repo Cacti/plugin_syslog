@@ -49,10 +49,8 @@
 
 const SYSLOG_RECOMMENDATIONS_FORMAT    = 'syslog-recommendations';
 const SYSLOG_RECOMMENDATIONS_VERSION   = 1;
-const SYSLOG_RECOMMENDATIONS_SEED_FILE = 'docs/cisco.json.gz';
 const SYSLOG_RECOMMENDATIONS_MAX_BYTES = 64 * 1024 * 1024;
 const SYSLOG_RECOMMENDATIONS_MAX_TEXT  = 20000;
-const SYSLOG_RECOMMENDATIONS_SEED_FLAG = 'syslog_recommendations_seeded';
 
 // Lookup scope meaning "records of every vendor"; a NUL byte cannot occur in a vendor name.
 const SYSLOG_RECOMMENDATIONS_ANY_VENDOR = "\0*";
@@ -904,8 +902,9 @@ function syslog_recommendation_scope_sql(string $scope, string $column): array {
  *
  * @param bool $reset Forget the loaded patterns (used by tests).
  *
- * @return list<array{id: int, vendor: string, regex: string, program: string}>|false
- *         The patterns, oldest first, or false when they could not be loaded.
+ * @return list<array{id: int, vendor: string, regex: string, program: string, advice: string}>|false
+ *         The patterns, oldest first, or false when they could not be loaded. advice identifies the
+ *         recommendation text, or is '' when the record has no message.
  */
 function syslog_recommendation_patterns(bool $reset = false): array|false {
 	static $patterns = null;
@@ -917,7 +916,7 @@ function syslog_recommendation_patterns(bool $reset = false): array|false {
 	}
 
 	if ($patterns === null) {
-		$rows = syslog_db_fetch_assoc_prepared('SELECT id, vendor, regex, program
+		$rows = syslog_db_fetch_assoc_prepared('SELECT id, vendor, regex, program, message, explanation
 			FROM syslog_recommendations
 			WHERE regex > ?
 			ORDER BY id
@@ -939,11 +938,14 @@ function syslog_recommendation_patterns(bool $reset = false): array|false {
 				continue;
 			}
 
+			$message = (string) ($row['message'] ?? '');
+
 			$patterns[] = [
 				'id'      => (int) $row['id'],
 				'vendor'  => (string) $row['vendor'],
 				'regex'   => syslog_recommendation_regex((string) $row['regex']),
-				'program' => strtolower((string) ($row['program'] ?? ''))
+				'program' => strtolower((string) ($row['program'] ?? '')),
+				'advice'  => $message === '' ? '' : hash('sha256', $row['vendor'] . "\0" . $message . "\0" . ($row['explanation'] ?? ''))
 			];
 		}
 	}
@@ -956,7 +958,9 @@ function syslog_recommendation_patterns(bool $reset = false): array|false {
  *
  * A pattern record applies to a sender unless the sender is a Cacti device
  * recognised as another vendor, and, when it names a program, only to
- * messages from that program (ignoring case).
+ * messages from that program (ignoring case). A record repeating the vendor,
+ * message and explanation of an earlier match is skipped, so one
+ * recommendation is not listed twice.
  *
  * @param string   $message The syslog message text.
  * @param string   $program The syslog program of the message, if known.
@@ -979,6 +983,7 @@ function syslog_recommendation_pattern_ids(string $message, string $program, str
 	$previous = ini_get('pcre.backtrack_limit');
 	$budget   = min(SYSLOG_RECOMMENDATIONS_BACKTRACK_LIMIT, max(1, (int) $previous));
 	$out      = [];
+	$seen     = [];
 
 	ini_set('pcre.backtrack_limit', (string) $budget);
 
@@ -992,6 +997,10 @@ function syslog_recommendation_pattern_ids(string $message, string $program, str
 				continue;
 			}
 
+			if ($pattern['advice'] !== '' && isset($seen[$pattern['advice']])) {
+				continue;
+			}
+
 			if ($checks !== null) {
 				if ($checks < 1) {
 					break;
@@ -1002,6 +1011,7 @@ function syslog_recommendation_pattern_ids(string $message, string $program, str
 
 			if (@preg_match($pattern['regex'], $message) === 1) {
 				$out[] = $pattern['id'];
+				$seen[$pattern['advice']] = true;
 
 				if (count($out) >= $limit) {
 					break;
@@ -1329,51 +1339,4 @@ function syslog_recommendations_lookup_json(string $message, string $host = '', 
 		'recommendations' => $matches,
 		'labels'          => syslog_recommendations_labels()
 	], JSON_INVALID_UTF8_SUBSTITUTE);
-}
-
-/**
- * Load the bundled recommendations the first time the plugin is installed or upgraded.
- *
- * The seed file is only ever applied once (INSERT IGNORE, so records a user
- * added or changed are never overwritten), and a user who removes the bundled
- * records is not given them back by a later upgrade.
- *
- * @param string|null $file An alternative seed file, mainly for tests.
- *
- * @return int The number of records imported, or -1 when the seed was skipped.
- */
-function syslog_recommendations_seed(?string $file = null): int {
-	$custom = $file !== null;
-
-	if (!$custom && read_config_option(SYSLOG_RECOMMENDATIONS_SEED_FLAG) === '1') {
-		return -1;
-	}
-
-	$file = $file ?? dirname(__DIR__) . '/' . SYSLOG_RECOMMENDATIONS_SEED_FILE;
-
-	$payload = syslog_recommendations_read_file($file);
-	$parsed  = $payload === false ? false : syslog_recommendations_parse($payload);
-	unset($payload);
-
-	if ($parsed === false || $parsed['invalid'] || !$parsed['records']) {
-		cacti_log('SYSLOG WARNING: Recommendations seed file ' . $file . ' is not readable or contains invalid JSON recommendations (gzip files require PHP zlib)', false, 'SYSTEM');
-
-		return -1;
-	}
-
-	if (function_exists('set_time_limit')) {
-		@set_time_limit(0);
-	}
-
-	$result = syslog_recommendations_store($parsed['records'], false);
-
-	if ($result['failed']) {
-		cacti_log('SYSLOG WARNING: Failed to store ' . $result['failed'] . ' recommendation(s) from seed file ' . $file, false, 'SYSTEM');
-	}
-
-	if (!$result['failed'] && !$custom) {
-		set_config_option(SYSLOG_RECOMMENDATIONS_SEED_FLAG, '1');
-	}
-
-	return $result['imported'];
 }

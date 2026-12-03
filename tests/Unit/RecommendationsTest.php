@@ -9,7 +9,7 @@
 
 /*
  * Syslog recommendations: import/export normalization, message lookup and the
- * one-time seed that the 5.0 upgrade performs.
+ * bundled catalogues.
  */
 
 beforeEach(function () {
@@ -239,77 +239,6 @@ it('only loads the pattern records for messages with no identifier candidates', 
 		->and($queries[0])->toContain('WHERE regex > ?');
 });
 
-it('seeds JSON records with prepared inserts without overwriting existing data', function () {
-	$file = tempnam(sys_get_temp_dir(), 'rec');
-	$records = [recommendation_sample(), recommendation_sample(['identifier' => 'B'])];
-	file_put_contents($file, json_encode($records));
-
-	$run = [];
-	test_override('syslog_db_execute_prepared', function ($sql, $params) use (&$run) {
-		$run[] = [$sql, $params];
-
-		return true;
-	});
-	test_override('syslog_db_affected_rows', static fn () => 1);
-
-	try {
-		expect(syslog_recommendations_seed($file))->toBe(2)
-			->and($run)->toHaveCount(2)
-			->and($run[0][0])->toStartWith('INSERT IGNORE INTO syslog_recommendations')
-			->and($run[0][1])->toBe([...array_values($records[0]), '', '']);
-	} finally {
-		unlink($file);
-	}
-
-	$flag = [];
-	test_override('read_config_option', static fn ($name) => $name === SYSLOG_RECOMMENDATIONS_SEED_FLAG ? '1' : '');
-	test_override('set_config_option', function ($name) use (&$flag) {
-		$flag[] = $name;
-	});
-
-	expect(syslog_recommendations_seed())->toBe(-1)->and($flag)->toBe([]);
-});
-
-it('seeds from a gzip compressed file', function () {
-	$file = tempnam(sys_get_temp_dir(), 'rec');
-	file_put_contents($file, gzencode(json_encode([recommendation_sample()]), 9));
-
-	$run = [];
-	test_override('syslog_db_execute_prepared', function ($sql, $params) use (&$run) {
-		$run[] = $params;
-
-		return true;
-	});
-	test_override('syslog_db_affected_rows', static fn () => 1);
-
-	try {
-		expect(syslog_recommendations_seed($file))->toBe(1)
-			->and($run[0])->toBe([...array_values(recommendation_sample()), '', '']);
-	} finally {
-		unlink($file);
-	}
-});
-
-it('reports an unreadable seed file without marking it applied', function () {
-	$logged = [];
-	test_override('cacti_log', function ($message) use (&$logged) {
-		$logged[] = $message;
-	});
-
-	expect(syslog_recommendations_seed(sys_get_temp_dir() . '/no-such-seed.json.gz'))->toBe(-1)
-		->and($logged[0])->toContain('not readable');
-});
-
-it('does not remember a bundled seed that had failing inserts', function () {
-	$flag = [];
-	test_override('syslog_db_execute_prepared', static fn () => false);
-	test_override('set_config_option', function ($name) use (&$flag) {
-		$flag[] = $name;
-	});
-
-	expect(syslog_recommendations_seed())->toBe(0)->and($flag)->toBe([]);
-});
-
 it('counts and logs statements that fail to store', function () {
 	$logged = [];
 	test_override('syslog_db_execute_prepared', static fn () => false);
@@ -365,18 +294,6 @@ it('limits how many candidate identifiers one message can produce', function () 
 		->and($candidates)->not->toContain('Word121');
 });
 
-it('remembers the bundled seed was applied', function () {
-	$flag = [];
-	test_override('syslog_db_execute_prepared', static fn () => true);
-	test_override('syslog_db_affected_rows', static fn () => 1);
-	test_override('set_config_option', function ($name, $value) use (&$flag) {
-		$flag[$name] = $value;
-	});
-
-	expect(syslog_recommendations_seed())->toBeGreaterThan(0)
-		->and($flag)->toBe([SYSLOG_RECOMMENDATIONS_SEED_FLAG => '1']);
-});
-
 it('ships compressed catalogues that import without losing records or fields', function (string $file, string $vendor, int $count) {
 	$payload = syslog_recommendations_read_file(dirname(__DIR__, 2) . '/docs/' . $file);
 	$decoded = json_decode($payload, true);
@@ -400,7 +317,8 @@ it('ships compressed catalogues that import without losing records or fields', f
 	'Fortinet'           => ['fortinet.json.gz', 'Fortinet', 1462],
 	'Palo Alto Networks' => ['paloalto.json.gz', 'Palo Alto Networks', 364],
 	'MikroTik'           => ['mikrotik.json.gz', 'MikroTik', 11],
-	'Linux'              => ['linux.json.gz', 'Linux', 102]
+	'Linux'              => ['linux.json.gz', 'Linux', 102],
+	'Linux (Wazuh)'      => ['linux-wazuh.json.gz', 'Linux', 411]
 ]);
 
 it('streams compressed exports across database pages without changing the filters or records', function () {
@@ -497,7 +415,8 @@ it('rejects damaged gzip imports instead of accepting a partial document', funct
 })->with(['checksum', 'truncated', 'trailing']);
 
 it('enforces the expanded import limit and accepts content exactly at that limit', function () {
-	$memory_limit = ini_set('memory_limit', '256M');
+	// Leave room for two copies of the expanded file above what the suite already holds.
+	$memory_limit = ini_set('memory_limit', (string) (memory_get_usage(true) + 256 * 1024 * 1024));
 	$file = tempnam(sys_get_temp_dir(), 'rec');
 	$write = static function (int $bytes) use ($file): void {
 		$handle = gzopen($file, 'wb');
@@ -536,33 +455,6 @@ it('rejects oversized stored files before reading their contents', function () {
 	} finally {
 		unlink($file);
 	}
-});
-
-it('does not seed a malformed catalogue or mark it applied', function () {
-	$file = tempnam(sys_get_temp_dir(), 'rec');
-	file_put_contents($file, json_encode([recommendation_sample(), ['explanation' => 'no identifier']]));
-	$inserts = [];
-	test_override('syslog_db_execute_prepared', function ($sql) use (&$inserts) {
-		$inserts[] = $sql;
-	});
-
-	try {
-		expect(syslog_recommendations_seed($file))->toBe(-1)->and($inserts)->toBe([]);
-	} finally {
-		unlink($file);
-	}
-});
-
-it('marks a seed applied even when all of its records already exist', function () {
-	$flag = [];
-	test_override('syslog_db_execute_prepared', static fn () => true);
-	test_override('syslog_db_affected_rows', static fn () => 0);
-	test_override('set_config_option', function ($name, $value) use (&$flag) {
-		$flag[$name] = $value;
-	});
-
-	expect(syslog_recommendations_seed())->toBe(0)
-		->and($flag)->toBe([SYSLOG_RECOMMENDATIONS_SEED_FLAG => '1']);
 });
 
 it('renders message rows without hover titles or recommendation lookups', function () {
@@ -893,10 +785,10 @@ function recommendation_pattern_db(array $records, array $devices = []): PDO {
 	$db->exec("CREATE TABLE syslog_recommendations (id INTEGER PRIMARY KEY, identifier TEXT, vendor TEXT, component TEXT,
 		severity INTEGER, message TEXT, explanation TEXT, recommended_action TEXT, reference TEXT,
 		regex TEXT NOT NULL DEFAULT '', program TEXT NOT NULL DEFAULT '')");
-	$insert = $db->prepare('INSERT INTO syslog_recommendations (identifier, vendor, explanation, regex, program) VALUES (?, ?, ?, ?, ?)');
+	$insert = $db->prepare('INSERT INTO syslog_recommendations (identifier, vendor, message, explanation, regex, program) VALUES (?, ?, ?, ?, ?, ?)');
 
 	foreach ($records as $record) {
-		$insert->execute([$record[0], $record[1], 'Explained.', $record[2] ?? '', $record[3] ?? '']);
+		$insert->execute([$record[0], $record[1], $record[4] ?? '', $record[5] ?? 'Explained.', $record[2] ?? '', $record[3] ?? '']);
 	}
 
 	foreach (['syslog_db_fetch_assoc_prepared', 'syslog_db_fetch_cell_prepared'] as $function) {
@@ -983,6 +875,21 @@ it('matches pattern records by program and sender vendor, after identifier match
 
 	expect(syslog_recommendations_for_messages($messages, $hosts, $programs))
 		->toBe(['ssh' => true, 'cron' => false, 'cisco' => false, 'oom' => true]);
+});
+
+it('lists a recommendation split into several patterns once, but keeps records without a message apart', function () {
+	recommendation_pattern_db([
+		['rule-a', 'Linux', 'Failed password', 'sshd', 'Same advice'],
+		['rule-a-2', 'Linux', 'Failed', '', 'Same advice'],
+		['rule-b', 'Linux', 'password', '', 'Other advice'],
+		['plain-1', '', 'Failed'],
+		['plain-2', '', 'Failed']
+	]);
+
+	expect(array_column(syslog_recommendations_lookup('Failed password for root', 5, '', 'sshd'), 'identifier'))
+		->toBe(['rule-a', 'rule-b', 'plain-1', 'plain-2'])
+		->and(array_column(syslog_recommendations_lookup('Failed password for root', 5, '', 'cron'), 'identifier'))
+		->toBe(['rule-a-2', 'rule-b', 'plain-1', 'plain-2']);
 });
 
 it('treats a pattern that exhausts its backtracking budget as no match and restores the limit', function () {
@@ -1096,4 +1003,44 @@ it('saves a pattern and program from the edit form and refuses an invalid patter
 	expect($writes)->toBe([])
 		->and($messages[0][0])->toBe('syslog_recommendation_invalid')
 		->and($messages[0][1])->toContain('a valid pattern');
+});
+
+it('matches real Linux service messages with the bundled Wazuh-derived catalogue', function (string $program, string $message, ?string $expected) {
+	$records = syslog_recommendations_parse(syslog_recommendations_read_file(dirname(__DIR__, 2) . '/docs/linux-wazuh.json.gz'))['records'];
+
+	recommendation_pattern_db(array_map(static fn (array $r): array => [$r['identifier'], $r['vendor'], $r['regex'] ?? '', $r['program'] ?? '', $r['message'], $r['explanation']], $records));
+
+	$found = array_column(syslog_recommendations_lookup($message, 3, '', $program), 'identifier');
+	$rules = array_map(static fn (string $id): string => preg_replace('/^wazuh-(\d+).*$/', '$1', $id), $found);
+
+	expect($rules)->toBe(array_values(array_unique($rules)));
+
+	if ($expected === null) {
+		expect($found)->toBe([]);
+	} else {
+		expect($found)->toContain($expected);
+	}
+})->with([
+	'kernel OOM'             => ['kernel', 'Out of memory: Killed process 4242 (java) total-vm:8123456kB', 'wazuh-5108'],
+	'sshd-session bad user'  => ['sshd-session', 'Invalid user admin from 192.0.2.1 port 52122', 'wazuh-5710'],
+	'sshd root password'     => ['sshd', 'Failed password for root from 192.0.2.1 port 52122 ssh2', 'wazuh-5760'],
+	'apache segfault'        => ['apache2', '[notice] child pid 4242 exit signal Segmentation fault (11)', 'wazuh-30104'],
+	'postfix/smtpd DNS'      => ['postfix/smtpd', 'warning: hostname mail.example does not resolve to address 192.0.2.1', 'wazuh-3398'],
+	'other program'          => ['cron', 'Invalid user admin from 192.0.2.1 port 52122', null],
+	'ordinary link message'  => ['NetworkManager', '<info>  [1733243200.1234] device (eth0): carrier: link connected', null]
+]);
+
+it('ships every catalogue with a .license file that matches its licensing fields', function () {
+	$files = glob(dirname(__DIR__, 2) . '/docs/*.json.gz');
+
+	expect($files)->not->toBeEmpty();
+
+	foreach ($files as $file) {
+		$document = json_decode((string) gzdecode((string) file_get_contents($file)), true);
+		$license  = @file_get_contents($file . '.license');
+
+		expect($license)->toBeString(basename($file) . ' has no .license file')
+			->and($document)->toHaveKeys(['copyright', 'license', 'license_url', 'source'])
+			->and($license)->toBe('SPDX-FileCopyrightText: ' . $document['copyright'] . "\nSPDX-License-Identifier: " . $document['license'] . "\n");
+	}
 });
