@@ -231,6 +231,8 @@ function syslog_recommendation_normalize(array $input, ?string &$reason = null):
 			$reason = __('a program is only used together with a pattern', 'syslog');
 		} elseif (strlen($program) > 64 || preg_match('/\s/u', $program)) {
 			$reason = __('the program is longer than 64 characters or contains spaces', 'syslog');
+		} elseif (!preg_match('/^\*?[^*]+\*?$/D', $program)) {
+			$reason = __('the program may only have a * wildcard at its start or end', 'syslog');
 		}
 
 		if ($reason !== null) {
@@ -240,6 +242,38 @@ function syslog_recommendation_normalize(array $input, ?string &$reason = null):
 	}
 
 	return $record;
+}
+
+/**
+ * Whether a message's syslog program satisfies a record's program.
+ *
+ * The record's program is compared ignoring case. A leading * accepts any
+ * start and a trailing * any end, so postfix* matches postfix/smtpd and
+ * *systemd* matches systemd-logind.
+ *
+ * @param string $wanted  The record's program, lower case.
+ * @param string $program The message's program, lower case.
+ *
+ * @return bool True when the program matches.
+ */
+function syslog_recommendation_program_matches(string $wanted, string $program): bool {
+	$prefix = $wanted !== '' && $wanted[0] === '*';
+	$suffix = strlen($wanted) > 1 && substr($wanted, -1) === '*';
+	$core   = substr($wanted, $prefix ? 1 : 0, strlen($wanted) - ($prefix ? 1 : 0) - ($suffix ? 1 : 0));
+
+	if ($prefix && $suffix) {
+		return str_contains($program, $core);
+	}
+
+	if ($prefix) {
+		return str_ends_with($program, $core);
+	}
+
+	if ($suffix) {
+		return str_starts_with($program, $core);
+	}
+
+	return $program === $core;
 }
 
 /**
@@ -937,7 +971,7 @@ function syslog_recommendation_pattern_ids(string $message, string $program, str
 
 	try {
 		foreach ($patterns as $pattern) {
-			if ($pattern['program'] !== '' && $pattern['program'] !== $program) {
+			if ($pattern['program'] !== '' && !syslog_recommendation_program_matches($pattern['program'], $program)) {
 				continue;
 			}
 

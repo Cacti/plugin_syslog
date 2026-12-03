@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-03 11:11-0500\n"
+"POT-Creation-Date: 2026-12-03 11:25-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>>\n"
 "Language-Team: Cacti Developers <developers@cacti.net>\n"
@@ -825,6 +825,10 @@ msgstr ""
 
 #: includes/recommendations.php
 msgid "the program is longer than 64 characters or contains spaces"
+msgstr ""
+
+#: includes/recommendations.php
+msgid "the program may only have a * wildcard at its start or end"
 msgstr ""
 
 #: includes/recommendations.php
@@ -3610,7 +3614,7 @@ msgid "Pattern"
 msgstr ""
 
 #: syslog_recommendations.php
-msgid "Optional, and only used with a pattern. The syslog program the message must come from, for example sshd. The match is not case sensitive."
+msgid "Optional, and only used with a pattern. The syslog program the message must come from, for example sshd. The match is not case sensitive. A * at the start or end matches any text there: postfix* matches postfix/smtpd and *systemd* matches systemd-logind."
 msgstr ""
 
 #: syslog_recommendations.php

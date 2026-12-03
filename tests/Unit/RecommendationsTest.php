@@ -936,6 +936,8 @@ it('accepts a pattern with an optional program and rejects unusable ones, saying
 	}
 })->with([
 	'pattern and program'   => [['regex' => 'Failed password for (invalid user )?\S+ from', 'program' => 'sshd'], null],
+	'program wildcards'     => [['regex' => 'x', 'program' => '*postfix*'], null],
+	'inner wildcard'        => [['regex' => 'x', 'program' => 'post*fix'], 'wildcard at its start or end'],
 	'pattern only'          => [['regex' => '(?i)out of memory'], null],
 	'invalid pattern'       => [['regex' => 'Failed (password'], 'not a valid regular expression'],
 	'matches empty message' => [['regex' => 'error|'], 'matches an empty message'],
@@ -991,6 +993,18 @@ it('treats a pattern that exhausts its backtracking budget as no match and resto
 		->and(syslog_recommendations_for_messages(['row' => 'aaaa']))->toBe(['row' => true])
 		->and(ini_get('pcre.backtrack_limit'))->toBe($limit);
 });
+
+it('matches program wildcards at the start or end of the program, ignoring case', function (string $wanted, string $program, bool $matches) {
+	expect(syslog_recommendation_program_matches(strtolower($wanted), strtolower($program)))->toBe($matches);
+})->with([
+	'exact'            => ['sshd', 'SSHD', true],
+	'exact only'       => ['sshd', 'sshd-session', false],
+	'prefix'           => ['postfix*', 'postfix/smtpd', true],
+	'prefix mismatch'  => ['postfix*', 'xpostfix', false],
+	'suffix'           => ['*/smtpd', 'postfix/smtpd', true],
+	'contains'         => ['*systemd*', 'systemd-logind', true],
+	'contains absent'  => ['*systemd*', 'cron', false]
+]);
 
 it('resolves row programs from the row or its program id for pattern checks', function () {
 	$db = recommendation_pattern_db([['wazuh-5710', '', 'Failed password', 'sshd']]);

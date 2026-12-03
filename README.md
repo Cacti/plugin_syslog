@@ -839,7 +839,10 @@ matched by that regular expression instead, and its identifier only names it
   2,048 characters of the message and is case sensitive unless it starts with
   `(?i)`.
 * An optional **Program** (`program` in JSON), such as `sshd`, limits the
-  pattern to messages whose syslog program is equal to it, ignoring case.
+  pattern to messages whose syslog program is equal to it, ignoring case. A `*`
+  at the start or end matches any text there: `postfix*` matches
+  `postfix/smtpd`, and `*systemd*` matches `systemd-logind`. A `*` anywhere
+  else is rejected.
 * A pattern recommendation applies to every sender except a Cacti device
   recognised as a different vendor, so Linux servers that are not Cacti devices
   are covered. One with an empty vendor applies to every sender.
