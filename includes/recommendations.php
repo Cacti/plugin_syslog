@@ -902,8 +902,9 @@ function syslog_recommendation_scope_sql(string $scope, string $column): array {
  *
  * @param bool $reset Forget the loaded patterns (used by tests).
  *
- * @return list<array{id: int, vendor: string, regex: string, program: string}>|false
- *         The patterns, oldest first, or false when they could not be loaded.
+ * @return list<array{id: int, vendor: string, regex: string, program: string, advice: string}>|false
+ *         The patterns, oldest first, or false when they could not be loaded. advice identifies the
+ *         recommendation text, or is '' when the record has no message.
  */
 function syslog_recommendation_patterns(bool $reset = false): array|false {
 	static $patterns = null;
@@ -915,7 +916,7 @@ function syslog_recommendation_patterns(bool $reset = false): array|false {
 	}
 
 	if ($patterns === null) {
-		$rows = syslog_db_fetch_assoc_prepared('SELECT id, vendor, regex, program
+		$rows = syslog_db_fetch_assoc_prepared('SELECT id, vendor, regex, program, message, explanation
 			FROM syslog_recommendations
 			WHERE regex > ?
 			ORDER BY id
@@ -937,11 +938,14 @@ function syslog_recommendation_patterns(bool $reset = false): array|false {
 				continue;
 			}
 
+			$message = (string) ($row['message'] ?? '');
+
 			$patterns[] = [
 				'id'      => (int) $row['id'],
 				'vendor'  => (string) $row['vendor'],
 				'regex'   => syslog_recommendation_regex((string) $row['regex']),
-				'program' => strtolower((string) ($row['program'] ?? ''))
+				'program' => strtolower((string) ($row['program'] ?? '')),
+				'advice'  => $message === '' ? '' : md5($row['vendor'] . "\0" . $message . "\0" . ($row['explanation'] ?? ''))
 			];
 		}
 	}
@@ -954,7 +958,9 @@ function syslog_recommendation_patterns(bool $reset = false): array|false {
  *
  * A pattern record applies to a sender unless the sender is a Cacti device
  * recognised as another vendor, and, when it names a program, only to
- * messages from that program (ignoring case).
+ * messages from that program (ignoring case). A record repeating the vendor,
+ * message and explanation of an earlier match is skipped, so one
+ * recommendation is not listed twice.
  *
  * @param string   $message The syslog message text.
  * @param string   $program The syslog program of the message, if known.
@@ -977,6 +983,7 @@ function syslog_recommendation_pattern_ids(string $message, string $program, str
 	$previous = ini_get('pcre.backtrack_limit');
 	$budget   = min(SYSLOG_RECOMMENDATIONS_BACKTRACK_LIMIT, max(1, (int) $previous));
 	$out      = [];
+	$seen     = [];
 
 	ini_set('pcre.backtrack_limit', (string) $budget);
 
@@ -990,6 +997,10 @@ function syslog_recommendation_pattern_ids(string $message, string $program, str
 				continue;
 			}
 
+			if ($pattern['advice'] !== '' && isset($seen[$pattern['advice']])) {
+				continue;
+			}
+
 			if ($checks !== null) {
 				if ($checks < 1) {
 					break;
@@ -1000,6 +1011,7 @@ function syslog_recommendation_pattern_ids(string $message, string $program, str
 
 			if (@preg_match($pattern['regex'], $message) === 1) {
 				$out[] = $pattern['id'];
+				$seen[$pattern['advice']] = true;
 
 				if (count($out) >= $limit) {
 					break;

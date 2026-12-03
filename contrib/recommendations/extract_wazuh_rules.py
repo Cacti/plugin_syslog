@@ -78,6 +78,9 @@ OSREGEX_CLASS = {
 
 SEVERITY_BY_LEVEL = [(12, 2), (10, 3), (7, 4), (4, 5), (1, 6)]
 
+# The longest pattern the plugin imports.
+MAX_PATTERN_LENGTH = 1024
+
 # Rules too generic to explain anything; they would match most error messages.
 EXCLUDE = {
     '1002': 'matches any message containing a common word such as error, failed or denied',
@@ -407,7 +410,9 @@ def line_of(text, rule_id):
 
 
 def explanation(rule, rule_id, level, group):
-    description = re.sub(r'\$\((\w+)\)', r'[\1]', (rule.findtext('description') or '').strip())
+    # Wazuh concatenates a rule's <description> elements into one description.
+    description = ''.join(d.text or '' for d in rule.findall('description')).strip()
+    description = re.sub(r'\$\((\w+)\)', r'[\1]', description)
     parts = [description if description.endswith('.') else description + '.']
     info = [i.text.strip() for i in rule.findall('info') if (i.get('type') or 'text') == 'text' and (i.text or '').strip()]
 
@@ -466,6 +471,11 @@ def main(argv):
 
                 variants = [(p, c) for p, c in variants if c]
 
+                # A program-bound variant whose conditions include all of an
+                # any-program variant's matches nothing that one does not.
+                variants = [(p, c) for p, c in variants if p is None or not any(
+                    q is None and all(x in c for x in d) for q, d in variants)]
+
                 if not variants:
                     skipped['no message condition'] += 1
                     continue
@@ -475,13 +485,28 @@ def main(argv):
                 line = line_of(ruleset.text[name], rule_id)
                 reference = 'https://github.com/wazuh/wazuh/blob/%s/ruleset/rules/%s%s' % (tag, name, '#L%d' % line if line else '')
                 component = re.sub(r'(?:^\d+-)|(?:_rules\.xml$)', '', name)
-                expanded = []
+                by_program = {}
 
                 for programs, conditions in variants:
                     for program in programs or ['']:
-                        expanded.append((program, combine(ruleset, conditions)))
+                        patterns = by_program.setdefault(program, [])
+                        pattern = combine(ruleset, conditions)
 
-                expanded = list(dict.fromkeys(expanded))
+                        if pattern not in patterns:
+                            patterns.append(pattern)
+
+                # One record per program: alternatives of the same rule become
+                # one OR pattern, so a message cannot match the rule twice. A
+                # join longer than the plugin accepts stays split; the plugin
+                # still lists the rule once, as the records share their text.
+                expanded = []
+
+                for program, patterns in by_program.items():
+                    joined = '|'.join('(?:%s)' % p for p in patterns)
+
+                    if len(patterns) > 1 and len(joined) <= MAX_PATTERN_LENGTH:
+                        patterns = [joined]
+                    expanded.extend((program, p) for p in patterns)
 
                 for index, (program, pattern) in enumerate(expanded):
                     records.append({

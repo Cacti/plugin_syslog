@@ -247,8 +247,8 @@ contrib/recommendations/build_catalogues.py linux < linux.json
 
 ## Linux (Wazuh)
 
-**Records: 434** pattern records from 315 Wazuh rules: core Linux 135, network services 177, mail 71, databases
-and applications 51. 333 records name a program, and 101 match the message text alone.
+**Records: 411** pattern records from 315 Wazuh rules: core Linux 133, network services 160, mail 71, databases
+and applications 47. 328 records name a program, and 83 match the message text alone.
 
 | Document | Release | License | URL | Retrieved |
 |---|---|---|---|---|
@@ -273,8 +273,11 @@ The converted rule files are listed by group in `GROUPS` in `extract_wazuh_rules
   Apache, nginx, Squid, Unbound and OpenVPN.
 - **Databases and applications:** MySQL, PostgreSQL, ClamAV, Puppet, Redis, FreeIPA, MongoDB and MariaDB.
 
-- **Identifier:** `wazuh-<rule id>`, such as `wazuh-5710`. A rule whose decoder accepts several programs, or that
-  has several parent rules, becomes one record per variant, with `-2`, `-3`, ... appended.
+- **Identifier:** `wazuh-<rule id>`, such as `wazuh-5710`. A rule gets one record per program its variants
+  (several decoder programs or several parent rules) name, with `-2`, `-3`, ... appended. Variants with the same
+  program are joined into one pattern, `(?:A)|(?:B)`, and a program-bound variant is dropped when its conditions
+  include all of an any-program variant's. Because every record of a rule has the same message and explanation,
+  the plugin shows each rule at most once for a message.
 - **Pattern:** the rule's own `<match>` and `<regex>` and those it inherits through `if_sid` and `decoded_as`
   (including the decoder's `prematch`) are combined into one PCRE pattern. A single condition is used as is.
   Several conditions become lookaheads tested from the start of the message, `^(?=.*?A)(?=.*?B)`, with
@@ -286,7 +289,8 @@ The converted rule files are listed by group in `GROUPS` in `extract_wazuh_rules
   `name$` gives `*name` and a bare `name` gives `*name*`, using the `*` wildcards that pattern records accept.
 - **Severity:** from the Wazuh level: 12 and above Critical (2), 10-11 Error (3), 7-9 Warning (4), 4-6 Notice
   (5), 1-3 Informational (6).
-- **Fields:** `message` is the rule description (`$(field)` placeholders written as `[field]`). `explanation` is
+- **Fields:** `message` is the rule description, with its `<description>` elements joined as Wazuh does and
+  `$(field)` placeholders written as `[field]`. `explanation` is
   the description, any `<info>` text, and the rule's ID, group, level, Wazuh groups (compliance-mapping groups
   omitted) and MITRE ATT&CK techniques. `reference` links to the rule's line in the Wazuh repository, followed by
   any `<info type="link">` URLs. `recommended_action` is empty because Wazuh documents none.
