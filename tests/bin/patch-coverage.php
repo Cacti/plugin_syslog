@@ -227,6 +227,7 @@ $unmeasured_allowlist = [
 	'cli/index.php',
 	'contrib/index.php',
 	'contrib/recommendations/index.php',
+	'contrib/recommendations/vendors/index.php',
 	'includes/index.php',
 	'lib/index.php',
 	// Web and CLI entry points: each chdir()s and includes auth.php (or runs
