@@ -222,8 +222,8 @@ if (!function_exists('db_fetch_cell_prepared')) {
 }
 
 if (!function_exists('db_index_exists')) {
-	function db_index_exists($table, $index, $connection = false) {
-		return test_call_override('db_index_exists', [$table, $index, $connection], false);
+	function db_index_exists($table, $index, $log = true, $connection = false) {
+		return test_call_override('db_index_exists', [$table, $index, $log, $connection], false);
 	}
 }
 
