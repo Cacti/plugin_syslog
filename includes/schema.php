@@ -1130,21 +1130,28 @@ function syslog_ensure_table_structures(): bool {
 
 	foreach ($tables as $table) {
 		if (!syslog_db_table_exists($table, false)) {
-			// A partition rebuild renames the message tables while it holds the
-			// processing lock; never recreate a table underneath it.
-			$borrowed = empty($GLOBALS['syslog_processing_lock_cnn']);
+			// A partition rebuild renames the message tables while it is
+			// registered as the ('syslog', 'master') process; never recreate a
+			// table underneath it. If this process is not already that master,
+			// register as it so a concurrent run or rebuild excludes us.
+			$borrowed = empty($GLOBALS['syslog_master_registered']);
 
-			if ($borrowed && syslog_processing_lock_acquire() !== true) {
-				cacti_log("NOTE: Missing Syslog table '$table' was not repaired while a processing run or partition rebuild holds the processing lock.", false, 'SYSLOG');
+			if ($borrowed && !register_process_start('syslog', 'master', (int) $config['poller_id'], 1200)) {
+				cacti_log("NOTE: Missing Syslog table '$table' was not repaired while a processing run or partition rebuild is active.", false, 'SYSLOG');
 
 				return false;
+			}
+
+			if ($borrowed) {
+				$GLOBALS['syslog_master_registered'] = true;
 			}
 
 			try {
 				syslog_setup_table_new([], true);
 			} finally {
 				if ($borrowed) {
-					syslog_processing_lock_release();
+					unregister_process('syslog', 'master', (int) $config['poller_id']);
+					unset($GLOBALS['syslog_master_registered']);
 				}
 			}
 

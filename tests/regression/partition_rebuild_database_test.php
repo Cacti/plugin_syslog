@@ -96,6 +96,21 @@ function db_column_exists(...$args) { return false; }
 function db_fetch_cell_prepared(...$args) { return ''; }
 // No Cacti process table here, so no transfer workers are registered.
 function db_fetch_assoc($sql, ...$args) { return []; }
+// Cacti's process registry: an in-memory stand-in. register_process_start()
+// refuses while a ('syslog', 'master') registration is held, as core does.
+$master_registered_by = 0;
+function register_process_start($tasktype, $taskname, $taskid = 0, $timeout = 300) {
+	if ($GLOBALS['master_registered_by'] !== 0) {
+		return false;
+	}
+	$GLOBALS['master_registered_by'] = getmypid();
+	return true;
+}
+function unregister_process($tasktype, $taskname, $taskid = 0, $pid = -1) {
+	$GLOBALS['master_registered_by'] = 0;
+	return true;
+}
+$GLOBALS['config']['poller_id'] = 1;
 
 require dirname(__DIR__, 2) . '/includes/schema.php';
 
@@ -104,8 +119,7 @@ $helpers = file_get_contents(dirname(__DIR__, 2) . '/includes/functions.php');
 $helper_code = '';
 
 foreach (['syslog_partition_periods', 'syslog_partition_requested_granularity', 'syslog_partition_ahead_days_for',
-	'syslog_partition_server_limit', 'syslog_partition_projected_count', 'syslog_partition_settings_error',
-	'syslog_processing_lock_name'] as $helper) {
+	'syslog_partition_server_limit', 'syslog_partition_projected_count', 'syslog_partition_settings_error'] as $helper) {
 	if (preg_match('/^function ' . $helper . '\(.*?^\}/ms', $helpers, $match) !== 1) {
 		throw new RuntimeException("Cannot find $helper");
 	}
@@ -130,7 +144,7 @@ try {
 }
 
 function is_free_processing_lock(): bool {
-	return (int) syslog_db_fetch_cell_prepared('SELECT IS_FREE_LOCK(?)', [syslog_processing_lock_name()]) === 1;
+	return $GLOBALS['master_registered_by'] === 0;
 }
 
 function rebuild_table(string $table, bool $convert = true, string $engine = 'InnoDB'): bool {
@@ -239,14 +253,13 @@ try {
 	ob_end_clean();
 	rebuild_check(is_free_processing_lock(), 'Enabled processing is refused before taking the processing lock');
 	set_config_option('syslog_enabled', '');
-	// A second connection stands in for a running syslog_process.php.
-	$holder = new PDO($dsn, 'root', getenv('SYSLOG_TEST_MYSQL_PASSWORD') ?: '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-	$holder->prepare('SELECT GET_LOCK(?, 0)')->execute([syslog_processing_lock_name()]);
+	// Stand in for a running syslog_process.php holding the master registration.
+	$GLOBALS['master_registered_by'] = 999999;
 	ob_start();
 	rebuild_check(!syslog_upart_run(true, false), 'The command refuses to run while a processing run holds the processing lock');
 	ob_end_clean();
 	rebuild_check(!syslog_db_table_exists('syslog_rebuild') && !syslog_db_table_exists('syslog_removed_rebuild'), 'Refusals leave the message tables untouched');
-	$holder = null;
+	$GLOBALS['master_registered_by'] = 0;
 
 	$pdo->exec('CREATE TABLE syslog_incoming (seq BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, logtime TIMESTAMP NOT NULL, status INT, message TEXT) ENGINE=InnoDB');
 	$pdo->exec("INSERT INTO syslog_incoming VALUES(30,UTC_DATE(),1,'queued'),(40,UTC_DATE(),0,'new')");

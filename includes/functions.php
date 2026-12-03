@@ -2845,143 +2845,18 @@ function syslog_partition_ahead_days() {
 }
 
 /**
- * Name of the database lock shared by syslog_process.php and
- * cli/upgrade_partitioning.php, so a rebuild never runs beside processing.
- * GET_LOCK waits for nobody and terminates nothing; it is released when its
- * connection closes, even after a crash.
+ * Whether the master processing run that launched a transfer worker is still
+ * alive. Transfer workers check this before writing, so an orphaned child
+ * never writes after its master has gone (for example while a partition
+ * rebuild runs). Unlike GET_LOCK()/IS_USED_LOCK(), a local process check does
+ * not depend on which cluster node a database connection is routed to.
  *
- * @return string A lock name within MySQL's 64-character limit.
- */
-function syslog_processing_lock_name(): string {
-	global $syslogdb_default;
-
-	return substr(hash('sha256', $syslogdb_default . '.syslog_processing'), 0, 60);
-}
-
-/**
- * Take the processing lock for syslog_process.php on a connection of its own.
- * MySQL before 5.7.5 holds one named lock per session, so the GET_LOCK calls
- * partition maintenance and alert delivery make on the Syslog connection
- * would otherwise release it while processing continues. The new connection
- * reaches the same server as $syslog_cnn and stays open until the process
- * exits.
- *
- * @return bool|null True when held, false when another session holds it, and
- *                   null when the lock connection could not be opened or its
- *                   idle timeout could not be raised.
- */
-function syslog_processing_lock_acquire(): ?bool {
-	global $syslog_cnn, $database_sessions, $database_details, $database_persist;
-
-	$details = null;
-
-	foreach ((array) $database_details as $entry) {
-		if (is_array($entry) && is_object($syslog_cnn) && ($entry['database_conn'] ?? null) === $syslog_cnn) {
-			$details = $entry;
-
-			break;
-		}
-	}
-
-	if ($details === null) {
-		return null;
-	}
-
-	// db_connect_real() returns a cached session for the same server and
-	// database, and a persistent PDO handle would share this session too.
-	$key     = $details['database_hostname'] . ':' . $details['database_port'] . ':' . $details['database_default'];
-	$cached  = $database_sessions[$key] ?? null;
-	$persist = $database_persist ?? false;
-
-	unset($database_sessions[$key]);
-	$database_persist = false;
-
-	$args = [
-		(string) $details['database_hostname'], (string) $details['database_username'], (string) $details['database_password'],
-		(string) $details['database_default'], (string) ($details['database_type'] ?? 'mysql'), (int) $details['database_port'],
-		(int) ($details['database_retries'] ?? 5), (bool) ($details['database_ssl'] ?? false), (string) ($details['database_ssl_key'] ?? ''),
-		(string) ($details['database_ssl_cert'] ?? ''), (string) ($details['database_ssl_ca'] ?? ''),
-	];
-
-	// Cacti 1.3 also records the CA path and server certificate verification.
-	if (array_key_exists('database_ssl_capath', $details)) {
-		$args[] = (string) $details['database_ssl_capath'];
-		$args[] = (bool) ($details['database_ssl_verify_server_cert'] ?? true);
-	}
-
-	try {
-		$cnn = db_connect_real(...$args);
-	} finally {
-		if ($cached !== null) {
-			$database_sessions[$key] = $cached;
-		} else {
-			unset($database_sessions[$key]);
-		}
-
-		$database_persist = $persist;
-	}
-
-	if (!is_object($cnn)) {
-		return null;
-	}
-
-	// The lock connection stays idle while processing runs; the server would
-	// close it, and release the lock, once wait_timeout elapses. Hold it for
-	// at least a day and stop if the server does not accept that.
-	db_execute('SET SESSION wait_timeout = GREATEST(@@SESSION.wait_timeout, 86400)', false, $cnn);
-
-	if ((int) db_fetch_cell('SELECT @@SESSION.wait_timeout', '', false, $cnn) < 86400) {
-		return null;
-	}
-
-	if ((int) db_fetch_cell_prepared('SELECT GET_LOCK(?, 0)', [syslog_processing_lock_name()], '', false, $cnn) !== 1) {
-		return false;
-	}
-
-	$GLOBALS['syslog_processing_lock_cnn'] = $cnn;
-	$GLOBALS['syslog_processing_lock_id']  = (int) db_fetch_cell('SELECT CONNECTION_ID()', '', false, $cnn);
-
-	return true;
-}
-
-/**
- * Release a processing lock taken with syslog_processing_lock_acquire().
- *
- * @return void
- */
-function syslog_processing_lock_release(): void {
-	$cnn = $GLOBALS['syslog_processing_lock_cnn'] ?? null;
-
-	if (is_object($cnn)) {
-		db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [syslog_processing_lock_name()], '', false, $cnn);
-	}
-
-	unset($GLOBALS['syslog_processing_lock_cnn'], $GLOBALS['syslog_processing_lock_id']);
-}
-
-/**
- * Whether the processing lock is still held by the given session. Transfer
- * workers check the master's session so they never write once the master has
- * gone and a partition rebuild may hold the lock.
- *
- * @param int $owner The CONNECTION_ID() of the session expected to hold it.
+ * @param int $pid The master processing run's process id.
  *
  * @return bool
  */
-function syslog_processing_lock_held_by(int $owner): bool {
-	return $owner > 0 && syslog_processing_lock_holder() === $owner;
-}
-
-/**
- * The session currently holding the processing lock, as IS_USED_LOCK()
- * reports it on the Syslog connection.
- *
- * @return int|null The holder's CONNECTION_ID(), or null when the lock is free.
- */
-function syslog_processing_lock_holder(): ?int {
-	$holder = syslog_db_fetch_cell_prepared('SELECT IS_USED_LOCK(?)', [syslog_processing_lock_name()], '', false);
-
-	return $holder === null || $holder === '' || $holder === false ? null : (int) $holder;
+function syslog_processing_master_alive(int $pid): bool {
+	return $pid > 0 && cacti_process_still_running($pid);
 }
 
 /**
