@@ -18,7 +18,9 @@ Catalogues that are not covered by this build:
 
 The final step is `contrib/recommendations/build_catalogues.py`. It is run once per vendor, with the
 extracted JSON on standard input (`build_catalogues.py hpe < hpe.json`), and writes `docs/<vendor>.json.gz`.
-For Linux, `contrib/recommendations/extract_systemd_catalog.py` produces the extracted JSON (see [Linux](#linux)).
+For Linux, `contrib/recommendations/extract_systemd_catalog.py` produces the extracted JSON (see [Linux](#linux)),
+and `contrib/recommendations/extract_wazuh_rules.py` produces it for `linux-wazuh` (see
+[Linux (Wazuh)](#linux-wazuh)).
 For each vendor it:
 
 1. Reads the extracted `<vendor>.json` (envelope `{"format":"syslog-recommendations","version":1,"recommendations":[...]}`).
@@ -28,6 +30,7 @@ For each vendor it:
 4. Drops case-insensitive duplicate identifiers. The first occurrence is kept.
 5. Keeps these 8 fields, in this order: `vendor`, `identifier`, `component`, `severity`, `message`,
    `explanation`, `recommended_action`, `reference`. Missing fields become `""`, or `null` for `severity`.
+   The pattern-record fields `regex` and `program` follow when they are set.
 6. Writes UTF-8 JSON with 2-space indentation (`ensure_ascii=False`) and a trailing newline, compressed with
    gzip level 9, `mtime=0` and an empty file name, so the output is reproducible.
 
@@ -236,6 +239,66 @@ contrib/recommendations/build_catalogues.py linux < linux.json
   - Only the English entries are used. The catalog's translations (`systemd.<locale>.catalog.in`) are not.
   - Catalogs shipped by other packages in `/usr/lib/systemd/catalog/`, such as dbus-broker's, are not included.
   - Most Linux services (sshd, the kernel, postfix and so on) log without a `MESSAGE_ID`, so they are not covered.
+    `docs/linux-wazuh.json.gz` covers them with pattern records.
+
+## Linux (Wazuh)
+
+**Records: 434** pattern records from 315 Wazuh rules: core Linux 135, network services 177, mail 71, databases
+and applications 51. 333 records name a program, and 101 match the message text alone.
+
+| Document | Release | License | URL | Retrieved |
+|---|---|---|---|---|
+| Wazuh ruleset rules (`ruleset/rules/*.xml`) and decoders (`ruleset/decoders/*.xml`) | Wazuh v4.14.11 | GPL-2.0 (© Wazuh Inc.; portions © Trend Micro Inc., from OSSEC) | https://github.com/wazuh/wazuh/tree/v4.14.11/ruleset | 2026-12-03 |
+| Wazuh rules syntax and regular expression syntax (OS_Match, OS_Regex, PCRE2) | current | | https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/regex.html | 2026-12-03 |
+
+Build:
+
+```shell
+git clone --depth 1 --branch v4.14.11 --filter=blob:none --sparse https://github.com/wazuh/wazuh.git wazuh
+git -C wazuh sparse-checkout set ruleset/rules ruleset/decoders
+contrib/recommendations/extract_wazuh_rules.py v4.14.11 wazuh/ruleset > linux-wazuh.json
+contrib/recommendations/build_catalogues.py linux-wazuh < linux-wazuh.json
+```
+
+The converted rule files are listed by group in `GROUPS` in `extract_wazuh_rules.py`:
+
+- **Core Linux:** syslog (including kernel, su, sudo, cron and user management), PAM, sshd, systemd, firewalld,
+  Dropbear, AppArmor, auditd, USB and Docker.
+- **Mail:** Sendmail, Postfix, spamd, imapd, MailScanner, Courier, Dovecot, vm-pop3d, vpopmail, OpenSMTPD and Exim.
+- **Network services:** telnetd, arpwatch, ftpd, ProFTPD, Pure-FTPd, vsftpd, BIND (named), Samba (smbd), racoon,
+  Apache, nginx, Squid, Unbound and OpenVPN.
+- **Databases and applications:** MySQL, PostgreSQL, ClamAV, Puppet, Redis, FreeIPA, MongoDB and MariaDB.
+
+- **Identifier:** `wazuh-<rule id>`, such as `wazuh-5710`. A rule whose decoder accepts several programs, or that
+  has several parent rules, becomes one record per variant, with `-2`, `-3`, ... appended.
+- **Pattern:** the rule's own `<match>` and `<regex>` and those it inherits through `if_sid` and `decoded_as`
+  (including the decoder's `prematch`) are combined into one PCRE pattern. A single condition is used as is.
+  Several conditions become lookaheads tested from the start of the message, `^(?=.*?A)(?=.*?B)`, with
+  `(?!...)` for negated ones. OS_Match and OS_Regex are compiled case-insensitive by Wazuh, so their conversions
+  start with `(?i)`; PCRE2 expressions are kept as written. OS_Regex classes are expanded (`\w` to
+  `[A-Za-z0-9@_-]`, `\s` to a space, `\p` to its punctuation set, `\.` to any character) and its `$VARIABLE`s
+  from `0010-rules_config.xml` are substituted.
+- **Program:** from the rule's or its decoder's `program_name`. `^name$` gives `name`, `^name` gives `name*`,
+  `name$` gives `*name` and a bare `name` gives `*name*`, using the `*` wildcards that pattern records accept.
+- **Severity:** from the Wazuh level: 12 and above Critical (2), 10-11 Error (3), 7-9 Warning (4), 4-6 Notice
+  (5), 1-3 Informational (6).
+- **Fields:** `message` is the rule description (`$(field)` placeholders written as `[field]`). `explanation` is
+  the description, any `<info>` text, and the rule's ID, group, level, Wazuh groups (compliance-mapping groups
+  omitted) and MITRE ATT&CK techniques. `reference` links to the rule's line in the Wazuh repository, followed by
+  any `<info type="link">` URLs. `recommended_action` is empty because Wazuh documents none.
+- **Order:** records are written program-bound first, then most severe first. The plugin tries pattern records in
+  import order and shows at most three recommendations, so specific rules come before generic ones.
+- **Filtering and gaps:**
+  - Skipped: 203 level 0 rules (grouping and ignore rules), 195 rules that need correlation (`frequency`,
+    `if_matched_sid`, `same_*`) or values a Wazuh decoder extracted (`srcip`, `user`, `field`, `url`, ...), 2 with
+    no message condition, and rule 1002, which matches any message containing a common word such as error,
+    failed or denied.
+  - Wazuh applies rules to the message after the syslog header, which matches the message the plugin stores. Rules
+    written for log files rather than syslog (for example MySQL's `MySQL log:` prefix or Apache error-log
+    timestamps) are converted but rarely match syslog messages.
+  - OS_Regex does not backtrack, but PCRE does, so a converted pattern can match slightly more than the original
+    rule.
+  - The descriptions are short, and no recommended actions are provided.
 
 ## MikroTik
 

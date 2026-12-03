@@ -400,7 +400,8 @@ it('ships compressed catalogues that import without losing records or fields', f
 	'Fortinet'           => ['fortinet.json.gz', 'Fortinet', 1462],
 	'Palo Alto Networks' => ['paloalto.json.gz', 'Palo Alto Networks', 364],
 	'MikroTik'           => ['mikrotik.json.gz', 'MikroTik', 11],
-	'Linux'              => ['linux.json.gz', 'Linux', 102]
+	'Linux'              => ['linux.json.gz', 'Linux', 102],
+	'Linux (Wazuh)'      => ['linux-wazuh.json.gz', 'Linux', 434]
 ]);
 
 it('streams compressed exports across database pages without changing the filters or records', function () {
@@ -1097,3 +1098,23 @@ it('saves a pattern and program from the edit form and refuses an invalid patter
 		->and($messages[0][0])->toBe('syslog_recommendation_invalid')
 		->and($messages[0][1])->toContain('a valid pattern');
 });
+
+it('matches real Linux service messages with the bundled Wazuh-derived catalogue', function (string $program, string $message, ?string $expected) {
+	$records = syslog_recommendations_parse(syslog_recommendations_read_file(dirname(__DIR__, 2) . '/docs/linux-wazuh.json.gz'))['records'];
+
+	recommendation_pattern_db(array_map(static fn (array $r): array => [$r['identifier'], $r['vendor'], $r['regex'] ?? '', $r['program'] ?? ''], $records));
+
+	$found = array_column(syslog_recommendations_lookup($message, 3, '', $program), 'identifier');
+
+	if ($expected === null) {
+		expect($found)->toBe([]);
+	} else {
+		expect($found)->toContain($expected);
+	}
+})->with([
+	'kernel OOM'             => ['kernel', 'Out of memory: Killed process 4242 (java) total-vm:8123456kB', 'wazuh-5108'],
+	'sshd-session bad user'  => ['sshd-session', 'Invalid user admin from 192.0.2.1 port 52122', 'wazuh-5710'],
+	'postfix/smtpd DNS'      => ['postfix/smtpd', 'warning: hostname mail.example does not resolve to address 192.0.2.1', 'wazuh-3398'],
+	'other program'          => ['cron', 'Invalid user admin from 192.0.2.1 port 52122', null],
+	'ordinary link message'  => ['NetworkManager', '<info>  [1733243200.1234] device (eth0): carrier: link connected', null]
+]);

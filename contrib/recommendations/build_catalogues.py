@@ -22,9 +22,10 @@ the generic identifiers listed in EXCLUDE, then writes reproducible gzip to
 the plugin's docs/ directory.
 
 Usage: build_catalogues.py VENDOR < extracted/<vendor>.json
-       VENDOR is one of: arista dell fortinet hpe huawei linux mikrotik nokia nvidia paloalto
+       VENDOR is one of: arista dell fortinet hpe huawei linux linux-wazuh mikrotik nokia nvidia paloalto
 
-For linux, the extracted JSON comes from extract_systemd_catalog.py.
+For linux, the extracted JSON comes from extract_systemd_catalog.py; for
+linux-wazuh, from extract_wazuh_rules.py.
 """
 
 import gzip
@@ -35,12 +36,16 @@ import sys
 
 # Output names are taken from this table, never from the command line.
 VENDORS = {name: name for name in
-           ('arista', 'dell', 'fortinet', 'hpe', 'huawei', 'linux', 'mikrotik', 'nokia', 'nvidia', 'paloalto')}
+           ('arista', 'dell', 'fortinet', 'hpe', 'huawei', 'linux', 'linux-wazuh', 'mikrotik', 'nokia', 'nvidia',
+            'paloalto')}
 
 DOCS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'docs')
 
 FIELDS = ['vendor', 'identifier', 'component', 'severity', 'message',
           'explanation', 'recommended_action', 'reference']
+
+# Pattern record fields, kept only when set.
+OPTIONAL_FIELDS = ['regex', 'program']
 
 # Identifiers that are ordinary words or protocol terms other vendors also log
 # as a single token; they would show this vendor's advice for unrelated messages.
@@ -80,7 +85,9 @@ def build(vendor, source):
             continue
 
         seen.add(key)
-        out.append({field: record.get(field, None if field == 'severity' else '') for field in FIELDS})
+        record_out = {field: record.get(field, None if field == 'severity' else '') for field in FIELDS}
+        record_out.update({field: record[field] for field in OPTIONAL_FIELDS if record.get(field)})
+        out.append(record_out)
 
     text = json.dumps({'format': 'syslog-recommendations', 'version': 1, 'recommendations': out},
                       indent=2, ensure_ascii=False) + '\n'
