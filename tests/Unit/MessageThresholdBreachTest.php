@@ -51,7 +51,11 @@ it('appends nullable message breach columns without a backfill during schema rep
 		if ($column['name'] === 'threshold_breached') {
 			$columns[$table] = $column['NULL'];
 		}
-		expect($column)->not->toHaveKey('default')->not->toHaveKey('after');
+
+		// Columns on the large message tables must stay instant to add.
+		if (in_array($table, ['syslog', 'syslog_removed', 'syslog_incoming', 'syslog_replication_output'], true)) {
+			expect($column)->not->toHaveKey('default')->not->toHaveKey('after');
+		}
 		return true;
 	});
 	expect(syslog_ensure_table_structures())->toBeTrue();

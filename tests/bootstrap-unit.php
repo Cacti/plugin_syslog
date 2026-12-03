@@ -114,6 +114,10 @@ function syslog_test_reset_globals() {
 	$_REQUEST = [];
 	$_GET     = [];
 	$_FILES   = [];
+
+	if (function_exists('syslog_recommendation_patterns')) {
+		syslog_recommendation_patterns(true);
+	}
 }
 
 syslog_test_reset_globals();
@@ -244,6 +248,12 @@ if (!function_exists('db_update_table')) {
 if (!function_exists('syslog_db_add_column')) {
 	function syslog_db_add_column($table, $column, $log = true) {
 		return test_call_override('syslog_db_add_column', [$table, $column, $log], true);
+	}
+}
+
+if (!function_exists('syslog_db_index_exists')) {
+	function syslog_db_index_exists($table, $index, $log = true) {
+		return test_call_override('syslog_db_index_exists', [$table, $index, $log], db_index_exists($table, $index));
 	}
 }
 

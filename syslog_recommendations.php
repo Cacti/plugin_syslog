@@ -92,6 +92,7 @@ function recommendation_filters(): array {
 		'filter'         => ['filter' => FILTER_DEFAULT, 'pageset' => true, 'default' => ''],
 		'vendor'         => ['filter' => FILTER_DEFAULT, 'pageset' => true, 'default' => '-1'],
 		'severity'       => ['filter' => FILTER_VALIDATE_INT, 'pageset' => true, 'default' => '-1'],
+		'match_type'     => ['filter' => FILTER_VALIDATE_INT, 'pageset' => true, 'default' => '-1'],
 		'matchable'      => ['filter' => FILTER_VALIDATE_INT, 'pageset' => true, 'default' => '-1'],
 		'sort_column'    => ['filter' => FILTER_CALLBACK, 'default' => 'identifier', 'options' => ['options' => 'sanitize_search_string']],
 		'sort_direction' => ['filter' => FILTER_CALLBACK, 'default' => 'ASC', 'options' => ['options' => 'sanitize_search_string']]
@@ -109,8 +110,8 @@ function recommendation_where(): array {
 
 	if ((string) get_request_var('filter') !== '') {
 		$like     = '%' . get_request_var('filter') . '%';
-		$where[]  = '(identifier LIKE ? OR vendor LIKE ? OR component LIKE ? OR message LIKE ? OR explanation LIKE ? OR recommended_action LIKE ?)';
-		$params   = array_merge($params, array_fill(0, 6, $like));
+		$where[]  = '(identifier LIKE ? OR vendor LIKE ? OR component LIKE ? OR message LIKE ? OR explanation LIKE ? OR recommended_action LIKE ? OR regex LIKE ? OR program LIKE ?)';
+		$params   = array_merge($params, array_fill(0, 8, $like));
 	}
 
 	if ((string) get_request_var('vendor') !== '-1') {
@@ -123,10 +124,15 @@ function recommendation_where(): array {
 		$params[] = (int) get_request_var('severity');
 	}
 
+	if ((string) get_request_var('match_type') !== '-1') {
+		$where[] = (string) get_request_var('match_type') === '1' ? "regex <> ''" : "regex = ''";
+	}
+
 	// The same word shape the message lookup uses, so "No" lists exactly the
-	// identifiers that can never match a message.
+	// identifiers that can never match a message. Stored patterns were
+	// validated, so pattern records can always match.
 	if ((string) get_request_var('matchable') !== '-1') {
-		$where[]  = 'identifier ' . ((string) get_request_var('matchable') === '1' ? '' : 'NOT ') . 'REGEXP ?';
+		$where[]  = (string) get_request_var('matchable') === '1' ? "(regex <> '' OR identifier REGEXP ?)" : "(regex = '' AND identifier NOT REGEXP ?)";
 		$params[] = SYSLOG_RECOMMENDATIONS_IDENTIFIER_SQL;
 	}
 
@@ -164,14 +170,14 @@ function recommendation_save(): void {
 	$return = 'syslog_recommendations.php?action=edit&id=' . $id;
 	$input  = [];
 
-	foreach (['vendor', 'identifier', 'component', 'severity', 'message', 'explanation', 'recommended_action', 'reference'] as $field) {
+	foreach (['vendor', 'identifier', 'component', 'severity', 'message', 'explanation', 'recommended_action', 'reference', 'regex', 'program'] as $field) {
 		$input[$field] = trim((string) get_nfilter_request_var($field));
 	}
 	$reason = null;
 	$record = syslog_recommendation_normalize($input, $reason);
 
 	if ($record === null) {
-		raise_message('syslog_recommendation_invalid', __esc('The recommendation was not saved because %s. Enter an identifier without spaces and at least an explanation or a recommended action.', $reason, 'syslog'), MESSAGE_LEVEL_ERROR);
+		raise_message('syslog_recommendation_invalid', __esc('The recommendation was not saved because %s. Enter an identifier without spaces, at least an explanation or a recommended action, and, for a pattern recommendation, a valid pattern.', $reason, 'syslog'), MESSAGE_LEVEL_ERROR);
 		header('Location: ' . $return);
 
 		return;
@@ -188,21 +194,21 @@ function recommendation_save(): void {
 	}
 
 	$values = [$record['vendor'], $record['identifier'], $record['component'], $record['severity'], $record['message'],
-		$record['explanation'], $record['recommended_action'], $record['reference']];
+		$record['explanation'], $record['recommended_action'], $record['reference'], $record['regex'] ?? '', $record['program'] ?? ''];
 
 	if ($id > 0) {
 		$ok = syslog_db_execute_prepared('UPDATE syslog_recommendations SET vendor = ?, identifier = ?, component = ?, severity = ?,
-			message = ?, explanation = ?, recommended_action = ?, reference = ? WHERE id = ?', array_merge($values, [$id]));
+			message = ?, explanation = ?, recommended_action = ?, reference = ?, regex = ?, program = ? WHERE id = ?', array_merge($values, [$id]));
 	} else {
 		$ok = syslog_db_execute_prepared('INSERT INTO syslog_recommendations
-			(vendor, identifier, component, severity, message, explanation, recommended_action, reference)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?)', $values);
+			(vendor, identifier, component, severity, message, explanation, recommended_action, reference, regex, program)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', $values);
 	}
 
 	if ($ok) {
 		raise_message(1);
 
-		if (!syslog_recommendation_matchable($record['identifier'])) {
+		if (!syslog_recommendation_can_match($record)) {
 			raise_message('syslog_recommendation_unmatchable', __esc('NOTE: The identifier %s contains characters other than letters, digits, _ . - / and an optional literal leading %%, so it can never match a syslog message. Replace placeholders such as # or alternatives such as A|B with the exact code.', $record['identifier'], 'syslog'), MESSAGE_LEVEL_INFO);
 		}
 
@@ -373,7 +379,7 @@ function recommendation_import(): void {
 	syslog_recommendations_log_rejected($parsed['rejected']);
 
 	$result      = syslog_recommendations_store($parsed['records'], get_nfilter_request_var('duplicates') === 'overwrite');
-	$unmatchable = count(array_filter($parsed['records'], static fn ($r) => !syslog_recommendation_matchable($r['identifier'])));
+	$unmatchable = count(array_filter($parsed['records'], static fn ($r) => !syslog_recommendation_can_match($r)));
 
 	cacti_log(sprintf('NOTE: Recommendation import: %d added, %d updated, %d unchanged, %d rejected, %d failed to store, %d with identifiers that cannot match a message',
 		$result['imported'], $result['updated'], $result['skipped'], $parsed['invalid'], $result['failed'], $unmatchable), false, 'SYSLOG');
@@ -410,7 +416,7 @@ function recommendation_import_form(): void {
 	$fields = [
 		'import_file' => [
 			'friendly_name' => __('Import Recommendations from Local File', 'syslog'),
-			'description'   => __('Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference.', 'syslog'),
+			'description'   => __('Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference, plus regex and program for pattern recommendations.', 'syslog'),
 			'method'        => 'file',
 			'accept'        => '.json,.json.gz'
 		],
@@ -461,7 +467,7 @@ function recommendation_edit(): void {
 	if (!cacti_sizeof($row)) {
 		$id  = 0;
 		$row = ['vendor' => '', 'identifier' => '', 'component' => '', 'severity' => '', 'message' => '',
-			'explanation' => '', 'recommended_action' => '', 'reference' => ''];
+			'explanation' => '', 'recommended_action' => '', 'reference' => '', 'regex' => '', 'program' => ''];
 	}
 
 	$severities = ['' => __('Not specified', 'syslog')];
@@ -478,7 +484,9 @@ function recommendation_edit(): void {
 	$fields = [
 		'spacer0'    => ['method' => 'spacer', 'friendly_name' => __('Recommendation', 'syslog')],
 		'vendor'     => ['method' => 'textbox', 'friendly_name' => __('Vendor', 'syslog'), 'description' => __('The supplier of the device or software that logs this message, for example Cisco or Juniper.', 'syslog'), 'value' => '|arg1:vendor|', 'size' => 40, 'max_length' => 64],
-		'identifier' => ['method' => 'textbox', 'friendly_name' => __('Identifier', 'syslog'), 'description' => __('The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. See How Recommendations Are Matched on the list page.', 'syslog'), 'value' => '|arg1:identifier|', 'size' => 60, 'max_length' => 190],
+		'identifier' => ['method' => 'textbox', 'friendly_name' => __('Identifier', 'syslog'), 'description' => __('The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. For a pattern recommendation it only names the record. See How Recommendations Are Matched on the list page.', 'syslog'), 'value' => '|arg1:identifier|', 'size' => 60, 'max_length' => 190],
+		'regex'      => ['method' => 'textbox', 'friendly_name' => __('Pattern', 'syslog'), 'description' => __('Optional. A PCRE regular expression, without delimiters, that the message must match, for example Failed password for (invalid user )?\S+ from. When set, the recommendation is matched by this pattern instead of by its identifier. The match is case sensitive unless the pattern starts with (?i), and the pattern must not match an empty message.', 'syslog'), 'value' => '|arg1:regex|', 'size' => 80, 'max_length' => SYSLOG_RECOMMENDATIONS_MAX_REGEX],
+		'program'    => ['method' => 'textbox', 'friendly_name' => __('Program', 'syslog'), 'description' => __('Optional, and only used with a pattern. The syslog program the message must come from, for example sshd. The match is not case sensitive.', 'syslog'), 'value' => '|arg1:program|', 'size' => 40, 'max_length' => 64],
 		'component'  => ['method' => 'textbox', 'friendly_name' => __('Component', 'syslog'), 'description' => __('The facility, module or subsystem that raises the message.', 'syslog'), 'value' => '|arg1:component|', 'size' => 40, 'max_length' => 64],
 		'severity'   => ['method' => 'drop_array', 'friendly_name' => __('Severity', 'syslog'), 'description' => __('The severity the vendor documents for this message.', 'syslog'), 'array' => $severities, 'value' => '|arg1:severity|', 'default' => ''],
 		'message'            => $text('message', __('Message', 'syslog'), __('The message format as documented, including its variable placeholders.', 'syslog'), 3),
@@ -514,12 +522,13 @@ function recommendation_edit(): void {
 function recommendation_matching_help(): void {
 	$items = [
 		__('A lightbulb before the message marks matching recommendations on the System Logs and Alert Logs tabs. Click the message to read them in the details flyout. Hovering never requests the server.', 'syslog'),
-		__('Only the <b>Identifier</b> column is used for matching. The vendor, component, severity, message and explanation are shown in the details flyout but are never searched.', 'syslog'),
+		__('For an identifier recommendation only the <b>Identifier</b> column is used for matching; a pattern recommendation is matched by its <b>Pattern</b> instead (see the last item). The vendor, component, severity, message and explanation are shown in the details flyout but are never searched.', 'syslog'),
 		__('The first 2,048 characters of the message are split into words. A word is a run of letters, digits and the characters _ . - / that may start with %. Every other character, such as a space, colon, comma or bracket, ends a word. In <code>%LINK-3-UPDOWN: Interface Gi0/1, changed state to down</code> the words are <code>%LINK-3-UPDOWN</code>, <code>Interface</code>, <code>Gi0/1</code>, <code>changed</code>, <code>state</code>, <code>to</code> and <code>down</code>.', 'syslog'),
 		__('An identifier matches when it is <b>exactly equal to one whole word</b>, ignoring case. It is not a "contains", "starts with" or "ends with" search, and there are no wildcards: <code>LINK-3-UPDOWN</code> does not match the word <code>LINK-3-UPDOWN-EXT</code>, and <code>UPDOWN</code> does not match <code>%LINK-3-UPDOWN</code>.', 'syslog'),
 		__('A leading <b>%</b> is literal, not a wildcard, and must match the message word as written. An identifier <code>%LINK-3-UPDOWN</code> matches the message word <code>%LINK-3-UPDOWN</code>, not <code>LINK-3-UPDOWN</code>; an identifier without the prefix matches only the unprefixed word.', 'syslog'),
 		__('When the syslog host is a Cacti device whose vendor is recognised from its SNMP system description or device template, and recommendations exist for that vendor, only that vendor\'s recommendations and those without a vendor are checked. Otherwise all vendors are checked, but an identifier made only of digits matches only recommendations without a vendor. When several recommendations match, the longest identifiers are shown first, up to three.', 'syslog'),
-		__('Identifiers that contain other characters, such as the <code>#</code> slot placeholder or the <code>|</code> alternatives in some vendor documentation (for example <code>%ASA|PIX-3-331001</code>), are kept and exported but can never match. Set <b>Can Match</b> to No to list them, and edit them into the exact code, for example <code>%ASA-3-331001</code>.', 'syslog')
+		__('Identifiers that contain other characters, such as the <code>#</code> slot placeholder or the <code>|</code> alternatives in some vendor documentation (for example <code>%ASA|PIX-3-331001</code>), are kept and exported but can never match. Set <b>Can Match</b> to No to list them, and edit them into the exact code, for example <code>%ASA-3-331001</code>.', 'syslog'),
+		__('A recommendation with a <b>Pattern</b> is matched by that regular expression instead of by its identifier, and only against messages from its <b>Program</b> when one is set. It applies to every sender except a Cacti device recognised as a different vendor. Pattern recommendations are tried after identifier recommendations, oldest first, when fewer than three identifiers match.', 'syslog')
 	];
 
 	print "<details class='syslogRecHelp'><summary>" . __('How Recommendations Are Matched', 'syslog') . '</summary><ul>';
@@ -574,6 +583,12 @@ function recommendation_list(): void {
 			<option value='<?php print $level; ?>'<?php print (string) get_request_var('severity') === (string) $level ? ' selected' : ''; ?>><?php print html_escape($name); ?></option>
 			<?php } ?>
 		</select></td>
+		<td><label for='match_type'><?php print __('Match By', 'syslog'); ?></label></td>
+		<td><select id='match_type'>
+			<?php foreach (['-1' => __('All', 'syslog'), '0' => __('Identifier', 'syslog'), '1' => __('Pattern', 'syslog')] as $value => $label) { ?>
+			<option value='<?php print $value; ?>'<?php print (string) get_request_var('match_type') === (string) $value ? ' selected' : ''; ?>><?php print $label; ?></option>
+			<?php } ?>
+		</select></td>
 		<td><label for='matchable' title='<?php print __esc('Whether the identifier has the shape of a message word, so the message lookup can ever find it', 'syslog'); ?>'><?php print __('Can Match', 'syslog'); ?></label></td>
 		<td><select id='matchable'>
 			<?php foreach (['-1' => __('All', 'syslog'), '1' => __('Yes', 'syslog'), '0' => __('No', 'syslog')] as $value => $label) { ?>
@@ -609,7 +624,7 @@ function recommendation_list(): void {
 	$total_rows = (int) syslog_db_fetch_cell_prepared("SELECT COUNT(*) FROM syslog_recommendations $where", $params);
 	$sort       = $columns[get_request_var('sort_column')];
 	$direction  = strtoupper((string) get_request_var('sort_direction')) === 'DESC' ? 'DESC' : 'ASC';
-	$records    = syslog_db_fetch_assoc_prepared("SELECT id, vendor, identifier, component, severity, explanation, recommended_action
+	$records    = syslog_db_fetch_assoc_prepared("SELECT id, vendor, identifier, component, severity, explanation, recommended_action, regex, program
 		FROM syslog_recommendations $where
 		ORDER BY $sort $direction, id
 		LIMIT " . (($page - 1) * $rows) . ", $rows", $params);
@@ -626,22 +641,25 @@ function recommendation_list(): void {
 		'vendor'             => [__('Vendor', 'syslog'), 'ASC'],
 		'component'          => [__('Component', 'syslog'), 'ASC'],
 		'severity'           => [__('Severity', 'syslog'), 'ASC'],
+		'nosort_pattern'     => ['display' => __('Pattern', 'syslog')],
 		'nosort_explanation' => ['display' => __('Explanation', 'syslog')],
 		'nosort_action'      => ['display' => __('Recommended Action', 'syslog')]
 	];
 	html_header_sort_checkbox($display_text, get_request_var('sort_column'), get_request_var('sort_direction'), false);
 
 	if (!$records) {
-		print '<tr><td colspan="7"><em>' . __('No recommendations found.', 'syslog') . '</em></td></tr>';
+		print '<tr><td colspan="8"><em>' . __('No recommendations found.', 'syslog') . '</em></td></tr>';
 	}
 
 	foreach ($records as $record) {
-		$id = (int) $record['id'];
+		$id      = (int) $record['id'];
+		$pattern = (string) $record['regex'] === '' ? '' : ((string) $record['program'] === '' ? '' : $record['program'] . ': ') . $record['regex'];
 		form_alternate_row('line' . $id, true);
 		form_selectable_cell(filter_value(html_escape($record['identifier']), get_request_var('filter'), 'syslog_recommendations.php?action=edit&id=' . $id), $id);
 		form_selectable_cell(html_escape($record['vendor']), $id);
 		form_selectable_cell(html_escape($record['component']), $id);
 		form_selectable_cell($record['severity'] === null ? '' : html_escape($severities[(int) $record['severity']] ?? ''), $id);
+		form_selectable_cell(html_escape(title_trim($pattern, 60)), $id);
 		form_selectable_cell(html_escape(title_trim(str_replace("\n", ' ', (string) $record['explanation']), 90)), $id);
 		form_selectable_cell(html_escape(title_trim(str_replace("\n", ' ', (string) $record['recommended_action']), 90)), $id);
 		form_checkbox_cell($record['identifier'], $id);

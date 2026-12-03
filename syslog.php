@@ -137,7 +137,7 @@ if (get_request_var('action') == 'status_refresh') {
 
 if (get_request_var('action') == 'recommendation') {
 	header('Content-Type: application/json; charset=UTF-8');
-	print syslog_recommendations_lookup_json((string) get_nfilter_request_var('message'), (string) get_nfilter_request_var('host'));
+	print syslog_recommendations_lookup_json((string) get_nfilter_request_var('message'), (string) get_nfilter_request_var('host'), (string) get_nfilter_request_var('program'));
 	exit;
 }
 
@@ -2746,7 +2746,7 @@ function syslog_messages(string $tab = 'syslog'): void {
 		}
 	}
 
-	$recommendations = syslog_recommendations_for_rows($syslog_messages, $tab, $hosts);
+	$recommendations = syslog_recommendations_for_rows($syslog_messages, $tab, $hosts, syslog_recommendation_program_names($syslog_messages));
 	$recommendation_header = [
 		'display' => '<i class="fa fa-lightbulb syslogRecommendationHeading" role="img" aria-label="' . __esc('Recommendations', 'syslog') . '"></i>',
 		'align'   => 'center',

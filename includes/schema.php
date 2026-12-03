@@ -250,10 +250,13 @@ function syslog_create_recommendations_table(): void {
 		`explanation` text,
 		`recommended_action` text,
 		`reference` text,
+		`regex` varchar(1024) NOT NULL DEFAULT '',
+		`program` varchar(64) NOT NULL DEFAULT '',
 		`last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 		PRIMARY KEY (`id`),
 		UNIQUE KEY `vendor_identifier` (`vendor`, `identifier`),
-		KEY `identifier` (`identifier`))
+		KEY `identifier` (`identifier`),
+		KEY `regex` (`regex`(1)))
 		ENGINE=InnoDB
 		ROW_FORMAT=Dynamic
 		COMMENT='Syslog message recommendations'");
@@ -1183,6 +1186,19 @@ function syslog_ensure_table_structures(): bool {
 	}
 
 	if (!syslog_db_add_column('syslog_threshold_state', ['name' => 'recovery_context', 'type' => 'mediumtext', 'NULL' => true])) {
+		return false;
+	}
+
+	// Pattern recommendations; existing records stay identifier records.
+	foreach ([['name' => 'regex', 'type' => 'varchar(1024)', 'NULL' => false, 'default' => ''],
+		['name' => 'program', 'type' => 'varchar(64)', 'NULL' => false, 'default' => '']] as $column) {
+		if (!syslog_db_add_column('syslog_recommendations', $column)) {
+			return false;
+		}
+	}
+
+	if (!syslog_db_index_exists('syslog_recommendations', 'regex', false)
+		&& !syslog_db_execute("ALTER TABLE `$syslogdb_default`.`syslog_recommendations` ADD INDEX `regex` (`regex`(1))")) {
 		return false;
 	}
 
