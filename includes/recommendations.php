@@ -945,7 +945,7 @@ function syslog_recommendation_patterns(bool $reset = false): array|false {
 				'vendor'  => (string) $row['vendor'],
 				'regex'   => syslog_recommendation_regex((string) $row['regex']),
 				'program' => strtolower((string) ($row['program'] ?? '')),
-				'advice'  => $message === '' ? '' : md5($row['vendor'] . "\0" . $message . "\0" . ($row['explanation'] ?? ''))
+				'advice'  => $message === '' ? '' : hash('sha256', $row['vendor'] . "\0" . $message . "\0" . ($row['explanation'] ?? ''))
 			];
 		}
 	}
