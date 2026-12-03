@@ -22,11 +22,12 @@ the generic identifiers listed in EXCLUDE, then writes reproducible gzip to
 the plugin's docs/ directory.
 
 Usage: build_catalogues.py VENDOR < extracted/<vendor>.json
-       VENDOR is one of: arista cisco dell fortinet hpe huawei juniper linux linux-wazuh mikrotik nokia nvidia
-       paloalto
+       VENDOR is one of: arista cisco dell fortinet hpe huawei juniper linux linux-curated linux-wazuh mikrotik
+       nokia nvidia paloalto
 
 For linux, the extracted JSON comes from extract_systemd_catalog.py; for
-linux-wazuh, from extract_wazuh_rules.py. cisco and juniper have no extractor;
+linux-wazuh, from extract_wazuh_rules.py. linux-curated is built from the
+hand-written contrib/recommendations/linux-curated.json. cisco and juniper have no extractor;
 refresh their licensing metadata without touching their records with
 build_catalogues.py --metadata-only cisco (it reads docs/cisco.json.gz itself).
 
@@ -64,6 +65,8 @@ LICENSING = {
     'linux': ('systemd contributors', 'LGPL-2.1-or-later',
               'https://github.com/systemd/systemd/blob/v262.2/LICENSE.LGPL2.1',
               'https://github.com/systemd/systemd/blob/v262.2/catalog/systemd.catalog.in'),
+    'linux-curated': ('The Cacti Group', 'GPL-2.0-or-later', 'https://github.com/Cacti/plugin_syslog/blob/develop/LICENSE',
+                      'Written for the Cacti syslog plugin: contrib/recommendations/linux-curated.json'),
     'linux-wazuh': ('Wazuh, Inc.; Trend Micro, Inc. (OSSEC)', 'GPL-2.0-only',
                     'https://github.com/wazuh/wazuh/blob/v4.14.11/LICENSE',
                     'https://github.com/wazuh/wazuh/tree/v4.14.11/ruleset'),

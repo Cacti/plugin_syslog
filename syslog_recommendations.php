@@ -171,7 +171,7 @@ function recommendation_save(): void {
 	$input  = [];
 
 	foreach (['vendor', 'identifier', 'component', 'severity', 'message', 'explanation', 'recommended_action', 'reference', 'regex', 'program'] as $field) {
-		$input[$field] = trim((string) get_nfilter_request_var($field));
+		$input[$field] = $field === 'regex' ? (string) get_nfilter_request_var($field) : trim((string) get_nfilter_request_var($field));
 	}
 	$reason = null;
 	$record = syslog_recommendation_normalize($input, $reason);
@@ -528,7 +528,7 @@ function recommendation_matching_help(): void {
 		__('A leading <b>%</b> is literal, not a wildcard, and must match the message word as written. An identifier <code>%LINK-3-UPDOWN</code> matches the message word <code>%LINK-3-UPDOWN</code>, not <code>LINK-3-UPDOWN</code>; an identifier without the prefix matches only the unprefixed word.', 'syslog'),
 		__('When the syslog host is a Cacti device whose vendor is recognised from its SNMP system description or device template, and recommendations exist for that vendor, only that vendor\'s recommendations and those without a vendor are checked. Otherwise all vendors are checked, but an identifier made only of digits matches only recommendations without a vendor. When several recommendations match, the longest identifiers are shown first, up to three.', 'syslog'),
 		__('Identifiers that contain other characters, such as the <code>#</code> slot placeholder or the <code>|</code> alternatives in some vendor documentation (for example <code>%ASA|PIX-3-331001</code>), are kept and exported but can never match. Set <b>Can Match</b> to No to list them, and edit them into the exact code, for example <code>%ASA-3-331001</code>.', 'syslog'),
-		__('A recommendation with a <b>Pattern</b> is matched by that regular expression instead of by its identifier, and only against messages from its <b>Program</b> when one is set. It applies to every sender except a Cacti device recognised as a different vendor. Pattern recommendations are tried after identifier recommendations, oldest first, when fewer than three identifiers match.', 'syslog')
+		__('A recommendation with a <b>Pattern</b> is matched by that regular expression instead of by its identifier, and only against messages from its <b>Program</b> when one is set. It applies to every sender except a Cacti device recognised as a different vendor. Pattern recommendations are shown after identifier recommendations, when fewer than three identifiers match; those with a recommended action come first, then the oldest.', 'syslog')
 	];
 
 	print "<details class='syslogRecHelp'><summary>" . __('How Recommendations Are Matched', 'syslog') . '</summary><ul>';

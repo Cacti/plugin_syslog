@@ -307,6 +307,43 @@ The converted rule files are listed by group in `GROUPS` in `extract_wazuh_rules
   - OS_Regex does not backtrack, but PCRE does, so a converted pattern can match slightly more than the original
     rule.
   - The descriptions are short, and no recommended actions are provided.
+    `docs/linux-curated.json.gz` adds actions for the most important messages.
+
+## Linux (curated)
+
+**Records: 70** hand-written pattern recommendations, every one with an explanation and a recommended action.
+They were written for this plugin, are covered by its GPL-2.0-or-later license, and are maintained in
+`contrib/recommendations/linux-curated.json`. Each record's `reference` links to the Linux kernel documentation,
+man page or project documentation it relies on (docs.kernel.org, man7.org, manpages.debian.org, chrony,
+ntp.org, rsyslog, btrfs). The links were checked on 2026-12-03.
+
+Build:
+
+```shell
+contrib/recommendations/build_catalogues.py linux-curated < contrib/recommendations/linux-curated.json
+```
+
+| Area | Records |
+|---|---|
+| Memory: OOM kills (system and cgroup), OOM with nothing to kill, page allocation failures | 4 |
+| CPU and crashes: soft and hard lockups, hung tasks, RCU stalls, panics, oopses, segfaults | 7 |
+| Hardware: thermal throttling and critical temperature, machine checks, EDAC corrected and uncorrected errors | 5 |
+| Storage: block, buffer, SATA, SCSI medium and NVMe errors, SMART, multipath, NFS, iSCSI | 12 |
+| Filesystems and RAID: ext4, XFS and Btrfs errors, read-only remounts, full filesystems, md and mdadm events | 8 |
+| Network: link down, bonding, transmit timeouts, NIC hangs, conntrack, SYN floods, neighbour and TCP memory, duplicate addresses, martians | 11 |
+| Time: chrony, ntpd, unstable clock source | 4 |
+| Security: sshd, sudo, pam_faillock, SELinux, AppArmor, audit backlog | 9 |
+| Services and logging: systemd unit failures, restart loops, crashes, core dumps, journald and rsyslog message loss, file and process limits | 10 |
+
+- **Identifier:** `linux-<topic>`, such as `linux-oom-kill`.
+- **Pattern and program:** written against the message as the plugin stores it, without the syslog header.
+  Kernel messages use the program `kernel`. Patterns allow for the optional `[seconds.micro]` timestamp some
+  kernel messages carry, and `sshd*` also matches `sshd-session`.
+- **Samples:** every record lists one or more realistic messages under `samples` (113 in total), including the
+  format variants of current kernels and daemons. The build drops them, and the unit tests check that each sample
+  finds its own record first, and that the shipped file equals the source without its samples.
+- **Order:** the plugin shows pattern recommendations with an action before those without, so importing this
+  catalogue together with `docs/linux-wazuh.json.gz` puts this advice first.
 
 ## MikroTik
 

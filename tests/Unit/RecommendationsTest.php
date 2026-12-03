@@ -318,7 +318,8 @@ it('ships compressed catalogues that import without losing records or fields', f
 	'Palo Alto Networks' => ['paloalto.json.gz', 'Palo Alto Networks', 364],
 	'MikroTik'           => ['mikrotik.json.gz', 'MikroTik', 11],
 	'Linux'              => ['linux.json.gz', 'Linux', 102],
-	'Linux (Wazuh)'      => ['linux-wazuh.json.gz', 'Linux', 411]
+	'Linux (Wazuh)'      => ['linux-wazuh.json.gz', 'Linux', 411],
+	'Linux (curated)'    => ['linux-curated.json.gz', 'Linux', 70]
 ]);
 
 it('streams compressed exports across database pages without changing the filters or records', function () {
@@ -831,6 +832,7 @@ it('accepts a pattern with an optional program and rejects unusable ones, saying
 	'program wildcards'     => [['regex' => 'x', 'program' => '*postfix*'], null],
 	'inner wildcard'        => [['regex' => 'x', 'program' => 'post*fix'], 'wildcard at its start or end'],
 	'pattern only'          => [['regex' => '(?i)out of memory'], null],
+	'surrounding spaces'    => [['regex' => ' CE '], null],
 	'invalid pattern'       => [['regex' => 'Failed (password'], 'not a valid regular expression'],
 	'matches empty message' => [['regex' => 'error|'], 'matches an empty message'],
 	'line break'            => [['regex' => "a\nb"], 'control characters'],
@@ -1043,4 +1045,76 @@ it('ships every catalogue with a .license file that matches its licensing fields
 			->and($document)->toHaveKeys(['copyright', 'license', 'license_url', 'source'])
 			->and($license)->toBe('SPDX-FileCopyrightText: ' . $document['copyright'] . "\nSPDX-License-Identifier: " . $document['license'] . "\n");
 	}
+});
+
+/**
+ * Load catalogue records into an in-memory table with their recommended actions.
+ *
+ * @param list<array<string, mixed>> $records Parsed catalogue records, in import order.
+ */
+function recommendation_catalogue_db(array $records): void {
+	$db = recommendation_pattern_db([]);
+	$insert = $db->prepare('INSERT INTO syslog_recommendations (identifier, vendor, explanation, recommended_action, regex, program) VALUES (?, ?, ?, ?, ?, ?)');
+
+	foreach ($records as $r) {
+		$insert->execute([$r['identifier'], $r['vendor'], $r['explanation'], $r['recommended_action'], $r['regex'] ?? '', $r['program'] ?? '']);
+	}
+}
+
+it('finds each curated Linux recommendation first for every sample message in its source', function () {
+	$root    = dirname(__DIR__, 2);
+	$source  = json_decode((string) file_get_contents($root . '/contrib/recommendations/linux-curated.json'), true);
+	$records = syslog_recommendations_parse(syslog_recommendations_read_file($root . '/docs/linux-curated.json.gz'))['records'];
+	$built   = array_map(static fn (array $r): array => array_diff_key($r, ['samples' => true, 'non_matches' => true]), $source['recommendations']);
+
+	// The shipped file is the source without its test samples.
+	expect(array_map(static fn (array $r): string => (string) json_encode($r), $records))
+		->toBe(array_map(static fn (array $r): string => (string) json_encode(syslog_recommendation_normalize($r)), $built));
+
+	recommendation_catalogue_db($records);
+	$checked = 0;
+
+	foreach ($source['recommendations'] as $record) {
+		expect($record['recommended_action'])->not->toBe('')
+			->and($record['samples'])->not->toBeEmpty();
+
+		foreach ($record['samples'] as $sample) {
+			$found = array_column(syslog_recommendations_lookup($sample['message'], 3, '', $sample['program']), 'identifier');
+
+			expect($found[0] ?? null)->toBe($record['identifier'], $sample['message']);
+			$checked++;
+		}
+
+		foreach ($record['non_matches'] ?? [] as $sample) {
+			$found = array_column(syslog_recommendations_lookup($sample['message'], 3, '', $sample['program']), 'identifier');
+
+			expect($found)->not->toContain($record['identifier'], $sample['message']);
+			$checked++;
+		}
+	}
+
+	expect($checked)->toBeGreaterThan(90);
+});
+
+it('keeps a matching record whose only difference from an earlier one is its recommended action', function () {
+	$db     = recommendation_pattern_db([]);
+	$insert = $db->prepare('INSERT INTO syslog_recommendations (identifier, vendor, message, explanation, recommended_action, regex, program) VALUES (?, ?, ?, ?, ?, ?, ?)');
+
+	$insert->execute(['plain', 'Linux', 'Disk failed', 'The disk failed.', '', 'disk failed', '']);
+	$insert->execute(['actioned', 'Linux', 'Disk failed', 'The disk failed.', 'Replace the disk.', 'disk failed', '']);
+
+	expect(array_column(syslog_recommendations_lookup('sda: disk failed', 3), 'identifier'))->toBe(['actioned', 'plain']);
+});
+
+it('shows a curated recommendation with an action before a description-only one imported earlier', function () {
+	$root = dirname(__DIR__, 2);
+	$read = static fn (string $file): array => syslog_recommendations_parse(syslog_recommendations_read_file($root . '/docs/' . $file))['records'];
+
+	recommendation_catalogue_db([...$read('linux-wazuh.json.gz'), ...$read('linux-curated.json.gz')]);
+
+	$found = syslog_recommendations_lookup('Out of memory: Killed process 4242 (java) total-vm:8123456kB', 3, '', 'kernel');
+
+	expect($found[0]['identifier'])->toBe('linux-oom-kill')
+		->and(array_column($found, 'identifier'))->toContain('wazuh-5108')
+		->and($found[0]['recommended_action'])->not->toBe('');
 });

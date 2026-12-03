@@ -216,7 +216,9 @@ function syslog_recommendation_normalize(array $input, ?string &$reason = null):
 		return null;
 	}
 
-	$regex   = is_scalar($input['regex'] ?? null) ? trim((string) $input['regex']) : '';
+	// A pattern is kept exactly as written: surrounding spaces can be part of it.
+	$regex   = is_scalar($input['regex'] ?? null) ? (string) $input['regex'] : '';
+	$regex   = trim($regex) === '' ? '' : $regex;
 	$program = syslog_recommendation_text($input['program'] ?? '', 65);
 
 	if ($regex !== '') {
@@ -916,7 +918,7 @@ function syslog_recommendation_patterns(bool $reset = false): array|false {
 	}
 
 	if ($patterns === null) {
-		$rows = syslog_db_fetch_assoc_prepared('SELECT id, vendor, regex, program, message, explanation
+		$rows = syslog_db_fetch_assoc_prepared('SELECT id, vendor, regex, program, message, explanation, recommended_action
 			FROM syslog_recommendations
 			WHERE regex > ?
 			ORDER BY id
@@ -945,7 +947,7 @@ function syslog_recommendation_patterns(bool $reset = false): array|false {
 				'vendor'  => (string) $row['vendor'],
 				'regex'   => syslog_recommendation_regex((string) $row['regex']),
 				'program' => strtolower((string) ($row['program'] ?? '')),
-				'advice'  => $message === '' ? '' : hash('sha256', $row['vendor'] . "\0" . $message . "\0" . ($row['explanation'] ?? ''))
+				'advice'  => $message === '' ? '' : hash('sha256', $row['vendor'] . "\0" . $message . "\0" . ($row['explanation'] ?? '') . "\0" . ($row['recommended_action'] ?? ''))
 			];
 		}
 	}
@@ -959,8 +961,8 @@ function syslog_recommendation_patterns(bool $reset = false): array|false {
  * A pattern record applies to a sender unless the sender is a Cacti device
  * recognised as another vendor, and, when it names a program, only to
  * messages from that program (ignoring case). A record repeating the vendor,
- * message and explanation of an earlier match is skipped, so one
- * recommendation is not listed twice.
+ * message, explanation and recommended action of an earlier match is
+ * skipped, so one recommendation is not listed twice.
  *
  * @param string   $message The syslog message text.
  * @param string   $program The syslog program of the message, if known.
@@ -1039,7 +1041,9 @@ function syslog_recommendation_pattern_ids(string $message, string $program, str
  * @param string $program The syslog program of the message, if known.
  *
  * @return list<array<string, mixed>> The matching rows: identifier matches,
- *                                    longest identifier first, then pattern matches.
+ *                                    longest identifier first, then pattern
+ *                                    matches, those with a recommended action
+ *                                    first and otherwise oldest first.
  */
 function syslog_recommendations_lookup(string $message, int $limit = 3, string $host = '', string $program = ''): array {
 	$limit      = max(1, $limit);
@@ -1078,7 +1082,9 @@ function syslog_recommendations_lookup(string $message, int $limit = 3, string $
 		$rows = is_array($rows) ? $rows : [];
 	}
 
-	$ids = syslog_recommendation_pattern_ids($message, $program, $recognised, $limit - count($rows));
+	$remaining = $limit - count($rows);
+	$patterns  = syslog_recommendation_patterns();
+	$ids       = $remaining > 0 && $patterns ? syslog_recommendation_pattern_ids($message, $program, $recognised, count($patterns)) : [];
 
 	if ($ids) {
 		$matched = syslog_db_fetch_assoc_prepared(
@@ -1094,11 +1100,22 @@ function syslog_recommendations_lookup(string $message, int $limit = 3, string $
 			$by_id[(int) $row['id']] = $row;
 		}
 
+		// Matches that say what to do come first, whatever order the
+		// catalogues were imported in; otherwise oldest first.
+		$with_action    = [];
+		$without_action = [];
+
 		foreach ($ids as $id) {
 			if (isset($by_id[$id])) {
-				$rows[] = $by_id[$id];
+				if (trim((string) $by_id[$id]['recommended_action']) !== '') {
+					$with_action[] = $by_id[$id];
+				} else {
+					$without_action[] = $by_id[$id];
+				}
 			}
 		}
+
+		$rows = array_merge($rows, array_slice(array_merge($with_action, $without_action), 0, $remaining));
 	}
 
 	return $rows;
