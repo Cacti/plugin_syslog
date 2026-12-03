@@ -415,7 +415,8 @@ it('rejects damaged gzip imports instead of accepting a partial document', funct
 })->with(['checksum', 'truncated', 'trailing']);
 
 it('enforces the expanded import limit and accepts content exactly at that limit', function () {
-	$memory_limit = ini_set('memory_limit', '256M');
+	// Leave room for two copies of the expanded file above what the suite already holds.
+	$memory_limit = ini_set('memory_limit', (string) (memory_get_usage(true) + 256 * 1024 * 1024));
 	$file = tempnam(sys_get_temp_dir(), 'rec');
 	$write = static function (int $bytes) use ($file): void {
 		$handle = gzopen($file, 'wb');
