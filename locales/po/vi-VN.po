@@ -4,7 +4,19 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 msgid ""
-msgstr "Project-Id-Version: \nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-11-20 14:13-0500\nPO-Revision-Date: 2026-11-26 10:50+0000\nLast-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\nLanguage-Team: Vietnamese <https://translate.cacti.net/projects/cacti/syslog/vi/>\nLanguage: vi-VN\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=1; plural=0;\nX-Generator: Weblate 5.11.4\n"
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: developers@cacti.net\n"
+"POT-Creation-Date: 2026-12-03 11:25-0500\n"
+"PO-Revision-Date: 2026-11-26 10:50+0000\n"
+"Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
+"Language-Team: Vietnamese <https://translate.cacti.net/projects/cacti/syslog/vi/>\n"
+"Language: vi-VN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Weblate 5.11.4\n"
 
 #: includes/functions.php includes/settings.php
 #, php-format
@@ -807,6 +819,38 @@ msgstr "mã định danh chứa khoảng trắng hoặc ký tự xuống dòng"
 #: includes/recommendations.php
 msgid "it has neither an explanation nor a recommended action"
 msgstr "nó không có phần giải thích cũng như hành động khuyến nghị"
+
+#: includes/recommendations.php
+msgid "a program is only used together with a pattern"
+msgstr ""
+
+#: includes/recommendations.php
+#, fuzzy
+#| msgid "the identifier is longer than 190 characters"
+msgid "the program is longer than 64 characters or contains spaces"
+msgstr "mã định danh dài hơn 190 ký tự"
+
+#: includes/recommendations.php
+msgid "the program may only have a * wildcard at its start or end"
+msgstr ""
+
+#: includes/recommendations.php
+#, fuzzy, php-format
+#| msgid "the identifier is longer than 190 characters"
+msgid "the pattern is longer than %d characters"
+msgstr "mã định danh dài hơn 190 ký tự"
+
+#: includes/recommendations.php
+msgid "the pattern contains control characters or line breaks (write them as escapes such as \\t)"
+msgstr ""
+
+#: includes/recommendations.php
+msgid "the pattern is not a valid regular expression"
+msgstr ""
+
+#: includes/recommendations.php
+msgid "the pattern matches an empty message, so it would match every message"
+msgstr ""
 
 #: includes/recommendations.php
 msgid "it is not a JSON object"
@@ -1699,8 +1743,8 @@ msgstr "Ngày"
 msgid "Field"
 msgstr "Trường"
 
-#: lib/syslog_dashboard.php syslog.php syslog_alerts.php syslog_removal.php
-#: syslog_reports.php
+#: lib/syslog_dashboard.php syslog.php syslog_alerts.php
+#: syslog_recommendations.php syslog_removal.php syslog_reports.php
 msgid "Program"
 msgstr "Chương trình"
 
@@ -3452,8 +3496,9 @@ msgid "Use priority exception"
 msgstr "Sử dụng ngoại lệ mức ưu tiên"
 
 #: syslog_recommendations.php
-#, php-format
-msgid "The recommendation was not saved because %s. Enter an identifier without spaces and at least an explanation or a recommended action."
+#, fuzzy, php-format
+#| msgid "The recommendation was not saved because %s. Enter an identifier without spaces and at least an explanation or a recommended action."
+msgid "The recommendation was not saved because %s. Enter an identifier without spaces, at least an explanation or a recommended action, and, for a pattern recommendation, a valid pattern."
 msgstr "Khuyến nghị chưa được lưu vì %s. Hãy nhập một mã định danh không chứa khoảng trắng và ít nhất một phần giải thích hoặc hành động khuyến nghị."
 
 #: syslog_recommendations.php
@@ -3506,7 +3551,9 @@ msgid "Import Recommendations from Local File"
 msgstr "Nhập đề xuất từ tệp cục bộ"
 
 #: syslog_recommendations.php
-msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference."
+#, fuzzy
+#| msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference."
+msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference, plus regex and program for pattern recommendations."
 msgstr "Chọn tệp .json hoặc .json.gz trên máy cục bộ của bạn. Sử dụng chức năng Xuất để xem định dạng dự kiến: danh sách các bản ghi gồm vendor, identifier, component, severity, message, explanation, recommended_action và reference."
 
 #: syslog_recommendations.php
@@ -3562,8 +3609,22 @@ msgid "Identifier"
 msgstr "Mã định danh"
 
 #: syslog_recommendations.php
-msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. See How Recommendations Are Matched on the list page."
+#, fuzzy
+#| msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. See How Recommendations Are Matched on the list page."
+msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. For a pattern recommendation it only names the record. See How Recommendations Are Matched on the list page."
 msgstr "Mã thông điệp cần tìm, ví dụ %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN hoặc 4625. Mã phải khớp chính xác với toàn bộ một từ trong thông điệp syslog (chữ cái, chữ số và _ . - /); ký tự % đứng đầu là ký tự nguyên văn và phải khớp đúng như đã viết. Việc khớp không phân biệt chữ hoa chữ thường. Xem mục Cách khớp khuyến nghị trên trang danh sách."
+
+#: syslog_recommendations.php
+msgid "Optional. A PCRE regular expression, without delimiters, that the message must match, for example Failed password for (invalid user )?\\S+ from. When set, the recommendation is matched by this pattern instead of by its identifier. The match is case sensitive unless the pattern starts with (?i), and the pattern must not match an empty message."
+msgstr ""
+
+#: syslog_recommendations.php
+msgid "Pattern"
+msgstr ""
+
+#: syslog_recommendations.php
+msgid "Optional, and only used with a pattern. The syslog program the message must come from, for example sshd. The match is not case sensitive. A * at the start or end matches any text there: postfix* matches postfix/smtpd and *systemd* matches systemd-logind."
+msgstr ""
 
 #: syslog_recommendations.php
 msgid "Component"
@@ -3606,7 +3667,9 @@ msgid "A lightbulb before the message marks matching recommendations on the Syst
 msgstr "Biểu tượng bóng đèn trước thông báo đánh dấu các khuyến nghị phù hợp trên tab Nhật ký hệ thống và Nhật ký cảnh báo. Nhấp vào thông báo để đọc trong bảng chi tiết bật ra. Việc di chuột không bao giờ gửi yêu cầu tới máy chủ."
 
 #: syslog_recommendations.php
-msgid "Only the <b>Identifier</b> column is used for matching. The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
+#, fuzzy
+#| msgid "Only the <b>Identifier</b> column is used for matching. The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
+msgid "For an identifier recommendation only the <b>Identifier</b> column is used for matching; a pattern recommendation is matched by its <b>Pattern</b> instead (see the last item). The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
 msgstr "Chỉ cột <b>Identifier</b> được sử dụng để đối khớp. Nhà cung cấp, thành phần, mức độ nghiêm trọng, thông điệp và giải thích được hiển thị trong bảng chi tiết nhưng không bao giờ được tìm kiếm."
 
 #: syslog_recommendations.php
@@ -3630,8 +3693,18 @@ msgid "Identifiers that contain other characters, such as the <code>#</code> slo
 msgstr "Các mã định danh chứa ký tự khác, chẳng hạn ký tự giữ chỗ khe cắm <code>#</code> hoặc dấu lựa chọn thay thế <code>|</code> trong một số tài liệu của nhà cung cấp (ví dụ: <code>%ASA|PIX-3-331001</code>), vẫn được giữ lại và xuất ra nhưng sẽ không bao giờ khớp. Đặt <b>Có thể khớp</b> thành Không để liệt kê chúng và chỉnh sửa thành mã chính xác, ví dụ: <code>%ASA-3-331001</code>."
 
 #: syslog_recommendations.php
+msgid "A recommendation with a <b>Pattern</b> is matched by that regular expression instead of by its identifier, and only against messages from its <b>Program</b> when one is set. It applies to every sender except a Cacti device recognised as a different vendor. Pattern recommendations are tried after identifier recommendations, oldest first, when fewer than three identifiers match."
+msgstr ""
+
+#: syslog_recommendations.php
 msgid "How Recommendations Are Matched"
 msgstr "Cách đối khớp đề xuất"
+
+#: syslog_recommendations.php
+#, fuzzy
+#| msgid "Match Type"
+msgid "Match By"
+msgstr "Loại so khớp"
 
 #: syslog_recommendations.php
 msgid "Can Match"
