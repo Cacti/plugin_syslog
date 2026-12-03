@@ -1015,6 +1015,12 @@ The plugin does not ship recommendations derived from network vendors'
 documentation, because that documentation is not licensed for redistribution.
 You can create such records for your own use on the Recommendations page or
 import them from a file you build yourself.
+[VENDOR_COLLECTORS.md](docs/VENDOR_COLLECTORS.md) describes scripts in
+`contrib/recommendations/vendors/` that build catalogues for Arista, Cisco,
+Dell, Fortinet, HPE, Huawei, Juniper, Nokia, NVIDIA and Palo Alto Networks from
+the vendor's published documentation. The catalogues they produce stay under
+the vendor's terms: use them within your organisation and do not redistribute
+them.
 
 | Vendor | File | Source | Copyright and license | How it was obtained |
 |--------|------|--------|-----------------------|---------------------|

@@ -4,6 +4,9 @@ The `docs/*.json.gz` files are catalogues in the `syslog-recommendations` format
 imported manually. All three are openly licensed: each record's `reference` field links to the document or page
 it came from, and each file's `.license` file and JSON `license` field give its license.
 
+Catalogues for network vendors are not shipped; sites build them for their own use with the scripts described
+in [VENDOR_COLLECTORS.md](VENDOR_COLLECTORS.md).
+
 ## Build
 
 The final step is `contrib/recommendations/build_catalogues.py`. It is run once per catalogue, with the

@@ -26,5 +26,15 @@ document. All are openly licensed and distributed under their own licenses:
                              contrib/recommendations/linux-curated.json).
                              Copyright The Cacti Group. GPL-2.0-or-later.
 
+Vendor catalogue collectors (contrib/recommendations/vendors/)
+--------------------------------------------------------------
+
+These scripts are part of the plugin (GPL-2.0-or-later). They download or
+read a network vendor's published documentation and write a recommendation
+catalogue for use within the organisation that runs them. They contain no
+vendor documentation themselves. The catalogues they produce are copies of
+the vendor's material, remain subject to that vendor's terms, are not part of
+the plugin and must not be redistributed with it. See docs/VENDOR_COLLECTORS.md.
+
 Trademarks are the property of their respective owners. This notice describes
 where the data comes from and is not legal advice.
