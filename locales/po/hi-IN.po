@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-11-20 14:13-0500\n"
+"POT-Creation-Date: 2026-12-03 11:25-0500\n"
 "PO-Revision-Date: 2026-11-26 05:53+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Hindi <https://translate.cacti.net/projects/cacti/syslog/hi/>\n"
@@ -819,6 +819,38 @@ msgstr "पहचानकर्ता में रिक्त स्थान
 #: includes/recommendations.php
 msgid "it has neither an explanation nor a recommended action"
 msgstr "इसमें न तो कोई स्पष्टीकरण है और न ही कोई अनुशंसित कार्रवाई"
+
+#: includes/recommendations.php
+msgid "a program is only used together with a pattern"
+msgstr ""
+
+#: includes/recommendations.php
+#, fuzzy
+#| msgid "the identifier is longer than 190 characters"
+msgid "the program is longer than 64 characters or contains spaces"
+msgstr "पहचानकर्ता 190 वर्णों से अधिक लंबा है"
+
+#: includes/recommendations.php
+msgid "the program may only have a * wildcard at its start or end"
+msgstr ""
+
+#: includes/recommendations.php
+#, fuzzy, php-format
+#| msgid "the identifier is longer than 190 characters"
+msgid "the pattern is longer than %d characters"
+msgstr "पहचानकर्ता 190 वर्णों से अधिक लंबा है"
+
+#: includes/recommendations.php
+msgid "the pattern contains control characters or line breaks (write them as escapes such as \\t)"
+msgstr ""
+
+#: includes/recommendations.php
+msgid "the pattern is not a valid regular expression"
+msgstr ""
+
+#: includes/recommendations.php
+msgid "the pattern matches an empty message, so it would match every message"
+msgstr ""
 
 #: includes/recommendations.php
 msgid "it is not a JSON object"
@@ -1711,8 +1743,8 @@ msgstr "दिन"
 msgid "Field"
 msgstr "क्षेत्र"
 
-#: lib/syslog_dashboard.php syslog.php syslog_alerts.php syslog_removal.php
-#: syslog_reports.php
+#: lib/syslog_dashboard.php syslog.php syslog_alerts.php
+#: syslog_recommendations.php syslog_removal.php syslog_reports.php
 msgid "Program"
 msgstr "प्रोग्राम"
 
@@ -3464,8 +3496,9 @@ msgid "Use priority exception"
 msgstr "प्राथमिकता अपवाद का उपयोग करें"
 
 #: syslog_recommendations.php
-#, php-format
-msgid "The recommendation was not saved because %s. Enter an identifier without spaces and at least an explanation or a recommended action."
+#, fuzzy, php-format
+#| msgid "The recommendation was not saved because %s. Enter an identifier without spaces and at least an explanation or a recommended action."
+msgid "The recommendation was not saved because %s. Enter an identifier without spaces, at least an explanation or a recommended action, and, for a pattern recommendation, a valid pattern."
 msgstr "अनुशंसा सहेजी नहीं गई क्योंकि %s। बिना रिक्त स्थान वाला एक पहचानकर्ता और कम से कम एक स्पष्टीकरण या अनुशंसित कार्रवाई दर्ज करें।"
 
 #: syslog_recommendations.php
@@ -3518,7 +3551,9 @@ msgid "Import Recommendations from Local File"
 msgstr "स्थानीय फ़ाइल से अनुशंसाएं आयात करें"
 
 #: syslog_recommendations.php
-msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference."
+#, fuzzy
+#| msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference."
+msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference, plus regex and program for pattern recommendations."
 msgstr "अपनी स्थानीय मशीन पर .json या .json.gz फ़ाइल चुनें। अपेक्षित प्रारूप देखने के लिए निर्यात फ़ंक्शन का उपयोग करें: vendor, identifier, component, severity, message, explanation, recommended_action और reference वाले रिकॉर्ड की सूची।"
 
 #: syslog_recommendations.php
@@ -3574,8 +3609,22 @@ msgid "Identifier"
 msgstr "पहचानकर्ता (Identifier)"
 
 #: syslog_recommendations.php
-msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. See How Recommendations Are Matched on the list page."
+#, fuzzy
+#| msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. See How Recommendations Are Matched on the list page."
+msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. For a pattern recommendation it only names the record. See How Recommendations Are Matched on the list page."
 msgstr "खोजने के लिए संदेश कोड, उदाहरण के लिए %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN या 4625। यह syslog संदेश के एक पूरे शब्द (अक्षर, अंक और _ . - /) के बराबर होना चाहिए; शुरुआती % शाब्दिक है और जैसा लिखा है वैसा ही मेल खाना चाहिए। मिलान केस-संवेदनशील नहीं है। सूची पृष्ठ पर 'सुझावों का मिलान कैसे किया जाता है' देखें।"
+
+#: syslog_recommendations.php
+msgid "Optional. A PCRE regular expression, without delimiters, that the message must match, for example Failed password for (invalid user )?\\S+ from. When set, the recommendation is matched by this pattern instead of by its identifier. The match is case sensitive unless the pattern starts with (?i), and the pattern must not match an empty message."
+msgstr ""
+
+#: syslog_recommendations.php
+msgid "Pattern"
+msgstr ""
+
+#: syslog_recommendations.php
+msgid "Optional, and only used with a pattern. The syslog program the message must come from, for example sshd. The match is not case sensitive. A * at the start or end matches any text there: postfix* matches postfix/smtpd and *systemd* matches systemd-logind."
+msgstr ""
 
 #: syslog_recommendations.php
 msgid "Component"
@@ -3618,7 +3667,9 @@ msgid "A lightbulb before the message marks matching recommendations on the Syst
 msgstr "संदेश से पहले एक लाइटबल्ब सिस्टम लॉग और अलर्ट लॉग टैब पर मेल खाने वाली अनुशंसाओं को चिह्नित करता है। विवरण फ़्लाईआउट में उन्हें पढ़ने के लिए संदेश पर क्लिक करें। माउस घुमाने (hovering) से सर्वर को कभी अनुरोध नहीं भेजा जाता।"
 
 #: syslog_recommendations.php
-msgid "Only the <b>Identifier</b> column is used for matching. The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
+#, fuzzy
+#| msgid "Only the <b>Identifier</b> column is used for matching. The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
+msgid "For an identifier recommendation only the <b>Identifier</b> column is used for matching; a pattern recommendation is matched by its <b>Pattern</b> instead (see the last item). The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
 msgstr "मिलान के लिए केवल <b>Identifier</b> कॉलम का उपयोग किया जाता है। विक्रेता, घटक, गंभीरता, संदेश और विवरण फ्लाईआउट में दिखाए जाते हैं लेकिन उन्हें कभी खोजा नहीं जाता है।"
 
 #: syslog_recommendations.php
@@ -3642,8 +3693,18 @@ msgid "Identifiers that contain other characters, such as the <code>#</code> slo
 msgstr "ऐसे पहचानकर्ता जिनमें अन्य वर्ण होते हैं, जैसे कि कुछ विक्रेता दस्तावेज़ों में <code>#</code> स्लॉट प्लेसहोल्डर या <code>|</code> विकल्प (उदाहरण के लिए <code>%ASA|PIX-3-331001</code>), रखे और निर्यात किए जाते हैं लेकिन वे कभी मिलान नहीं कर सकते। उन्हें सूचीबद्ध करने के लिए <b>मिलान संभव (Can Match)</b> को 'नहीं' पर सेट करें, और उन्हें सटीक कोड में संपादित करें, उदाहरण के लिए <code>%ASA-3-331001</code>।"
 
 #: syslog_recommendations.php
+msgid "A recommendation with a <b>Pattern</b> is matched by that regular expression instead of by its identifier, and only against messages from its <b>Program</b> when one is set. It applies to every sender except a Cacti device recognised as a different vendor. Pattern recommendations are tried after identifier recommendations, oldest first, when fewer than three identifiers match."
+msgstr ""
+
+#: syslog_recommendations.php
 msgid "How Recommendations Are Matched"
 msgstr "अनुशंसाओं का मिलान कैसे किया जाता है"
+
+#: syslog_recommendations.php
+#, fuzzy
+#| msgid "Match Type"
+msgid "Match By"
+msgstr "मिलान प्रकार"
 
 #: syslog_recommendations.php
 msgid "Can Match"
