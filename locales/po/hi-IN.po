@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-03 11:25-0500\n"
+"POT-Creation-Date: 2026-12-03 11:51-0500\n"
 "PO-Revision-Date: 2026-11-26 05:53+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Hindi <https://translate.cacti.net/projects/cacti/syslog/hi/>\n"
@@ -3693,7 +3693,7 @@ msgid "Identifiers that contain other characters, such as the <code>#</code> slo
 msgstr "ऐसे पहचानकर्ता जिनमें अन्य वर्ण होते हैं, जैसे कि कुछ विक्रेता दस्तावेज़ों में <code>#</code> स्लॉट प्लेसहोल्डर या <code>|</code> विकल्प (उदाहरण के लिए <code>%ASA|PIX-3-331001</code>), रखे और निर्यात किए जाते हैं लेकिन वे कभी मिलान नहीं कर सकते। उन्हें सूचीबद्ध करने के लिए <b>मिलान संभव (Can Match)</b> को 'नहीं' पर सेट करें, और उन्हें सटीक कोड में संपादित करें, उदाहरण के लिए <code>%ASA-3-331001</code>।"
 
 #: syslog_recommendations.php
-msgid "A recommendation with a <b>Pattern</b> is matched by that regular expression instead of by its identifier, and only against messages from its <b>Program</b> when one is set. It applies to every sender except a Cacti device recognised as a different vendor. Pattern recommendations are tried after identifier recommendations, oldest first, when fewer than three identifiers match."
+msgid "A recommendation with a <b>Pattern</b> is matched by that regular expression instead of by its identifier, and only against messages from its <b>Program</b> when one is set. It applies to every sender except a Cacti device recognised as a different vendor. Pattern recommendations are shown after identifier recommendations, when fewer than three identifiers match; those with a recommended action come first, then the oldest."
 msgstr ""
 
 #: syslog_recommendations.php
