@@ -54,6 +54,13 @@ function db_run(string $sql, array $params) {
 		$query->execute($params);
 		$GLOBALS['affected'] = $query->rowCount();
 
+		// Lets a check run another process's statement right after an expiry sweep.
+		if (isset($GLOBALS['after_sweep']) && str_starts_with($sql, 'DELETE FROM processes')) {
+			$after_sweep = $GLOBALS['after_sweep'];
+			unset($GLOBALS['after_sweep']);
+			$after_sweep();
+		}
+
 		return $query;
 	} catch (PDOException $error) {
 		$GLOBALS['affected'] = 0;
@@ -245,6 +252,23 @@ try {
 		lock_check(syslog_task_lock('recovery', 1, 0, 1200) === true, 'Without the process check the same entry is retired on age');
 		syslog_task_unlock('recovery', 1);
 		lock_child_finish($holder);
+
+		$holder = lock_child('registry', 'recovery');
+		lock_check(lock_child_state($holder) === 'held', 'The holder takes the task once more');
+		syslog_task_unlock('recovery', 1);
+		$holder_pid = proc_get_status($holder[0])['pid'];
+		lock_check((int) $pdo->query("SELECT COUNT(*) FROM processes WHERE taskname = 'recovery' AND pid = $holder_pid")->fetchColumn() === 1, 'A release by another process leaves the holder\'s entry');
+		lock_check(syslog_task_lock('recovery', 1, 0, 1200) === false, 'The task stays held after a release by another process');
+		lock_child_finish($holder);
+
+		// Another process registers between the expiry sweep and this process's insert.
+		foreach ([false, true] as $pid_is_local) {
+			$pdo->exec("INSERT INTO processes (pid, tasktype, taskname, taskid, timeout, started) VALUES (999999, 'syslog', 'recovery', 1, 1200, NOW() - INTERVAL 1201 SECOND)");
+			$after_sweep = static fn () => $pdo->exec("INSERT INTO processes (pid, tasktype, taskname, taskid, timeout) VALUES (999998, 'syslog', 'recovery', 1, 1200)");
+			lock_check(syslog_task_lock('recovery', 1, 0, 1200, $pid_is_local) === false, 'An acquire whose insert after a sweep affected no rows reports busy' . ($pid_is_local ? ' (process check)' : ''));
+			lock_check(!isset($after_sweep), 'The sweep ran' . ($pid_is_local ? ' (process check)' : ''));
+			$pdo->exec('DELETE FROM processes');
+		}
 
 		$pdo->exec("INSERT INTO processes (pid, tasktype, taskname, taskid, timeout, started) VALUES (999999, 'syslog', 'recovery', 1, 1200, NOW() - INTERVAL 1201 SECOND)");
 		syslog_threshold_deliver_recoveries(1000);
