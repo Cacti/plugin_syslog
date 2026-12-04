@@ -6101,8 +6101,10 @@ function syslog_threshold_deliver_recoveries(?int $now = null): void {
 	$now    = $now ?? time();
 	$source = max(1, (int) ($config['poller_id'] ?? 1));
 	$lock   = 'syslog-clear:' . sha1($syslogdb_default . ':' . $source);
+	// Commands have no time limit; the processing master that runs them is replaced after 1200 seconds.
+	$registered = syslog_task_lock('recovery', $source, 0, 1200);
 
-	if ((int) syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 0)', [$lock]) !== 1) {
+	if (!($registered ?? (int) syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 0)', [$lock]) === 1)) {
 		return;
 	}
 
@@ -6139,7 +6141,11 @@ function syslog_threshold_deliver_recoveries(?int $now = null): void {
 			syslog_db_execute_prepared('UPDATE syslog_threshold_recovery_queue SET attempts = attempts + 1, available_at = ? WHERE source_poller_id = ? AND breach_key = ?', [$now + $delay, $source, $row['breach_key']]);
 		}
 	} finally {
-		syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock]);
+		if ($registered === null) {
+			syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock]);
+		} else {
+			syslog_task_unlock('recovery', $source);
+		}
 	}
 }
 
