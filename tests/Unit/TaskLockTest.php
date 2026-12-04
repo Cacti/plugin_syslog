@@ -1,0 +1,221 @@
+<?php
+/*
+ +-------------------------------------------------------------------------+
+ | Copyright (C) 2004-2026 The Cacti Group                                 |
+ +-------------------------------------------------------------------------+
+ | Cacti: The Complete RRDTool-based Graphing Solution                     |
+ +-------------------------------------------------------------------------+
+*/
+
+/*
+ * Mutual exclusion at the six places that serialize Syslog work (#502).
+ * Each site is driven to success, to an early failure return, and to an
+ * exception, and is also run while another process holds its lock.
+ */
+
+function task_lock_fixture(?int $lock): void {
+	syslog_test_reset_globals();
+	$GLOBALS['config']['poller_id'] = 3;
+	$GLOBALS['syslogdb_default'] = 'lock_test';
+	$GLOBALS['task_lock'] = ['lock' => $lock, 'locks' => [], 'logs' => [], 'work' => 0];
+	test_override('cacti_log', function ($text) {
+		$GLOBALS['task_lock']['logs'][] = $text;
+	});
+}
+
+/** Answer and record a named lock statement; anything else returns $other. */
+function task_lock_named(string $sql, array $params, $other = 1) {
+	if (str_contains($sql, 'GET_LOCK') || str_contains($sql, 'RELEASE_LOCK')) {
+		$GLOBALS['task_lock']['locks'][] = [$sql, $params[0] ?? null];
+
+		return str_contains($sql, 'GET_LOCK') ? $GLOBALS['task_lock']['lock'] : 1;
+	}
+
+	return $other;
+}
+
+function task_lock_work(string $outcome, string $message): void {
+	$GLOBALS['task_lock']['work']++;
+
+	if ($outcome === 'exception') {
+		throw new RuntimeException($message);
+	}
+}
+
+function task_lock_run_health(string $outcome) {
+	syslog_load_plugin_source('includes/functions.php');
+	$GLOBALS['syslog_incoming_config'] = ['timeField' => 'received_at'];
+	$settings = ['syslog_enabled' => 'on', 'syslog_remote_enabled' => 'on', 'poller_interval' => '300','syslog_pipeline_health_email' => 'ops@example.test'];
+	test_override('read_config_option', fn ($name) => $settings[$name] ?? '');
+	test_override('syslog_db_table_exists', fn () => true);
+	test_override('syslog_db_fetch_assoc', fn () => [['name' => 'last_end_time', 'value' => (string) time(), 'updated' => time()]]);
+	test_override('syslog_db_fetch_row', function ($sql) use ($outcome) {
+		task_lock_work($outcome, 'health query failed');
+
+		return str_contains($sql, 'syslog_incoming') ? ['pending' => 20000, 'oldest' => time()] : ['pending' => 0, 'oldest_pending' => ''];
+	});
+	test_override('syslog_db_fetch_cell_prepared', fn ($sql, $params) => task_lock_named($sql, $params));
+	// A failed status write is the function's early return before mailing.
+	test_override('syslog_db_execute_prepared', fn () => $outcome !== 'failure');
+	test_override('mailer', fn () => '');
+
+	return syslog_pipeline_health_check();
+}
+
+function task_lock_run_partition_create(string $outcome) {
+	syslog_load_plugin_source('includes/functions.php');
+	test_override('syslog_db_fetch_cell_prepared', fn ($sql, $params) => task_lock_named($sql, $params));
+	test_override('syslog_db_fetch_row_prepared', function () use ($outcome) {
+		task_lock_work($outcome, 'partition lookup failed');
+
+		// An existing partition is success; no row leaves an unknown overflow, which defers.
+		return $outcome === 'success' ? ['PARTITION_NAME' => 'd20260103'] : [];
+	});
+	$reason = '';
+
+	return syslog_partition_create('syslog', 1767398400, $reason, 'day');
+}
+
+function task_lock_run_partition_remove(string $outcome) {
+	syslog_load_plugin_source('includes/functions.php');
+	test_override('syslog_db_fetch_cell_prepared', fn ($sql, $params) => task_lock_named($sql, $params));
+	test_override('read_config_option', fn ($name) => $name === 'syslog_retention' && $outcome !== 'failure' ? '30' : '');
+	test_override('syslog_db_fetch_assoc_prepared', function () use ($outcome) {
+		task_lock_work($outcome, 'partition list failed');
+
+		return [['PARTITION_NAME' => 'd20000101', 'PARTITION_DESCRIPTION' => '946771200', 'PARTITION_EXPRESSION' => 'UNIX_TIMESTAMP(`logtime`)']];
+	});
+	test_override('syslog_db_execute_prepared', fn () => true);
+
+	return syslog_partition_remove('syslog');
+}
+
+function task_lock_run_recoveries(string $outcome) {
+	syslog_load_plugin_source('includes/functions.php');
+	test_override('syslog_db_fetch_cell_prepared', fn ($sql, $params) => task_lock_named($sql, $params));
+	test_override('syslog_db_execute_prepared', function () use ($outcome) {
+		task_lock_work($outcome, 'recovery cleanup failed');
+
+		return $outcome !== 'failure';
+	});
+	test_override('syslog_db_fetch_assoc_prepared', fn () => []);
+
+	return syslog_threshold_deliver_recoveries(1000);
+}
+
+function task_lock_run_replace_data(string $outcome) {
+	syslog_load_plugin_source('includes/processing.php');
+	$target = new stdClass();
+	$source = new stdClass();
+	$GLOBALS['task_lock']['target'] = $target;
+	test_override('db_fetch_row', fn () => ['Create Table' => 'CREATE TABLE `syslog_alert` (`id` INT PRIMARY KEY) ENGINE=InnoDB']);
+	test_override('db_fetch_cell_prepared', function ($sql, $params, $column, $log, $connection) use ($target) {
+		if (str_contains($sql, '_LOCK(')) {
+			expect($connection)->toBe($target);
+		}
+
+		return task_lock_named($sql, $params);
+	});
+	test_override('db_execute', function ($sql) use ($outcome) {
+		if (!str_starts_with($sql, 'CREATE TABLE')) {
+			return true;
+		}
+		task_lock_work($outcome, 'snapshot create failed');
+
+		return $outcome !== 'failure';
+	});
+	$rows = [];
+
+	return syslog_replace_data('syslog_alert', $rows, $target, $source);
+}
+
+function task_lock_run_dashboard(string $outcome) {
+	syslog_load_plugin_source('setup.php');
+	test_override('syslog_db_fetch_cell_prepared', fn ($sql, $params) => task_lock_named($sql, $params, 0));
+	test_override('syslog_db_execute', function ($sql) use ($outcome) {
+		if ($sql !== 'START TRANSACTION') {
+			return true;
+		}
+		$GLOBALS['task_lock']['work']++;
+
+		return $outcome !== 'failure';
+	});
+	test_override('syslog_db_execute_prepared', function () use ($outcome) {
+		if ($outcome === 'exception') {
+			throw new RuntimeException('dashboard insert failed');
+		}
+
+		return true;
+	});
+	test_override('syslog_db_fetch_insert_id', fn () => 42);
+
+	return syslog_dashboard_seed_default();
+}
+
+/*
+ * site => [runner, named lock wait seconds, named lock name, result when the
+ * lock is held elsewhere, log line when the lock is held elsewhere, results
+ * after success and after the early failure return]
+ */
+function task_lock_sites(): array {
+	return [
+		'pipeline health'    => ['task_lock_run_health', 0, 'syslog_health_' . sha1('lock_test:3'), null, null, [null, null]],
+		'partition create'   => ['task_lock_run_partition_create', 10, substr(hash('sha256', 'lock_test.syslog_partition_create.syslog'), 0, 60), false, "SYSLOG: Unable to acquire partition create lock for 'syslog'", [true, false]],
+		'partition remove'   => ['task_lock_run_partition_remove', 10, substr(hash('sha256', 'lock_test.syslog_partition_remove.syslog'), 0, 60), 0, "SYSLOG: Unable to acquire partition remove lock for 'syslog'", [1, 0]],
+		'recovery delivery'  => ['task_lock_run_recoveries', 0, 'syslog-clear:' . sha1('lock_test:3'), null, null, [null, null]],
+		'rule snapshot'      => ['task_lock_run_replace_data', 5, 'syslog_rule_snapshot_syslog_alert', false, null, [true, false]],
+		'dashboard seed'     => ['task_lock_run_dashboard', 5, 'syslog_dashboard_' . md5('lock_test'), null, null, [null, null]],
+	];
+}
+
+function task_lock_site_names(): array {
+	return array_keys(task_lock_sites());
+}
+
+/** Run a site, returning [result, exception message]. */
+function task_lock_call(string $site, string $outcome): array {
+	try {
+		return [task_lock_sites()[$site][0]($outcome), null];
+	} catch (RuntimeException $error) {
+		return [null, $error->getMessage()];
+	}
+}
+
+describe('named lock path', function () {
+	it('skips the work while another process holds the lock', function (string $site) {
+		[, $wait, $name, $result, $log] = task_lock_sites()[$site];
+		task_lock_fixture(0);
+
+		expect(task_lock_call($site, 'success'))->toBe([$result, null])
+			->and($GLOBALS['task_lock']['work'])->toBe(0)
+			->and($GLOBALS['task_lock']['locks'])->toBe([["SELECT GET_LOCK(?, $wait)", $name]]);
+
+		if ($log !== null) {
+			expect($GLOBALS['task_lock']['logs'])->toContain($log);
+		}
+	})->with(task_lock_site_names());
+
+	it('releases the lock after success, an early failure return and an exception', function (string $site, string $outcome) {
+		[, $wait, $name, , , $results] = task_lock_sites()[$site];
+		task_lock_fixture(1);
+
+		[$result, $error] = task_lock_call($site, $outcome);
+
+		expect($error === null)->toBe($outcome !== 'exception')
+			->and($result)->toBe(['success' => $results[0], 'failure' => $results[1], 'exception' => null][$outcome])
+			->and($GLOBALS['task_lock']['work'])->toBeGreaterThan(0)
+			->and($GLOBALS['task_lock']['locks'])->toBe([["SELECT GET_LOCK(?, $wait)", $name], ['SELECT RELEASE_LOCK(?)', $name]]);
+	})->with(task_lock_site_names())->with(['success', 'failure', 'exception']);
+
+	it('reports a failed lock query separately from contention at the partition sites', function (string $site, $result, string $log) {
+		task_lock_fixture(null);
+
+		expect(task_lock_call($site, 'success'))->toBe([$result, null])
+			->and($GLOBALS['task_lock']['work'])->toBe(0)
+			->and($GLOBALS['task_lock']['logs'])->toContain($log)
+			->and(array_column($GLOBALS['task_lock']['locks'], 0))->not->toContain('SELECT RELEASE_LOCK(?)');
+	})->with([
+		['partition create', false, "SYSLOG: GET_LOCK call failed for partition create on 'syslog'"],
+		['partition remove', 0, "SYSLOG: GET_LOCK call failed for partition remove on 'syslog'"],
+	]);
+});
