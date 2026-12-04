@@ -162,15 +162,20 @@ function task_lock_run_dashboard(string $outcome) {
  * site => [runner, named lock wait seconds, named lock name, result when the
  * lock is held elsewhere, log line when the lock is held elsewhere, results
  * after success and after the early failure return]
+ *
+ * The health, recovery and dashboard names are written out byte for byte:
+ * older plugin versions take exactly these names, so they must never change.
+ * They are sha1('lock_test:3') and md5('lock_test') of database lock_test
+ * and poller 3.
  */
 function task_lock_sites(): array {
 	return [
-		'pipeline health'    => ['task_lock_run_health', 0, 'syslog_health_' . sha1('lock_test:3'), null, null, [null, null]],
+		'pipeline health'    => ['task_lock_run_health', 0, 'syslog_health_7502b8a0c832915c87fde9e4f96e11674026527f', null, null, [null, null]],
 		'partition create'   => ['task_lock_run_partition_create', 10, substr(hash('sha256', 'lock_test.syslog_partition_create.syslog'), 0, 60), false, "SYSLOG: Unable to acquire partition create lock for 'syslog'", [true, false]],
 		'partition remove'   => ['task_lock_run_partition_remove', 10, substr(hash('sha256', 'lock_test.syslog_partition_remove.syslog'), 0, 60), 0, "SYSLOG: Unable to acquire partition remove lock for 'syslog'", [1, 0]],
-		'recovery delivery'  => ['task_lock_run_recoveries', 0, 'syslog-clear:' . sha1('lock_test:3'), null, null, [null, null]],
+		'recovery delivery'  => ['task_lock_run_recoveries', 0, 'syslog-clear:7502b8a0c832915c87fde9e4f96e11674026527f', null, null, [null, null]],
 		'rule snapshot'      => ['task_lock_run_replace_data', 5, 'syslog_rule_snapshot_syslog_alert', false, null, [true, false]],
-		'dashboard seed'     => ['task_lock_run_dashboard', 5, 'syslog_dashboard_' . md5('lock_test'), null, null, [null, null]],
+		'dashboard seed'     => ['task_lock_run_dashboard', 5, 'syslog_dashboard_bd6709e523caf8a3db8a588bf83012b7', null, null, [null, null]],
 	];
 }
 
