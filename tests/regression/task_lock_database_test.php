@@ -27,12 +27,12 @@ if (!$dsn) {
 	exit(2);
 }
 
-$cacti_root = getenv('SYSLOG_TEST_CACTI_ROOT') ?: dirname(__DIR__, 4);
+$cacti_root                                          = getenv('SYSLOG_TEST_CACTI_ROOT') ?: dirname(__DIR__, 4);
 [$role, $mode, $database, $child_task, $child_start] = array_pad(array_slice($argv, 1), 5, '');
-$mode     = $mode ?: 'registry';
-$database = $database ?: 'syslog_task_lock_' . bin2hex(random_bytes(4));
-$pdo      = new PDO($dsn, 'root', getenv('SYSLOG_TEST_MYSQL_PASSWORD') ?: '', [
-	PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+$mode                                                = $mode ?: 'registry';
+$database                                            = $database ?: 'syslog_task_lock_' . bin2hex(random_bytes(4));
+$pdo                                                 = new PDO($dsn, 'root', getenv('SYSLOG_TEST_MYSQL_PASSWORD') ?: '', [
+	PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
 	PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
 ]);
 $config           = ['poller_id' => 1];
@@ -62,23 +62,66 @@ function db_run(string $sql, array $params) {
 	}
 }
 
-function db_execute($sql, $log = true, $connection = false) { return db_run($sql, []) !== false; }
-function db_execute_prepared($sql, $params = [], $log = true, $connection = false) { return db_run($sql, $params) !== false; }
-function db_affected_rows($connection = false) { return $GLOBALS['affected']; }
-function db_fetch_row($sql, $log = true, $connection = false) { $query = db_run($sql, []); return $query ? ($query->fetch() ?: []) : false; }
-function db_fetch_row_prepared($sql, $params = [], $log = true, $connection = false) { $query = db_run($sql, $params); return $query ? ($query->fetch() ?: []) : false; }
-function db_fetch_cell_prepared($sql, $params = [], $col = '', $log = true, $connection = false) { $query = db_run($sql, $params); return $query ? $query->fetchColumn() : false; }
-function db_table_exists($table, $log = true) { return (bool) db_fetch_cell_prepared('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$table]); }
-function db_column_exists($table, $column, $log = true) { return (bool) db_fetch_cell_prepared('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?', [$table, $column]); }
-function syslog_db_execute($sql, $log = true) { return db_execute($sql); }
-function syslog_db_execute_prepared($sql, $params = [], $log = true) { return db_execute_prepared($sql, $params); }
-function syslog_db_fetch_cell_prepared($sql, $params = [], $col = '', $log = true) { $query = db_run($sql, $params); return $query ? $query->fetchColumn() : null; }
-function syslog_db_fetch_assoc_prepared($sql, $params = [], $log = true) { $query = db_run($sql, $params); return $query ? $query->fetchAll() : false; }
-function read_config_option($name, $force = false) { return ''; }
-function cacti_log(...$args) {}
-function cacti_sizeof($items) { return is_array($items) ? count($items) : 0; }
-function cacti_escapeshellarg($value) { return escapeshellarg((string) $value); }
-function clean_up_name($value) { return $value; }
+function db_execute($sql, $log = true, $connection = false) {
+	return db_run($sql, []) !== false;
+}
+function db_execute_prepared($sql, $params = [], $log = true, $connection = false) {
+	return db_run($sql, $params) !== false;
+}
+function db_affected_rows($connection = false) {
+	return $GLOBALS['affected'];
+}
+function db_fetch_row($sql, $log = true, $connection = false) {
+	$query = db_run($sql, []);
+
+	return $query ? ($query->fetch() ?: []) : false;
+}
+function db_fetch_row_prepared($sql, $params = [], $log = true, $connection = false) {
+	$query = db_run($sql, $params);
+
+	return $query ? ($query->fetch() ?: []) : false;
+}
+function db_fetch_cell_prepared($sql, $params = [], $col = '', $log = true, $connection = false) {
+	$query = db_run($sql, $params);
+
+	return $query ? $query->fetchColumn() : false;
+}
+function db_table_exists($table, $log = true) {
+	return (bool) db_fetch_cell_prepared('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$table]);
+}
+function db_column_exists($table, $column, $log = true) {
+	return (bool) db_fetch_cell_prepared('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?', [$table, $column]);
+}
+function syslog_db_execute($sql, $log = true) {
+	return db_execute($sql);
+}
+function syslog_db_execute_prepared($sql, $params = [], $log = true) {
+	return db_execute_prepared($sql, $params);
+}
+function syslog_db_fetch_cell_prepared($sql, $params = [], $col = '', $log = true) {
+	$query = db_run($sql, $params);
+
+	return $query ? $query->fetchColumn() : null;
+}
+function syslog_db_fetch_assoc_prepared($sql, $params = [], $log = true) {
+	$query = db_run($sql, $params);
+
+	return $query ? $query->fetchAll() : false;
+}
+function read_config_option($name, $force = false) {
+	return '';
+}
+function cacti_log(...$args) {
+}
+function cacti_sizeof($items) {
+	return is_array($items) ? count($items) : 0;
+}
+function cacti_escapeshellarg($value) {
+	return escapeshellarg((string) $value);
+}
+function clean_up_name($value) {
+	return $value;
+}
 
 if ($mode === 'registry') {
 	require $cacti_root . '/lib/poller.php';

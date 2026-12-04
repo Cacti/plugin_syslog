@@ -20,8 +20,8 @@ afterEach(function () {
 function task_lock_fixture(?int $lock): void {
 	syslog_test_reset_globals();
 	$GLOBALS['config']['poller_id'] = 3;
-	$GLOBALS['syslogdb_default'] = 'lock_test';
-	$GLOBALS['task_lock'] = ['lock' => $lock, 'locks' => [], 'logs' => [], 'work' => 0];
+	$GLOBALS['syslogdb_default']    = 'lock_test';
+	$GLOBALS['task_lock']           = ['lock' => $lock, 'locks' => [], 'logs' => [], 'work' => 0];
 	test_override('cacti_log', function ($text) {
 		$GLOBALS['task_lock']['logs'][] = $text;
 	});
@@ -49,7 +49,7 @@ function task_lock_work(string $outcome, string $message): void {
 function task_lock_run_health(string $outcome) {
 	syslog_load_plugin_source('includes/functions.php');
 	$GLOBALS['syslog_incoming_config'] = ['timeField' => 'received_at'];
-	$settings = ['syslog_enabled' => 'on', 'syslog_remote_enabled' => 'on', 'poller_interval' => '300','syslog_pipeline_health_email' => 'ops@example.test'];
+	$settings                          = ['syslog_enabled' => 'on', 'syslog_remote_enabled' => 'on', 'poller_interval' => '300', 'syslog_pipeline_health_email' => 'ops@example.test'];
 	test_override('read_config_option', fn ($name) => $settings[$name] ?? '');
 	test_override('syslog_db_table_exists', fn () => true);
 	test_override('syslog_db_fetch_assoc', fn () => [['name' => 'last_end_time', 'value' => (string) time(), 'updated' => time()]]);
@@ -109,8 +109,8 @@ function task_lock_run_recoveries(string $outcome) {
 
 function task_lock_run_replace_data(string $outcome) {
 	syslog_load_plugin_source('includes/processing.php');
-	$target = new stdClass();
-	$source = new stdClass();
+	$target                         = new stdClass();
+	$source                         = new stdClass();
 	$GLOBALS['task_lock']['target'] = $target;
 	test_override('db_fetch_row', fn () => ['Create Table' => 'CREATE TABLE `syslog_alert` (`id` INT PRIMARY KEY) ENGINE=InnoDB']);
 	test_override('db_fetch_cell_prepared', function ($sql, $params, $column, $log, $connection) use ($target) {
@@ -232,7 +232,7 @@ describe('named lock path', function () {
 function task_lock_registry(array $free = [true], int $expired = 0): void {
 	syslog_load_plugin_source('includes/functions.php');
 	$GLOBALS['task_lock'] += ['registered' => [], 'unregistered' => []];
-	$GLOBALS['task_lock']['free'] = $free;
+	$GLOBALS['task_lock']['free']    = $free;
 	$GLOBALS['task_lock']['expired'] = $expired;
 	test_override('cacti_process_registry_ensure_table', fn () => true);
 	test_override('register_process', function (...$args) {
@@ -246,7 +246,7 @@ function task_lock_registry(array $free = [true], int $expired = 0): void {
 		return true;
 	});
 	test_override('db_affected_rows', function () {
-		$removed = $GLOBALS['task_lock']['expired'];
+		$removed                         = $GLOBALS['task_lock']['expired'];
 		$GLOBALS['task_lock']['expired'] = 0;
 
 		return $removed;
@@ -339,22 +339,22 @@ describe('process registry helper', function () {
 	});
 });
 
-/* site => [registry task name, task id, entry timeout seconds] */
+// site => [registry task name, task id, entry timeout seconds]
 function task_lock_registry_sites(): array {
 	return [
-		'pipeline health' => ['health', 3, 300],
-		'partition create' => ['partition_create_syslog', 3, 1200],
-		'partition remove' => ['partition_remove_syslog', 3, 1200],
+		'pipeline health'   => ['health', 3, 300],
+		'partition create'  => ['partition_create_syslog', 3, 1200],
+		'partition remove'  => ['partition_remove_syslog', 3, 1200],
 		'recovery delivery' => ['recovery', 3, 1200],
-		'rule snapshot' => ['rules_syslog_alert', 7, 300],
-		'dashboard seed' => ['dashboard', 3, 300],
+		'rule snapshot'     => ['rules_syslog_alert', 7, 300],
+		'dashboard seed'    => ['dashboard', 3, 300],
 	];
 }
 
 describe('process registry path', function () {
 	it('holds the task in the registry instead of a named lock', function (string $site, string $outcome) {
 		[$task, $taskid, $timeout] = task_lock_registry_sites()[$site];
-		[, , , , , $results] = task_lock_sites()[$site];
+		[, , , , , $results]       = task_lock_sites()[$site];
 		task_lock_fixture(1);
 		task_lock_registry();
 
@@ -372,7 +372,7 @@ describe('process registry path', function () {
 		task_lock_fixture(1);
 		task_lock_registry();
 		syslog_load_plugin_source('includes/processing.php');
-		$GLOBALS['syslog_cnn'] = new stdClass();
+		$GLOBALS['syslog_cnn']      = new stdClass();
 		$GLOBALS['local_db_cnn_id'] = new stdClass();
 		test_override('db_fetch_row', fn () => ['Create Table' => 'CREATE TABLE `syslog_alert` (`id` INT PRIMARY KEY) ENGINE=InnoDB']);
 		$rows = [];
