@@ -118,3 +118,25 @@ it('logs a lock wait that could not be restored', function () {
 	expect(partition_wait_create())->toBeTrue()
 		->and($GLOBALS['partition_wait']['logs'])->toContain('SYSLOG ERROR: Could not restore the session lock wait after partition maintenance');
 });
+
+it('caps the lock wait around the ALTER of a TO_DAYS partitioned table too', function () {
+	partition_wait_setup('86400');
+	test_override('syslog_db_fetch_row_prepared', function ($sql) {
+		if (str_contains($sql, 'AS max_boundary')) {
+			return ['max_boundary' => 0, 'partition_expression' => 'to_days(`logtime`)'];
+		}
+
+		if (str_contains($sql, 'AS overflow_rows')) {
+			return ['overflow_rows' => 0, 'overflow_bytes' => 0];
+		}
+
+		return str_contains($sql, 'SHOW CREATE TABLE') ? ['Create Table' => 'PARTITION BY RANGE (TO_DAYS(logtime))'] : [];
+	});
+
+	expect(partition_wait_create())->toBeTrue()
+		->and($GLOBALS['partition_wait']['statements'])->toBe([
+			'SET SESSION lock_wait_timeout = 30',
+			"ALTER TABLE `syslog_test`.`syslog` REORGANIZE PARTITION dMaxValue INTO ( PARTITION d20260103 VALUES LESS THAN (TO_DAYS('2026-01-04')), PARTITION dMaxValue VALUES LESS THAN MAXVALUE)",
+			'SET SESSION lock_wait_timeout = 86400',
+		]);
+});

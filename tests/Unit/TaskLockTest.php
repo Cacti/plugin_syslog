@@ -330,6 +330,27 @@ describe('process registry helper', function () {
 			->and($sweep[0]['params'])->toBe(['syslog', 'health', 3]);
 	});
 
+	it('registers the replacement entry with the same timeout after retiring an expired holder', function () {
+		task_lock_fixture(1);
+		task_lock_registry([false, true], 1);
+
+		expect(syslog_task_lock('health', 3, 0, 300))->toBeTrue()
+			->and($GLOBALS['task_lock']['registered'])->toBe([
+				['syslog', 'health', 3, getmypid(), 300],
+				['syslog', 'health', 3, getmypid(), 300],
+			]);
+	});
+
+	it('pauses for the time it is given and reads the time as a float', function () {
+		syslog_load_plugin_source('includes/functions.php');
+		$start = microtime(true);
+		$now   = syslog_task_lock_clock(200000);
+
+		expect(microtime(true) - $start)->toBeGreaterThanOrEqual(0.19)
+			->and($now)->toBeFloat()
+			->and($now)->toBeGreaterThanOrEqual($start + 0.19);
+	});
+
 	it('makes one immediate retry per expiry sweep', function () {
 		task_lock_fixture(1);
 		task_lock_registry([false]);
