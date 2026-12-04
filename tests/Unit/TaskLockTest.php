@@ -347,6 +347,7 @@ function task_lock_registry_sites(): array {
 		'partition remove' => ['partition_remove_syslog', 3, 1200],
 		'recovery delivery' => ['recovery', 3, 1200],
 		'rule snapshot' => ['rules_syslog_alert', 7, 300],
+		'dashboard seed' => ['dashboard', 3, 300],
 	];
 }
 

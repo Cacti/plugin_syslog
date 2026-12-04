@@ -1243,13 +1243,15 @@ function syslog_check_upgrade(bool $force = false): bool {
 
 /** Seed the shared starter after the install/upgrade caller creates its tables. */
 function syslog_dashboard_seed_default(): void {
-	global $syslogdb_default;
+	global $config, $syslogdb_default;
 
 	// Both callers already ensured the schema. Repeating that work can reuse
 	// Cacti's cached missing-table result and try to create the tables twice.
-	$lock = 'syslog_dashboard_' . md5($syslogdb_default);
+	$lock       = 'syslog_dashboard_' . md5($syslogdb_default);
+	$poller     = (int) ($config['poller_id'] ?? 1);
+	$registered = syslog_task_lock('dashboard', $poller, 5, 300);
 
-	if (!syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 5)', [$lock])) {
+	if (!($registered ?? syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 5)', [$lock]))) {
 		return;
 	}
 
@@ -1307,7 +1309,11 @@ function syslog_dashboard_seed_default(): void {
 
 		throw $error;
 	} finally {
-		syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock]);
+		if ($registered === null) {
+			syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock]);
+		} else {
+			syslog_task_unlock('dashboard', $poller);
+		}
 	}
 }
 
