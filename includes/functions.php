@@ -2191,8 +2191,9 @@ function syslog_pipeline_health(): array {
 function syslog_pipeline_health_check(): void {
 	global $config, $syslogdb_default;
 
+	$lock = 'syslog_health_' . sha1($syslogdb_default . ':' . (int) ($config['poller_id'] ?? 1));
+
 	$poller     = (int) ($config['poller_id'] ?? 1);
-	$lock       = 'syslog_health_' . sha1($syslogdb_default . ':' . $poller);
 	// Command line only, keyed by this host's poller id: a live holder is kept.
 	$registered = syslog_task_lock('health', $poller, 0, 300, true);
 
