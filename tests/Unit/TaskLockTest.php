@@ -346,6 +346,7 @@ function task_lock_registry_sites(): array {
 		'partition create' => ['partition_create_syslog', 3, 1200],
 		'partition remove' => ['partition_remove_syslog', 3, 1200],
 		'recovery delivery' => ['recovery', 3, 1200],
+		'rule snapshot' => ['rules_syslog_alert', 7, 300],
 	];
 }
 
@@ -365,6 +366,19 @@ describe('process registry path', function () {
 			->and($GLOBALS['task_lock']['registered'])->toBe([['syslog', $task, $taskid, getmypid(), $timeout]])
 			->and($GLOBALS['task_lock']['unregistered'])->toBe([['syslog', $task, $taskid, getmypid()]]);
 	})->with(array_keys(task_lock_registry_sites()))->with(['success', 'failure', 'exception']);
+
+	it('keys a rule snapshot by this collector when no target collector is given', function () {
+		task_lock_fixture(1);
+		task_lock_registry();
+		syslog_load_plugin_source('includes/processing.php');
+		$GLOBALS['syslog_cnn'] = new stdClass();
+		$GLOBALS['local_db_cnn_id'] = new stdClass();
+		test_override('db_fetch_row', fn () => ['Create Table' => 'CREATE TABLE `syslog_alert` (`id` INT PRIMARY KEY) ENGINE=InnoDB']);
+		$rows = [];
+
+		expect(syslog_replace_data('syslog_alert', $rows))->toBeTrue()
+			->and($GLOBALS['task_lock']['registered'])->toBe([['syslog', 'rules_syslog_alert', 3, getmypid(), 300]]);
+	});
 
 	it('skips the work after the same wait while another process holds the task', function (string $site) {
 		[, $wait, , $result, $log] = task_lock_sites()[$site];

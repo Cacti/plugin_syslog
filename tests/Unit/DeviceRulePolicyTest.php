@@ -53,7 +53,7 @@ it('creates and replicates device rules for remote collectors', function () {
 		->toContain('syslog_create_device_rule_table();');
 	expect($setup)->not->toContain('syslog_create_device_rule_table();');
 	expect($processing)->toContain("['syslog_alert', 'syslog_device_rule', 'syslog_remove', 'syslog_reports']")
-		->toContain("syslog_replace_data(\$table, \$rows, \$data['rcnn_id'], \$syslog_cnn)");
+		->toContain("syslog_replace_data(\$table, \$rows, \$data['rcnn_id'], \$syslog_cnn, (int) \$data['remote_poller_id'])");
 });
 
 it('maps the legacy host_id hostField to the incoming host column', function () {
