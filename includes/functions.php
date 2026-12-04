@@ -3587,7 +3587,7 @@ function syslog_partition_report_state($table) {
  * @return bool true on success, false on lock failure or disallowed table.
  */
 function syslog_partition_create($table, $time = null, &$reason = null, $granularity = null) {
-	global $syslogdb_default;
+	global $config, $syslogdb_default;
 
 	$reason = '';
 
@@ -3618,13 +3618,17 @@ function syslog_partition_create($table, $time = null, &$reason = null, $granula
 
 	// Hash to guarantee the lock name stays within MySQL's 64-byte limit.
 	$lock_name = substr(hash('sha256', $syslogdb_default . '.syslog_partition_create.' . $table), 0, 60);
+	$poller    = (int) ($config['poller_id'] ?? 1);
 
 	/*
 	 * 10-second timeout is sufficient: partition maintenance runs once per
 	 * poller cycle (typically 5 minutes), so sustained contention is not
 	 * expected. A failure is logged so monitoring can detect repeated misses.
+	 * An abandoned registry entry expires after 1200 seconds, the timeout of
+	 * the processing master that runs partition maintenance.
 	 */
-	$locked = syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 10)', [$lock_name]);
+	$registered = syslog_task_lock('partition_create_' . $table, $poller, 10, 1200);
+	$locked     = $registered ?? syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 10)', [$lock_name]);
 
 	if ($locked === null) {
 		// NULL means the GET_LOCK call itself failed, not just contention.
@@ -3801,7 +3805,11 @@ function syslog_partition_create($table, $time = null, &$reason = null, $granula
 
 		$success = true;
 	} finally {
-		syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock_name]);
+		if ($registered === null) {
+			syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock_name]);
+		} else {
+			syslog_task_unlock('partition_create_' . $table, $poller);
+		}
 	}
 
 	return $success;
