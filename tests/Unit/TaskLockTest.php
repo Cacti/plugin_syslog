@@ -126,7 +126,7 @@ function task_lock_run_replace_data(string $outcome) {
 	});
 	$rows = [];
 
-	return syslog_replace_data('syslog_alert', $rows, $target, $source);
+	return syslog_replace_data('syslog_alert', $rows, $target, $source, 7);
 }
 
 function task_lock_run_dashboard(string $outcome) {
@@ -315,4 +315,47 @@ describe('process registry helper', function () {
 
 		expect($GLOBALS['task_lock']['unregistered'])->toBe([['syslog', 'health', 3, getmypid()]]);
 	});
+});
+
+/* site => [registry task name, task id, entry timeout seconds] */
+function task_lock_registry_sites(): array {
+	return [
+		'pipeline health' => ['health', 3, 300],
+	];
+}
+
+describe('process registry path', function () {
+	it('holds the task in the registry instead of a named lock', function (string $site, string $outcome) {
+		[$task, $taskid, $timeout] = task_lock_registry_sites()[$site];
+		[, , , , , $results] = task_lock_sites()[$site];
+		task_lock_fixture(1);
+		task_lock_registry();
+
+		[$result, $error] = task_lock_call($site, $outcome);
+
+		expect($error === null)->toBe($outcome !== 'exception')
+			->and($result)->toBe(['success' => $results[0], 'failure' => $results[1], 'exception' => null][$outcome])
+			->and($GLOBALS['task_lock']['work'])->toBeGreaterThan(0)
+			->and($GLOBALS['task_lock']['locks'])->toBe([])
+			->and($GLOBALS['task_lock']['registered'])->toBe([['syslog', $task, $taskid, getmypid(), $timeout]])
+			->and($GLOBALS['task_lock']['unregistered'])->toBe([['syslog', $task, $taskid, getmypid()]]);
+	})->with(array_keys(task_lock_registry_sites()))->with(['success', 'failure', 'exception']);
+
+	it('skips the work after the same wait while another process holds the task', function (string $site) {
+		[, $wait, , $result, $log] = task_lock_sites()[$site];
+		task_lock_fixture(1);
+		task_lock_registry([false]);
+		$start = microtime(true);
+
+		expect(task_lock_call($site, 'success'))->toBe([$result, null])
+			->and(microtime(true) - $start)->toBeGreaterThanOrEqual((float) $wait)->toBeLessThan($wait + 1.0)
+			->and($GLOBALS['task_lock']['work'])->toBe(0)
+			->and($GLOBALS['task_lock']['locks'])->toBe([])
+			->and($GLOBALS['task_lock']['registered'])->not->toBeEmpty()
+			->and($GLOBALS['task_lock']['unregistered'])->toBe([]);
+
+		if ($log !== null) {
+			expect($GLOBALS['task_lock']['logs'])->toContain($log);
+		}
+	})->with(array_keys(task_lock_registry_sites()));
 });

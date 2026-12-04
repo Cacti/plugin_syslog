@@ -2191,9 +2191,11 @@ function syslog_pipeline_health(): array {
 function syslog_pipeline_health_check(): void {
 	global $config, $syslogdb_default;
 
-	$lock = 'syslog_health_' . sha1($syslogdb_default . ':' . (int) ($config['poller_id'] ?? 1));
+	$poller     = (int) ($config['poller_id'] ?? 1);
+	$lock       = 'syslog_health_' . sha1($syslogdb_default . ':' . $poller);
+	$registered = syslog_task_lock('health', $poller, 0, 300);
 
-	if ((int) syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 0)', [$lock], '', false) !== 1) {
+	if (!($registered ?? (int) syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 0)', [$lock], '', false) === 1)) {
 		return;
 	}
 
@@ -2267,7 +2269,11 @@ function syslog_pipeline_health_check(): void {
 		}
 		syslog_status_set('pipeline_health_monitor', (string) json_encode($monitor));
 	} finally {
-		syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock], '', false);
+		if ($registered === null) {
+			syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock], '', false);
+		} else {
+			syslog_task_unlock('health', $poller);
+		}
 	}
 }
 
