@@ -469,6 +469,25 @@ if (!function_exists('cacti_process_still_running')) {
 	}
 }
 
+// Absent before Cacti 1.2.32; false keeps every test on the named lock path unless it opts in.
+if (!function_exists('cacti_process_registry_ensure_table')) {
+	function cacti_process_registry_ensure_table() {
+		return test_call_override('cacti_process_registry_ensure_table', [], false);
+	}
+}
+
+if (!function_exists('register_process')) {
+	function register_process($tasktype, $taskname, $taskid, $pid, $timeout) {
+		return test_call_override('register_process', [$tasktype, $taskname, $taskid, $pid, $timeout], true);
+	}
+}
+
+if (!function_exists('unregister_process')) {
+	function unregister_process($tasktype, $taskname, $taskid = 0, $pid = -1) {
+		return test_call_override('unregister_process', [$tasktype, $taskname, $taskid, $pid], true);
+	}
+}
+
 if (!function_exists('is_realm_allowed')) {
 	function is_realm_allowed($realm) {
 		return test_call_override('is_realm_allowed', [$realm], true);

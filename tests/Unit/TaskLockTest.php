@@ -219,3 +219,100 @@ describe('named lock path', function () {
 		['partition remove', 0, "SYSLOG: GET_LOCK call failed for partition remove on 'syslog'"],
 	]);
 });
+
+/**
+ * Report Cacti's process registry as cluster-safe and record its use. Each
+ * registration attempt takes the next answer from $free; the last repeats.
+ * $expired is how many timed-out holders the first expiry sweep removes.
+ */
+function task_lock_registry(array $free = [true], int $expired = 0): void {
+	syslog_load_plugin_source('includes/functions.php');
+	$GLOBALS['task_lock'] += ['registered' => [], 'unregistered' => []];
+	$GLOBALS['task_lock']['free'] = $free;
+	$GLOBALS['task_lock']['expired'] = $expired;
+	test_override('cacti_process_registry_ensure_table', fn () => true);
+	test_override('register_process', function (...$args) {
+		$GLOBALS['task_lock']['registered'][] = $args;
+
+		return count($GLOBALS['task_lock']['free']) > 1 ? array_shift($GLOBALS['task_lock']['free']) : $GLOBALS['task_lock']['free'][0];
+	});
+	test_override('unregister_process', function (...$args) {
+		$GLOBALS['task_lock']['unregistered'][] = $args;
+
+		return true;
+	});
+	test_override('db_affected_rows', function () {
+		$removed = $GLOBALS['task_lock']['expired'];
+		$GLOBALS['task_lock']['expired'] = 0;
+
+		return $removed;
+	});
+}
+
+describe('process registry helper', function () {
+	it('leaves a Cacti without a cluster-safe registry on its named lock', function () {
+		task_lock_fixture(1);
+		syslog_load_plugin_source('includes/functions.php');
+		test_override('register_process', fn () => throw new LogicException('registry used'));
+
+		expect(syslog_task_lock('health', 3, 0, 300))->toBeNull();
+	});
+
+	it('registers the task for this process with its timeout', function () {
+		task_lock_fixture(1);
+		task_lock_registry();
+
+		expect(syslog_task_lock('health', 3, 0, 300))->toBeTrue()
+			->and($GLOBALS['task_lock']['registered'])->toBe([['syslog', 'health', 3, getmypid(), 300]]);
+	});
+
+	it('tries once when it may not wait', function () {
+		task_lock_fixture(1);
+		task_lock_registry([false]);
+		$start = microtime(true);
+
+		expect(syslog_task_lock('health', 3, 0, 300))->toBeFalse()
+			->and($GLOBALS['task_lock']['registered'])->toHaveCount(1)
+			->and(microtime(true) - $start)->toBeLessThan(0.2);
+	});
+
+	it('waits for the holder until the deadline', function () {
+		task_lock_fixture(1);
+		task_lock_registry([false]);
+		$start = microtime(true);
+
+		expect(syslog_task_lock('partition_create_syslog', 3, 1, 1200))->toBeFalse()
+			->and(microtime(true) - $start)->toBeGreaterThanOrEqual(1.0)->toBeLessThan(2.0)
+			->and(count($GLOBALS['task_lock']['registered']))->toBeGreaterThan(1);
+	});
+
+	it('takes the task when the holder finishes during the wait', function () {
+		task_lock_fixture(1);
+		task_lock_registry([false, false, true]);
+
+		expect(syslog_task_lock('partition_create_syslog', 3, 5, 1200))->toBeTrue()
+			->and($GLOBALS['task_lock']['registered'])->toHaveCount(3);
+	});
+
+	it('retires a holder that outlived its timeout without waiting', function () {
+		task_lock_fixture(1);
+		task_lock_registry([false, true], 1);
+
+		expect(syslog_task_lock('health', 3, 0, 300))->toBeTrue()
+			->and($GLOBALS['task_lock']['registered'])->toHaveCount(2);
+
+		$sweep = array_values(array_filter($GLOBALS['__test_db_calls'], fn ($call) => str_starts_with($call['sql'], 'DELETE FROM processes')));
+		expect($sweep)->toHaveCount(1)
+			->and($sweep[0]['sql'])->toContain('UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()')
+			->and($sweep[0]['params'])->toBe(['syslog', 'health', 3]);
+	});
+
+	it('removes only this process\'s entry on release', function () {
+		task_lock_fixture(1);
+		task_lock_registry();
+
+		syslog_task_unlock('health', 3);
+
+		expect($GLOBALS['task_lock']['unregistered'])->toBe([['syslog', 'health', 3, getmypid()]]);
+	});
+});

@@ -2860,6 +2860,72 @@ function syslog_processing_master_alive(int $pid): bool {
 }
 
 /**
+ * Hold a Syslog task in Cacti's process registry instead of a named lock.
+ *
+ * GET_LOCK() belongs to one database server, so two Galera nodes can grant
+ * the same lock (#502). From Cacti 1.2.32 the registry is an InnoDB table with
+ * a unique task key, and register_process() reports whether its insert won,
+ * so one holder is admitted across the cluster. Older Cacti has neither, and
+ * the caller keeps its named lock.
+ *
+ * register_process_start() is not used: it treats a holder running another
+ * script as dead and takes over, and signals a holder that outlives its
+ * timeout. Here a holder is never signalled. Cacti's poller maintenance
+ * removes the entry of a holder that died on this host; otherwise the entry
+ * is retired once $timeout seconds have passed, so $timeout must exceed the
+ * longest legitimate run.
+ *
+ * @param string $task    Task name, unique among Syslog tasks.
+ * @param int    $taskid  The collector whose data the task protects.
+ * @param int    $wait    Seconds to wait for another holder; 0 tries once.
+ * @param int    $timeout Seconds after which the entry counts as abandoned.
+ *
+ * @return bool|null Whether the task was acquired, or null when the caller
+ *                   must use its named lock.
+ */
+function syslog_task_lock(string $task, int $taskid, int $wait, int $timeout): ?bool {
+	if (!function_exists('cacti_process_registry_ensure_table') || !cacti_process_registry_ensure_table()) {
+		return null;
+	}
+
+	$deadline = microtime(true) + $wait;
+
+	while (true) {
+		if (register_process('syslog', $task, $taskid, (int) getmypid(), $timeout)) {
+			return true;
+		}
+
+		db_execute_prepared('DELETE FROM processes
+			WHERE tasktype = ? AND taskname = ? AND taskid = ?
+			AND UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()',
+			['syslog', $task, $taskid]);
+
+		if (db_affected_rows() > 0) {
+			continue;
+		}
+
+		if (microtime(true) >= $deadline) {
+			return false;
+		}
+
+		usleep(250000);
+	}
+}
+
+/**
+ * Release a task taken by syslog_task_lock(). Only this process's entry is
+ * removed, so a holder whose entry was retired cannot release its successor.
+ *
+ * @param string $task   Task name passed to syslog_task_lock().
+ * @param int    $taskid Task id passed to syslog_task_lock().
+ *
+ * @return void
+ */
+function syslog_task_unlock(string $task, int $taskid): void {
+	unregister_process('syslog', $task, $taskid, (int) getmypid());
+}
+
+/**
  * Supported partition sizes, in seconds.
  *
  * @return array<string, int> Partition size keyed by level.
