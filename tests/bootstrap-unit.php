@@ -469,6 +469,12 @@ if (!function_exists('cacti_process_still_running')) {
 	}
 }
 
+if (!function_exists('cacti_process_signalable')) {
+	function cacti_process_signalable($pid, $permission_denied_is_alive = true) {
+		return test_call_override('cacti_process_signalable', [$pid], true);
+	}
+}
+
 // Absent before Cacti 1.2.32; false keeps every test on the named lock path unless it opts in.
 if (!function_exists('cacti_process_registry_ensure_table')) {
 	function cacti_process_registry_ensure_table() {

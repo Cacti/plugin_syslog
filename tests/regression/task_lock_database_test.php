@@ -234,6 +234,23 @@ try {
 		lock_check(syslog_task_lock('recovery', 1, 0, 1200) === false, 'An entry within its timeout is kept even if its process is gone');
 		$pdo->exec('DELETE FROM processes');
 
+		// A holder still running past its expiry, as when a recovery command blocks in exec().
+		$holder = lock_child('registry', 'recovery');
+		lock_check(lock_child_state($holder) === 'held', 'The holder takes the task again');
+		$pdo->exec("UPDATE processes SET started = NOW() - INTERVAL 1300 SECOND WHERE taskname = 'recovery'");
+		lock_check(syslog_task_lock('recovery', 1, 0, 1200, true) === false, 'An expired entry is kept while its process runs');
+		$queue();
+		syslog_threshold_deliver_recoveries(1000);
+		lock_check($queued() === 1, 'A second run does not deliver recoveries while an expired holder still runs');
+		lock_check(syslog_task_lock('recovery', 1, 0, 1200) === true, 'Without the process check the same entry is retired on age');
+		syslog_task_unlock('recovery', 1);
+		lock_child_finish($holder);
+
+		$pdo->exec("INSERT INTO processes (pid, tasktype, taskname, taskid, timeout, started) VALUES (999999, 'syslog', 'recovery', 1, 1200, NOW() - INTERVAL 1201 SECOND)");
+		syslog_threshold_deliver_recoveries(1000);
+		lock_check($queued() === 0, 'Delivery retires an expired entry whose process has exited');
+		lock_check((int) $pdo->query('SELECT COUNT(*) FROM processes')->fetchColumn() === 0, 'Delivery released the task it took over');
+
 		for ($round = 0; $round < 20; $round++) {
 			$start    = microtime(true) + 0.5;
 			$children = [lock_child('registry', 'race', $start), lock_child('registry', 'race', $start)];

@@ -414,3 +414,85 @@ describe('process registry path', function () {
 		}
 	})->with(array_keys(task_lock_registry_sites()));
 });
+
+// The sites that run only from the command line; their task id is this host's poller id.
+function task_lock_local_sites(): array {
+	return ['pipeline health', 'partition create', 'partition remove', 'recovery delivery'];
+}
+
+/**
+ * Another process holds the task through an entry past its expiry, with pid
+ * 4242 that is $running or not. Registration fails until a sweep removes the
+ * entry; each sweep is recorded as [sql, params].
+ */
+function task_lock_expired_holder(bool $running): void {
+	task_lock_registry();
+	$GLOBALS['task_lock'] += ['held' => true, 'probed' => [], 'swept' => []];
+	test_override('register_process', function (...$args) {
+		$GLOBALS['task_lock']['registered'][] = $args;
+
+		return !$GLOBALS['task_lock']['held'];
+	});
+	test_override('db_fetch_cell_prepared', fn ($sql) => str_contains($sql, 'FROM processes') && $GLOBALS['task_lock']['held'] ? '4242' : '');
+	test_override('db_execute_prepared', function ($sql, $params) {
+		if (str_starts_with($sql, 'DELETE FROM processes')) {
+			$GLOBALS['task_lock']['swept'][]  = [$sql, $params];
+			$GLOBALS['task_lock']['expired']  = (int) $GLOBALS['task_lock']['held'];
+			$GLOBALS['task_lock']['held']     = false;
+		}
+
+		return true;
+	});
+	test_override('cacti_process_signalable', function ($pid) use ($running) {
+		$GLOBALS['task_lock']['probed'][] = $pid;
+
+		return $running;
+	});
+}
+
+describe('an entry past its expiry', function () {
+	it('is kept while its process runs at the command line sites', function (string $site) {
+		[, $wait, , $result, $log] = task_lock_sites()[$site];
+		task_lock_fixture(1);
+		task_lock_expired_holder(true);
+
+		expect(task_lock_call($site, 'success'))->toBe([$result, null])
+			->and($GLOBALS['task_lock']['now'] - 1000.0)->toBe((float) $wait)
+			->and($GLOBALS['task_lock']['work'])->toBe(0)
+			->and($GLOBALS['task_lock']['swept'])->toBe([])
+			->and($GLOBALS['task_lock']['probed'])->not->toBeEmpty()->each->toBe(4242)
+			->and($GLOBALS['task_lock']['unregistered'])->toBe([]);
+
+		if ($log !== null) {
+			expect($GLOBALS['task_lock']['logs'])->toContain($log);
+		}
+	})->with(task_lock_local_sites());
+
+	it('is retired once its process has exited at the command line sites', function (string $site) {
+		[$task, $taskid] = task_lock_registry_sites()[$site];
+		task_lock_fixture(1);
+		task_lock_expired_holder(false);
+
+		expect(task_lock_call($site, 'success')[1])->toBeNull()
+			->and($GLOBALS['task_lock']['work'])->toBeGreaterThan(0)
+			->and($GLOBALS['task_lock']['registered'])->toHaveCount(2)
+			->and($GLOBALS['task_lock']['probed'])->toBe([4242])
+			->and($GLOBALS['task_lock']['swept'])->toHaveCount(1)
+			->and($GLOBALS['task_lock']['swept'][0][0])->toContain('pid = ?')->toContain('UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()')
+			->and($GLOBALS['task_lock']['swept'][0][1])->toBe(['syslog', $task, $taskid, 4242])
+			->and($GLOBALS['task_lock']['unregistered'])->toBe([['syslog', $task, $taskid, getmypid()]]);
+	})->with(task_lock_local_sites());
+
+	it('is retired on age alone at the sites a web request reaches', function (string $site) {
+		[$task, $taskid] = task_lock_registry_sites()[$site];
+		task_lock_fixture(1);
+		task_lock_expired_holder(true);
+
+		expect(task_lock_call($site, 'success')[1])->toBeNull()
+			->and($GLOBALS['task_lock']['work'])->toBeGreaterThan(0)
+			->and($GLOBALS['task_lock']['registered'])->toHaveCount(2)
+			->and($GLOBALS['task_lock']['probed'])->toBe([])
+			->and($GLOBALS['task_lock']['swept'])->toHaveCount(1)
+			->and($GLOBALS['task_lock']['swept'][0][1])->toBe(['syslog', $task, $taskid]);
+	})->with(['rule snapshot', 'dashboard seed']);
+});

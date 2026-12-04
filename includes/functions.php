@@ -2193,7 +2193,8 @@ function syslog_pipeline_health_check(): void {
 
 	$poller     = (int) ($config['poller_id'] ?? 1);
 	$lock       = 'syslog_health_' . sha1($syslogdb_default . ':' . $poller);
-	$registered = syslog_task_lock('health', $poller, 0, 300);
+	// Command line only, keyed by this host's poller id: a live holder is kept.
+	$registered = syslog_task_lock('health', $poller, 0, 300, true);
 
 	if (!($registered ?? (int) syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 0)', [$lock], '', false) === 1)) {
 		return;
@@ -2877,19 +2878,27 @@ function syslog_processing_master_alive(int $pid): bool {
  * register_process_start() is not used: it treats a holder running another
  * script as dead and takes over, and signals a holder that outlives its
  * timeout. Here a holder is never signalled. Cacti's poller maintenance
- * removes the entry of a holder that died on this host; otherwise the entry
- * is retired once $timeout seconds have passed, so $timeout must exceed the
- * longest legitimate run.
+ * removes the entry of a holder that died on this host. An entry older than
+ * $timeout seconds is retired as well, so $timeout must exceed the longest
+ * legitimate run, except that with $pid_is_local an expired entry is kept
+ * while its process still runs and a slow holder is never replaced.
  *
- * @param string $task    Task name, unique among Syslog tasks.
- * @param int    $taskid  The collector whose data the task protects.
- * @param int    $wait    Seconds to wait for another holder; 0 tries once.
- * @param int    $timeout Seconds after which the entry counts as abandoned.
+ * $pid_is_local is only for tasks that run from the command line and whose
+ * $taskid is this host's poller id: the entry's pid then names a process on
+ * this host and can be probed here. A task a web request can take keeps the
+ * expiry on age alone, because a PHP-FPM worker's pid outlives the request.
+ *
+ * @param string $task         Task name, unique among Syslog tasks.
+ * @param int    $taskid       The collector whose data the task protects.
+ * @param int    $wait         Seconds to wait for another holder; 0 tries once.
+ * @param int    $timeout      Seconds after which the entry counts as abandoned.
+ * @param bool   $pid_is_local Retire an expired entry only once its process
+ *                             has exited.
  *
  * @return bool|null Whether the task was acquired, or null when the caller
  *                   must use its named lock.
  */
-function syslog_task_lock(string $task, int $taskid, int $wait, int $timeout): ?bool {
+function syslog_task_lock(string $task, int $taskid, int $wait, int $timeout, bool $pid_is_local = false): ?bool {
 	if (!function_exists('cacti_process_registry_ensure_table') || !cacti_process_registry_ensure_table()) {
 		return null;
 	}
@@ -2902,12 +2911,28 @@ function syslog_task_lock(string $task, int $taskid, int $wait, int $timeout): ?
 			return true;
 		}
 
-		db_execute_prepared('DELETE FROM processes
-			WHERE tasktype = ? AND taskname = ? AND taskid = ?
-			AND UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()',
-			['syslog', $task, $taskid]);
+		if ($pid_is_local) {
+			$pid = db_fetch_cell_prepared('SELECT pid FROM processes
+				WHERE tasktype = ? AND taskname = ? AND taskid = ?
+				AND UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()',
+				['syslog', $task, $taskid]);
 
-		if (db_affected_rows() > 0 && register_process('syslog', $task, $taskid, (int) getmypid(), $timeout)) {
+			/* As in cacti_process_registry_prune(): a bare signal-0 probe, where
+			 * EPERM also means running; without posix_kill() nothing can be
+			 * shown to have exited, so the holder counts as running. */
+			$swept = is_numeric($pid) && function_exists('posix_kill') && !cacti_process_signalable((int) $pid)
+				&& db_execute_prepared('DELETE FROM processes
+					WHERE tasktype = ? AND taskname = ? AND taskid = ? AND pid = ?
+					AND UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()',
+					['syslog', $task, $taskid, (int) $pid]);
+		} else {
+			$swept = db_execute_prepared('DELETE FROM processes
+				WHERE tasktype = ? AND taskname = ? AND taskid = ?
+				AND UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()',
+				['syslog', $task, $taskid]);
+		}
+
+		if ($swept && db_affected_rows() > 0 && register_process('syslog', $task, $taskid, (int) getmypid(), $timeout)) {
 			return true;
 		}
 
@@ -3639,10 +3664,11 @@ function syslog_partition_create($table, $time = null, &$reason = null, $granula
 	 * 10-second timeout is sufficient: partition maintenance runs once per
 	 * poller cycle (typically 5 minutes), so sustained contention is not
 	 * expected. A failure is logged so monitoring can detect repeated misses.
-	 * An abandoned registry entry expires after 1200 seconds, the timeout of
-	 * the processing master that runs partition maintenance.
+	 * Partition maintenance runs only from the command line and the registry
+	 * entry is keyed by this host's poller id, so an entry past its 1200
+	 * second expiry is retired only once its process has exited.
 	 */
-	$registered = syslog_task_lock('partition_create_' . $table, $poller, 10, 1200);
+	$registered = syslog_task_lock('partition_create_' . $table, $poller, 10, 1200, true);
 	$locked     = $registered ?? syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 10)', [$lock_name]);
 
 	if ($locked === null) {
@@ -3856,7 +3882,8 @@ function syslog_partition_remove($table) {
 
 	$lock_name  = substr(hash('sha256', $syslogdb_default . '.syslog_partition_remove.' . $table), 0, 60);
 	$poller     = (int) ($config['poller_id'] ?? 1);
-	$registered = syslog_task_lock('partition_remove_' . $table, $poller, 10, 1200);
+	// Command line only, keyed by this host's poller id: a live holder is kept.
+	$registered = syslog_task_lock('partition_remove_' . $table, $poller, 10, 1200, true);
 
 	$locked = $registered ?? syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 10)', [$lock_name]);
 
@@ -6116,8 +6143,11 @@ function syslog_threshold_deliver_recoveries(?int $now = null): void {
 	$now    = $now ?? time();
 	$source = max(1, (int) ($config['poller_id'] ?? 1));
 	$lock   = 'syslog-clear:' . sha1($syslogdb_default . ':' . $source);
-	// Commands have no time limit; the processing master that runs them is replaced after 1200 seconds.
-	$registered = syslog_task_lock('recovery', $source, 0, 1200);
+	// Commands have no time limit. Delivery runs only from the command line and
+	// $source is this host's poller id, so an entry past its 1200 second expiry
+	// is retired only once its process has exited: a slow command never lets a
+	// second run deliver the same recoveries again.
+	$registered = syslog_task_lock('recovery', $source, 0, 1200, true);
 
 	if (!($registered ?? (int) syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 0)', [$lock]) === 1)) {
 		return;
