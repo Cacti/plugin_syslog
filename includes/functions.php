@@ -3617,6 +3617,35 @@ function syslog_partition_report_state($table) {
 }
 
 /**
+ * Run a partition ALTER with the session's metadata lock wait capped at 30
+ * seconds, as cli/upgrade_partitioning.php does for its DDL, so an ALTER
+ * behind a long read fails instead of waiting for the server's
+ * lock_wait_timeout (a day by default on MariaDB). MariaDB 11.8 was seen to
+ * wait twice the setting before failing a partition ALTER, so about a
+ * minute. When the session value cannot be read or changed, the ALTER runs
+ * as before.
+ *
+ * @param string $sql The ALTER TABLE statement.
+ *
+ * @return bool Whether the ALTER succeeded.
+ */
+function syslog_partition_alter(string $sql): bool {
+	$lock_wait = syslog_db_fetch_cell('SELECT @@SESSION.lock_wait_timeout');
+
+	if (!ctype_digit((string) $lock_wait) || !syslog_db_execute('SET SESSION lock_wait_timeout = 30')) {
+		return syslog_db_execute_prepared($sql, []);
+	}
+
+	try {
+		return syslog_db_execute_prepared($sql, []);
+	} finally {
+		if (!syslog_db_execute('SET SESSION lock_wait_timeout = ' . (int) $lock_wait)) {
+			cacti_log('SYSLOG ERROR: Could not restore the session lock wait after partition maintenance', false, 'SYSLOG');
+		}
+	}
+}
+
+/**
  * Create a new partition for the specified table.
  *
  * @param mixed       $table       The table to rotate.
@@ -3819,13 +3848,13 @@ function syslog_partition_create($table, $time = null, &$reason = null, $granula
 			$create_sql = $create_syntax['Create Table'];
 
 			if (stripos($create_sql, 'TO_DAYS') !== false && $granularity === 'day') {
-				$altered = syslog_db_execute_prepared("ALTER TABLE `$syslogdb_default`.`$table` REORGANIZE PARTITION dMaxValue INTO (
+				$altered = syslog_partition_alter("ALTER TABLE `$syslogdb_default`.`$table` REORGANIZE PARTITION dMaxValue INTO (
 					PARTITION $cformat VALUES LESS THAN (TO_DAYS('$boundary_date')),
-					PARTITION dMaxValue VALUES LESS THAN MAXVALUE)", []);
+					PARTITION dMaxValue VALUES LESS THAN MAXVALUE)");
 			} elseif (stripos($create_sql, 'UNIX_TIMESTAMP') !== false) {
-				$altered = syslog_db_execute_prepared("ALTER TABLE `$syslogdb_default`.`$table` REORGANIZE PARTITION dMaxValue INTO (
+				$altered = syslog_partition_alter("ALTER TABLE `$syslogdb_default`.`$table` REORGANIZE PARTITION dMaxValue INTO (
 					PARTITION $cformat VALUES LESS THAN ($boundary_epoch),
-					PARTITION dMaxValue VALUES LESS THAN MAXVALUE)", []);
+					PARTITION dMaxValue VALUES LESS THAN MAXVALUE)");
 			} else {
 				cacti_log("SYSLOG ERROR: Unable to determine partition expression (neither TO_DAYS nor UNIX_TIMESTAMP) for '$table'; leaving writes in dMaxValue until maintenance recovers", false, 'SYSLOG');
 
@@ -3959,7 +3988,7 @@ function syslog_partition_remove($table) {
 			cacti_log("SYSLOG: Removing expired partition '$part_name'", false, 'SYSTEM');
 
 			// Both identifiers are validated; DDL identifiers cannot be parameterized.
-			$result = syslog_db_execute_prepared("ALTER TABLE `$syslogdb_default`.`$table` DROP PARTITION `$part_name`", []);
+			$result = syslog_partition_alter("ALTER TABLE `$syslogdb_default`.`$table` DROP PARTITION `$part_name`");
 
 			if ($result === false) {
 				cacti_log("SYSLOG ERROR: Failed to drop partition '$part_name' from '$table'; aborting further drops", false, 'SYSLOG');
