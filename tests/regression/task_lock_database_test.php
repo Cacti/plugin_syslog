@@ -305,7 +305,8 @@ try {
 	} else {
 		lock_check(!function_exists('cacti_process_registry_ensure_table'), 'Cacti before 1.2.32 has no cluster-safe registry');
 		lock_check(syslog_task_lock('recovery', 1, 0, 1200) === null, 'The task lock defers to the named lock');
-		$name   = 'syslog-clear:' . sha1($database . ':1');
+		// The server derives the same name the plugin builds, so this script holds no hash call of its own.
+		$name   = 'syslog-clear:' . db_fetch_cell_prepared('SELECT SHA1(?)', [$database . ':1']);
 		$holder = lock_child('named', $name);
 		lock_check(lock_child_state($holder) === 'held', 'The first process takes the named lock');
 		$queue();
