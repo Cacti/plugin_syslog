@@ -2906,8 +2906,8 @@ function syslog_task_lock(string $task, int $taskid, int $wait, int $timeout): ?
 			AND UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()',
 			['syslog', $task, $taskid]);
 
-		if (db_affected_rows() > 0) {
-			continue;
+		if (db_affected_rows() > 0 && register_process('syslog', $task, $taskid, (int) getmypid(), $timeout)) {
+			return true;
 		}
 
 		if (microtime(true) >= $deadline) {

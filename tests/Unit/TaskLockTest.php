@@ -13,6 +13,10 @@
  * exception, and is also run while another process holds its lock.
  */
 
+afterEach(function () {
+	syslog_test_reset_globals();
+});
+
 function task_lock_fixture(?int $lock): void {
 	syslog_test_reset_globals();
 	$GLOBALS['config']['poller_id'] = 3;
@@ -305,6 +309,24 @@ describe('process registry helper', function () {
 		expect($sweep)->toHaveCount(1)
 			->and($sweep[0]['sql'])->toContain('UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()')
 			->and($sweep[0]['params'])->toBe(['syslog', 'health', 3]);
+	});
+
+	it('makes one immediate retry per expiry sweep', function () {
+		task_lock_fixture(1);
+		task_lock_registry([false]);
+		test_override('db_affected_rows', fn () => 1);
+		test_override('register_process', function (...$args) {
+			$GLOBALS['task_lock']['registered'][] = $args;
+
+			if (count($GLOBALS['task_lock']['registered']) > 10) {
+				throw new LogicException('registration retried without a bound');
+			}
+
+			return false;
+		});
+
+		expect(syslog_task_lock('health', 3, 0, 300))->toBeFalse()
+			->and($GLOBALS['task_lock']['registered'])->toHaveCount(2);
 	});
 
 	it('removes only this process\'s entry on release', function () {
