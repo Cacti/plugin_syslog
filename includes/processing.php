@@ -28,7 +28,7 @@ function syslog_replicate_out($data) {
 		foreach (['syslog_alert', 'syslog_device_rule', 'syslog_remove', 'syslog_reports'] as $table) {
 			$rows = syslog_db_fetch_assoc("SELECT * FROM `$table`");
 
-			if (!syslog_replace_data($table, $rows, $data['rcnn_id'], $syslog_cnn)) {
+			if (!syslog_replace_data($table, $rows, $data['rcnn_id'], $syslog_cnn, (int) $data['remote_poller_id'])) {
 				cacti_log("ERROR: Unable to replicate Syslog rule table $table", false, 'REPLICATE');
 
 				break;
@@ -104,11 +104,12 @@ function syslog_poller_bottom(): void {
  * @param array|false $data   Source rows; false must never clear a table.
  * @param object|null $target Destination, defaulting to the local Syslog DB.
  * @param object|null $source Schema source, defaulting to Cacti's local DB.
+ * @param int|null    $poller Collector that owns $target, defaulting to this one.
  *
  * @return bool Whether the full snapshot was published.
  */
-function syslog_replace_data($table, &$data, $target = null, $source = null): bool {
-	global $syslog_cnn, $local_db_cnn_id;
+function syslog_replace_data($table, &$data, $target = null, $source = null, $poller = null): bool {
+	global $config, $syslog_cnn, $local_db_cnn_id;
 
 	if (!in_array($table, ['syslog_alert', 'syslog_device_rule', 'syslog_remove', 'syslog_reports'], true)
 		|| !is_array($data)) {
@@ -160,9 +161,11 @@ function syslog_replace_data($table, &$data, $target = null, $source = null): bo
 		}
 	}
 
-	$lock = 'syslog_rule_snapshot_' . $table;
+	$lock       = 'syslog_rule_snapshot_' . $table;
+	$poller     = (int) ($poller ?? $config['poller_id'] ?? 1);
+	$registered = syslog_task_lock('rules_' . $table, $poller, 5, 300);
 
-	if (!db_fetch_cell_prepared('SELECT GET_LOCK(?, 5)', [$lock], '', true, $target)) {
+	if (!($registered ?? db_fetch_cell_prepared('SELECT GET_LOCK(?, 5)', [$lock], '', true, $target))) {
 		return false;
 	}
 
@@ -207,6 +210,11 @@ function syslog_replace_data($table, &$data, $target = null, $source = null): bo
 		return db_execute("RENAME TABLE $rename`$stage` TO `$table`", true, $target);
 	} finally {
 		db_execute("DROP TABLE IF EXISTS `$stage`, `$backup`", true, $target);
-		db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock], '', true, $target);
+
+		if ($registered === null) {
+			db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock], '', true, $target);
+		} else {
+			syslog_task_unlock('rules_' . $table, $poller);
+		}
 	}
 }

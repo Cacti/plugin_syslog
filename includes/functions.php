@@ -2193,7 +2193,11 @@ function syslog_pipeline_health_check(): void {
 
 	$lock = 'syslog_health_' . sha1($syslogdb_default . ':' . (int) ($config['poller_id'] ?? 1));
 
-	if ((int) syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 0)', [$lock], '', false) !== 1) {
+	$poller     = (int) ($config['poller_id'] ?? 1);
+	// Command line only, keyed by this host's poller id: a live holder is kept.
+	$registered = syslog_task_lock('health', $poller, 0, 300, true);
+
+	if (!($registered ?? (int) syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 0)', [$lock], '', false) === 1)) {
 		return;
 	}
 
@@ -2267,7 +2271,11 @@ function syslog_pipeline_health_check(): void {
 		}
 		syslog_status_set('pipeline_health_monitor', (string) json_encode($monitor));
 	} finally {
-		syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock], '', false);
+		if ($registered === null) {
+			syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock], '', false);
+		} else {
+			syslog_task_unlock('health', $poller);
+		}
 	}
 }
 
@@ -2857,6 +2865,111 @@ function syslog_partition_ahead_days() {
  */
 function syslog_processing_master_alive(int $pid): bool {
 	return $pid > 0 && cacti_process_still_running($pid);
+}
+
+/**
+ * Hold a Syslog task in Cacti's process registry instead of a named lock.
+ *
+ * GET_LOCK() belongs to one database server, so two Galera nodes can grant
+ * the same lock (#502). From Cacti 1.2.32 the registry is an InnoDB table with
+ * a unique task key, and register_process() reports whether its insert won,
+ * so one holder is admitted across the cluster. Older Cacti has neither, and
+ * the caller keeps its named lock.
+ *
+ * register_process_start() is not used: it treats a holder running another
+ * script as dead and takes over, and signals a holder that outlives its
+ * timeout. Here a holder is never signalled. Cacti's poller maintenance
+ * removes the entry of a holder that died on this host. An entry older than
+ * $timeout seconds is retired as well, so $timeout must exceed the longest
+ * legitimate run, except that with $pid_is_local an expired entry is kept
+ * while its process still runs and a slow holder is never replaced.
+ *
+ * $pid_is_local is only for tasks that run from the command line and whose
+ * $taskid is this host's poller id: the entry's pid then names a process on
+ * this host and can be probed here. A task a web request can take keeps the
+ * expiry on age alone, because a PHP-FPM worker's pid outlives the request.
+ *
+ * @param string $task         Task name, unique among Syslog tasks.
+ * @param int    $taskid       The collector whose data the task protects.
+ * @param int    $wait         Seconds to wait for another holder; 0 tries once.
+ * @param int    $timeout      Seconds after which the entry counts as abandoned.
+ * @param bool   $pid_is_local Retire an expired entry only once its process
+ *                             has exited.
+ *
+ * @return bool|null Whether the task was acquired, or null when the caller
+ *                   must use its named lock.
+ */
+function syslog_task_lock(string $task, int $taskid, int $wait, int $timeout, bool $pid_is_local = false): ?bool {
+	if (!function_exists('cacti_process_registry_ensure_table') || !cacti_process_registry_ensure_table()) {
+		return null;
+	}
+
+	$clock    = $GLOBALS['syslog_task_lock_clock'] ?? 'syslog_task_lock_clock';
+	$deadline = $clock(0) + $wait;
+
+	while (true) {
+		if (register_process('syslog', $task, $taskid, (int) getmypid(), $timeout)) {
+			return true;
+		}
+
+		if ($pid_is_local) {
+			$pid = db_fetch_cell_prepared('SELECT pid FROM processes
+				WHERE tasktype = ? AND taskname = ? AND taskid = ?
+				AND UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()',
+				['syslog', $task, $taskid]);
+
+			/* As in cacti_process_registry_prune(): a bare signal-0 probe, where
+			 * EPERM also means running; without posix_kill() nothing can be
+			 * shown to have exited, so the holder counts as running. */
+			$swept = is_numeric($pid) && function_exists('posix_kill') && !cacti_process_signalable((int) $pid)
+				&& db_execute_prepared('DELETE FROM processes
+					WHERE tasktype = ? AND taskname = ? AND taskid = ? AND pid = ?
+					AND UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()',
+					['syslog', $task, $taskid, (int) $pid]);
+		} else {
+			$swept = db_execute_prepared('DELETE FROM processes
+				WHERE tasktype = ? AND taskname = ? AND taskid = ?
+				AND UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()',
+				['syslog', $task, $taskid]);
+		}
+
+		if ($swept && db_affected_rows() > 0 && register_process('syslog', $task, $taskid, (int) getmypid(), $timeout)) {
+			return true;
+		}
+
+		if ($clock(0) >= $deadline) {
+			return false;
+		}
+
+		$clock(250000);
+	}
+}
+
+/**
+ * Pause, then read the time, for syslog_task_lock(). Unit tests put a fake
+ * clock in $GLOBALS['syslog_task_lock_clock'] so a wait costs no real time.
+ *
+ * @param int $usec Microseconds to pause; 0 only reads the time.
+ *
+ * @return float The current Unix time.
+ */
+function syslog_task_lock_clock(int $usec): float {
+	usleep($usec);
+
+	return microtime(true);
+}
+
+/**
+ * Release a task taken by syslog_task_lock(). Only this process's entry is
+ * removed, so a holder whose entry was retired cannot release its successor.
+ *
+ * @param string $task   Task name passed to syslog_task_lock().
+ * @param int    $taskid Task id passed to syslog_task_lock().
+ *
+ * @return void
+ */
+function syslog_task_unlock(string $task, int $taskid): void {
+	unregister_process('syslog', $task, $taskid, (int) getmypid());
 }
 
 /**
@@ -3505,6 +3618,35 @@ function syslog_partition_report_state($table) {
 }
 
 /**
+ * Run a partition ALTER with the session's metadata lock wait capped at 30
+ * seconds, as cli/upgrade_partitioning.php does for its DDL, so an ALTER
+ * behind a long read fails instead of waiting for the server's
+ * lock_wait_timeout (a day by default on MariaDB). MariaDB 11.8 was seen to
+ * wait twice the setting before failing a partition ALTER, so about a
+ * minute. When the session value cannot be read or changed, the ALTER runs
+ * as before.
+ *
+ * @param string $sql The ALTER TABLE statement.
+ *
+ * @return bool Whether the ALTER succeeded.
+ */
+function syslog_partition_alter(string $sql): bool {
+	$lock_wait = syslog_db_fetch_cell('SELECT @@SESSION.lock_wait_timeout');
+
+	if (!ctype_digit((string) $lock_wait) || !syslog_db_execute('SET SESSION lock_wait_timeout = 30')) {
+		return syslog_db_execute_prepared($sql, []);
+	}
+
+	try {
+		return syslog_db_execute_prepared($sql, []);
+	} finally {
+		if (!syslog_db_execute('SET SESSION lock_wait_timeout = ' . (int) $lock_wait)) {
+			cacti_log('SYSLOG ERROR: Could not restore the session lock wait after partition maintenance', false, 'SYSLOG');
+		}
+	}
+}
+
+/**
  * Create a new partition for the specified table.
  *
  * @param mixed       $table       The table to rotate.
@@ -3515,7 +3657,7 @@ function syslog_partition_report_state($table) {
  * @return bool true on success, false on lock failure or disallowed table.
  */
 function syslog_partition_create($table, $time = null, &$reason = null, $granularity = null) {
-	global $syslogdb_default;
+	global $config, $syslogdb_default;
 
 	$reason = '';
 
@@ -3546,13 +3688,18 @@ function syslog_partition_create($table, $time = null, &$reason = null, $granula
 
 	// Hash to guarantee the lock name stays within MySQL's 64-byte limit.
 	$lock_name = substr(hash('sha256', $syslogdb_default . '.syslog_partition_create.' . $table), 0, 60);
+	$poller    = (int) ($config['poller_id'] ?? 1);
 
 	/*
 	 * 10-second timeout is sufficient: partition maintenance runs once per
 	 * poller cycle (typically 5 minutes), so sustained contention is not
 	 * expected. A failure is logged so monitoring can detect repeated misses.
+	 * Partition maintenance runs only from the command line and the registry
+	 * entry is keyed by this host's poller id, so an entry past its 1200
+	 * second expiry is retired only once its process has exited.
 	 */
-	$locked = syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 10)', [$lock_name]);
+	$registered = syslog_task_lock('partition_create_' . $table, $poller, 10, 1200, true);
+	$locked     = $registered ?? syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 10)', [$lock_name]);
 
 	if ($locked === null) {
 		// NULL means the GET_LOCK call itself failed, not just contention.
@@ -3702,13 +3849,13 @@ function syslog_partition_create($table, $time = null, &$reason = null, $granula
 			$create_sql = $create_syntax['Create Table'];
 
 			if (stripos($create_sql, 'TO_DAYS') !== false && $granularity === 'day') {
-				$altered = syslog_db_execute_prepared("ALTER TABLE `$syslogdb_default`.`$table` REORGANIZE PARTITION dMaxValue INTO (
+				$altered = syslog_partition_alter("ALTER TABLE `$syslogdb_default`.`$table` REORGANIZE PARTITION dMaxValue INTO (
 					PARTITION $cformat VALUES LESS THAN (TO_DAYS('$boundary_date')),
-					PARTITION dMaxValue VALUES LESS THAN MAXVALUE)", []);
+					PARTITION dMaxValue VALUES LESS THAN MAXVALUE)");
 			} elseif (stripos($create_sql, 'UNIX_TIMESTAMP') !== false) {
-				$altered = syslog_db_execute_prepared("ALTER TABLE `$syslogdb_default`.`$table` REORGANIZE PARTITION dMaxValue INTO (
+				$altered = syslog_partition_alter("ALTER TABLE `$syslogdb_default`.`$table` REORGANIZE PARTITION dMaxValue INTO (
 					PARTITION $cformat VALUES LESS THAN ($boundary_epoch),
-					PARTITION dMaxValue VALUES LESS THAN MAXVALUE)", []);
+					PARTITION dMaxValue VALUES LESS THAN MAXVALUE)");
 			} else {
 				cacti_log("SYSLOG ERROR: Unable to determine partition expression (neither TO_DAYS nor UNIX_TIMESTAMP) for '$table'; leaving writes in dMaxValue until maintenance recovers", false, 'SYSLOG');
 
@@ -3729,7 +3876,11 @@ function syslog_partition_create($table, $time = null, &$reason = null, $granula
 
 		$success = true;
 	} finally {
-		syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock_name]);
+		if ($registered === null) {
+			syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock_name]);
+		} else {
+			syslog_task_unlock('partition_create_' . $table, $poller);
+		}
 	}
 
 	return $success;
@@ -3745,7 +3896,7 @@ function syslog_partition_create($table, $time = null, &$reason = null, $granula
  * @return int Number of partitions removed.
  */
 function syslog_partition_remove($table) {
-	global $syslogdb_default;
+	global $config, $syslogdb_default;
 
 	if (!syslog_partition_table_allowed($table)) {
 		cacti_log("SYSLOG: partition_remove called with disallowed table '$table'", false, 'SYSTEM');
@@ -3759,9 +3910,12 @@ function syslog_partition_remove($table) {
 		return 0;
 	}
 
-	$lock_name = substr(hash('sha256', $syslogdb_default . '.syslog_partition_remove.' . $table), 0, 60);
+	$lock_name  = substr(hash('sha256', $syslogdb_default . '.syslog_partition_remove.' . $table), 0, 60);
+	$poller     = (int) ($config['poller_id'] ?? 1);
+	// Command line only, keyed by this host's poller id: a live holder is kept.
+	$registered = syslog_task_lock('partition_remove_' . $table, $poller, 10, 1200, true);
 
-	$locked = syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 10)', [$lock_name]);
+	$locked = $registered ?? syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 10)', [$lock_name]);
 
 	if ($locked === null) {
 		cacti_log("SYSLOG: GET_LOCK call failed for partition remove on '$table'", false, 'SYSTEM');
@@ -3835,7 +3989,7 @@ function syslog_partition_remove($table) {
 			cacti_log("SYSLOG: Removing expired partition '$part_name'", false, 'SYSTEM');
 
 			// Both identifiers are validated; DDL identifiers cannot be parameterized.
-			$result = syslog_db_execute_prepared("ALTER TABLE `$syslogdb_default`.`$table` DROP PARTITION `$part_name`", []);
+			$result = syslog_partition_alter("ALTER TABLE `$syslogdb_default`.`$table` DROP PARTITION `$part_name`");
 
 			if ($result === false) {
 				cacti_log("SYSLOG ERROR: Failed to drop partition '$part_name' from '$table'; aborting further drops", false, 'SYSLOG');
@@ -3847,7 +4001,11 @@ function syslog_partition_remove($table) {
 		}
 
 	} finally {
-		syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock_name]);
+		if ($registered === null) {
+			syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock_name]);
+		} else {
+			syslog_task_unlock('partition_remove_' . $table, $poller);
+		}
 	}
 
 	return $syslog_deleted;
@@ -6015,8 +6173,13 @@ function syslog_threshold_deliver_recoveries(?int $now = null): void {
 	$now    = $now ?? time();
 	$source = max(1, (int) ($config['poller_id'] ?? 1));
 	$lock   = 'syslog-clear:' . sha1($syslogdb_default . ':' . $source);
+	// Commands have no time limit. Delivery runs only from the command line and
+	// $source is this host's poller id, so an entry past its 1200 second expiry
+	// is retired only once its process has exited: a slow command never lets a
+	// second run deliver the same recoveries again.
+	$registered = syslog_task_lock('recovery', $source, 0, 1200, true);
 
-	if ((int) syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 0)', [$lock]) !== 1) {
+	if (!($registered ?? (int) syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 0)', [$lock]) === 1)) {
 		return;
 	}
 
@@ -6053,7 +6216,11 @@ function syslog_threshold_deliver_recoveries(?int $now = null): void {
 			syslog_db_execute_prepared('UPDATE syslog_threshold_recovery_queue SET attempts = attempts + 1, available_at = ? WHERE source_poller_id = ? AND breach_key = ?', [$now + $delay, $source, $row['breach_key']]);
 		}
 	} finally {
-		syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock]);
+		if ($registered === null) {
+			syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock]);
+		} else {
+			syslog_task_unlock('recovery', $source);
+		}
 	}
 }
 
