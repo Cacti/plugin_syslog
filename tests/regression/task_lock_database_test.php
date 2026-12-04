@@ -40,6 +40,15 @@ $syslogdb_default = $database;
 $affected         = 0;
 $checks           = 0;
 
+/** Runs $statement on a database. A name cannot be bound, so only a plain identifier is accepted. */
+function lock_database(string $statement, string $name): void {
+	if (preg_match('/^[A-Za-z0-9_]+$/', $name) !== 1) {
+		throw new InvalidArgumentException('Not a plain database name: ' . $name);
+	}
+
+	$GLOBALS['pdo']->exec($statement . ' `' . $name . '`');
+}
+
 function lock_check(bool $ok, string $message): void {
 	$GLOBALS['checks']++;
 
@@ -158,7 +167,7 @@ function lock_child_finish(array $child): void {
 }
 
 if ($role === 'child') {
-	$pdo->exec("USE `$database`");
+	lock_database('USE', $database);
 
 	if ((float) $child_start > 0) {
 		time_sleep_until((float) $child_start);
@@ -184,8 +193,16 @@ if ($role === 'child') {
 }
 
 try {
-	$pdo->exec("CREATE DATABASE `$database`");
-	$pdo->exec("USE `$database`");
+	try {
+		lock_database('DROP DATABASE IF EXISTS', 'absent`; SELECT 1; -- ');
+		$refused = false;
+	} catch (InvalidArgumentException $error) {
+		$refused = true;
+	}
+	lock_check($refused, 'A database name that is not a plain identifier is refused');
+
+	lock_database('CREATE DATABASE', $database);
+	lock_database('USE', $database);
 	$pdo->exec('CREATE TABLE syslog_alert (id INT PRIMARY KEY, enabled CHAR(2), method INT, date BIGINT,
 		recovery_command VARCHAR(255), alarm_destination VARCHAR(16) NOT NULL DEFAULT \'syslog\')');
 	$pdo->exec('CREATE TABLE syslog_threshold_recovery_queue (source_poller_id INT, breach_key CHAR(32), alert_id INT,
@@ -257,7 +274,9 @@ try {
 		lock_check(lock_child_state($holder) === 'held', 'The holder takes the task once more');
 		syslog_task_unlock('recovery', 1);
 		$holder_pid = proc_get_status($holder[0])['pid'];
-		lock_check((int) $pdo->query("SELECT COUNT(*) FROM processes WHERE taskname = 'recovery' AND pid = $holder_pid")->fetchColumn() === 1, 'A release by another process leaves the holder\'s entry');
+		$owned      = $pdo->prepare('SELECT COUNT(*) FROM processes WHERE taskname = ? AND pid = ?');
+		$owned->execute(['recovery', $holder_pid]);
+		lock_check((int) $owned->fetchColumn() === 1, 'A release by another process leaves the holder\'s entry');
 		lock_check(syslog_task_lock('recovery', 1, 0, 1200) === false, 'The task stays held after a release by another process');
 		lock_child_finish($holder);
 
@@ -300,5 +319,5 @@ try {
 
 	print "Task lock $mode checks passed: $checks\n";
 } finally {
-	$pdo->exec("DROP DATABASE IF EXISTS `$database`");
+	lock_database('DROP DATABASE IF EXISTS', $database);
 }
