@@ -322,6 +322,7 @@ function task_lock_registry_sites(): array {
 	return [
 		'pipeline health' => ['health', 3, 300],
 		'partition create' => ['partition_create_syslog', 3, 1200],
+		'partition remove' => ['partition_remove_syslog', 3, 1200],
 	];
 }
 

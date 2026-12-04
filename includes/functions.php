@@ -3825,7 +3825,7 @@ function syslog_partition_create($table, $time = null, &$reason = null, $granula
  * @return int Number of partitions removed.
  */
 function syslog_partition_remove($table) {
-	global $syslogdb_default;
+	global $config, $syslogdb_default;
 
 	if (!syslog_partition_table_allowed($table)) {
 		cacti_log("SYSLOG: partition_remove called with disallowed table '$table'", false, 'SYSTEM');
@@ -3839,9 +3839,11 @@ function syslog_partition_remove($table) {
 		return 0;
 	}
 
-	$lock_name = substr(hash('sha256', $syslogdb_default . '.syslog_partition_remove.' . $table), 0, 60);
+	$lock_name  = substr(hash('sha256', $syslogdb_default . '.syslog_partition_remove.' . $table), 0, 60);
+	$poller     = (int) ($config['poller_id'] ?? 1);
+	$registered = syslog_task_lock('partition_remove_' . $table, $poller, 10, 1200);
 
-	$locked = syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 10)', [$lock_name]);
+	$locked = $registered ?? syslog_db_fetch_cell_prepared('SELECT GET_LOCK(?, 10)', [$lock_name]);
 
 	if ($locked === null) {
 		cacti_log("SYSLOG: GET_LOCK call failed for partition remove on '$table'", false, 'SYSTEM');
@@ -3927,7 +3929,11 @@ function syslog_partition_remove($table) {
 		}
 
 	} finally {
-		syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock_name]);
+		if ($registered === null) {
+			syslog_db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [$lock_name]);
+		} else {
+			syslog_task_unlock('partition_remove_' . $table, $poller);
+		}
 	}
 
 	return $syslog_deleted;
