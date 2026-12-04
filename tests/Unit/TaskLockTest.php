@@ -15,6 +15,7 @@
 
 afterEach(function () {
 	syslog_test_reset_globals();
+	unset($GLOBALS['syslog_task_lock_clock']);
 });
 
 function task_lock_fixture(?int $lock): void {
@@ -22,6 +23,7 @@ function task_lock_fixture(?int $lock): void {
 	$GLOBALS['config']['poller_id'] = 3;
 	$GLOBALS['syslogdb_default']    = 'lock_test';
 	$GLOBALS['task_lock']           = ['lock' => $lock, 'locks' => [], 'logs' => [], 'work' => 0];
+	unset($GLOBALS['syslog_task_lock_clock']);
 	test_override('cacti_log', function ($text) {
 		$GLOBALS['task_lock']['logs'][] = $text;
 	});
@@ -228,10 +230,18 @@ describe('named lock path', function () {
  * Report Cacti's process registry as cluster-safe and record its use. Each
  * registration attempt takes the next answer from $free; the last repeats.
  * $expired is how many timed-out holders the first expiry sweep removes.
+ * Waits run on a fake clock that advances by each pause instead of sleeping.
  */
 function task_lock_registry(array $free = [true], int $expired = 0): void {
 	syslog_load_plugin_source('includes/functions.php');
-	$GLOBALS['task_lock'] += ['registered' => [], 'unregistered' => []];
+	$GLOBALS['task_lock'] += ['registered' => [], 'unregistered' => [], 'now' => 1000.0, 'paused' => []];
+	$GLOBALS['syslog_task_lock_clock'] = function (int $usec): float {
+		if ($usec > 0) {
+			$GLOBALS['task_lock']['paused'][] = $usec;
+		}
+
+		return $GLOBALS['task_lock']['now'] += $usec / 1000000;
+	};
 	$GLOBALS['task_lock']['free']    = $free;
 	$GLOBALS['task_lock']['expired'] = $expired;
 	test_override('cacti_process_registry_ensure_table', fn () => true);
@@ -273,6 +283,8 @@ describe('process registry helper', function () {
 	it('tries once when it may not wait', function () {
 		task_lock_fixture(1);
 		task_lock_registry([false]);
+		// The real clock: a caller that may not wait never pauses.
+		unset($GLOBALS['syslog_task_lock_clock']);
 		$start = microtime(true);
 
 		expect(syslog_task_lock('health', 3, 0, 300))->toBeFalse()
@@ -286,8 +298,10 @@ describe('process registry helper', function () {
 		$start = microtime(true);
 
 		expect(syslog_task_lock('partition_create_syslog', 3, 1, 1200))->toBeFalse()
-			->and(microtime(true) - $start)->toBeGreaterThanOrEqual(1.0)->toBeLessThan(2.0)
-			->and(count($GLOBALS['task_lock']['registered']))->toBeGreaterThan(1);
+			->and($GLOBALS['task_lock']['now'] - 1000.0)->toBe(1.0)
+			->and($GLOBALS['task_lock']['paused'])->toBe(array_fill(0, 4, 250000))
+			->and($GLOBALS['task_lock']['registered'])->toHaveCount(5)
+			->and(microtime(true) - $start)->toBeLessThan(0.5);
 	});
 
 	it('takes the task when the holder finishes during the wait', function () {
@@ -388,7 +402,8 @@ describe('process registry path', function () {
 		$start = microtime(true);
 
 		expect(task_lock_call($site, 'success'))->toBe([$result, null])
-			->and(microtime(true) - $start)->toBeGreaterThanOrEqual((float) $wait)->toBeLessThan($wait + 1.0)
+			->and($GLOBALS['task_lock']['now'] - 1000.0)->toBe((float) $wait)
+			->and(microtime(true) - $start)->toBeLessThan(0.5)
 			->and($GLOBALS['task_lock']['work'])->toBe(0)
 			->and($GLOBALS['task_lock']['locks'])->toBe([])
 			->and($GLOBALS['task_lock']['registered'])->not->toBeEmpty()

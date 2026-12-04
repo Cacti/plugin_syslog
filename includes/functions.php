@@ -2894,7 +2894,8 @@ function syslog_task_lock(string $task, int $taskid, int $wait, int $timeout): ?
 		return null;
 	}
 
-	$deadline = microtime(true) + $wait;
+	$clock    = $GLOBALS['syslog_task_lock_clock'] ?? 'syslog_task_lock_clock';
+	$deadline = $clock(0) + $wait;
 
 	while (true) {
 		if (register_process('syslog', $task, $taskid, (int) getmypid(), $timeout)) {
@@ -2910,12 +2911,26 @@ function syslog_task_lock(string $task, int $taskid, int $wait, int $timeout): ?
 			return true;
 		}
 
-		if (microtime(true) >= $deadline) {
+		if ($clock(0) >= $deadline) {
 			return false;
 		}
 
-		usleep(250000);
+		$clock(250000);
 	}
+}
+
+/**
+ * Pause, then read the time, for syslog_task_lock(). Unit tests put a fake
+ * clock in $GLOBALS['syslog_task_lock_clock'] so a wait costs no real time.
+ *
+ * @param int $usec Microseconds to pause; 0 only reads the time.
+ *
+ * @return float The current Unix time.
+ */
+function syslog_task_lock_clock(int $usec): float {
+	usleep($usec);
+
+	return microtime(true);
 }
 
 /**
