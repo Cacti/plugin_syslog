@@ -213,12 +213,17 @@ if (isset_request_var('export')) {
 
 	syslog_include_js();
 
-	// Shared card chrome stylesheet: load the plugin's bundled copy only on
-	// cores that do not already ship include/css/cards.css globally (Cacti
+	// Shared card chrome and chart-widget stylesheets: load the plugin's
+	// bundled copies only on cores that do not already ship
+	// include/css/cards.css and include/css/card-widgets.css globally (Cacti
 	// < 1.2.32). Both the Status tab and the chart Dashboards render with the
 	// .cc* chrome, so this loads for every tab alongside the other assets.
 	if (!file_exists($config['base_path'] . '/include/css/cards.css')) {
 		print "<link rel='stylesheet' href='" . $config['url_path'] . 'plugins/syslog/css/cards.css?v=' . filemtime($config['base_path'] . '/plugins/syslog/css/cards.css') . "'>\n";
+	}
+
+	if (!file_exists($config['base_path'] . '/include/css/card-widgets.css')) {
+		print "<link rel='stylesheet' href='" . $config['url_path'] . 'plugins/syslog/css/card-widgets.css?v=' . filemtime($config['base_path'] . '/plugins/syslog/css/card-widgets.css') . "'>\n";
 	}
 
 	syslog_display_tabs($current_tab);
