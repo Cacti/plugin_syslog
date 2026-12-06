@@ -1158,7 +1158,9 @@ function savedSearchPost(data, done) {
 			return;
 		}
 		if (done) done(parseInt(result.id, 10));
-	}).fail(function() {
+	}).fail(function(xhr, textStatus) {
+		// Navigation aborts pending requests ($.ajaxQ.abortAll); not a failure.
+		if (textStatus === 'abort') return;
 		alert('Saved search request failed.');
 	});
 }
