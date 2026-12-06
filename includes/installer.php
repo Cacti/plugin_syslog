@@ -9,18 +9,63 @@
 
 // Install and uninstall adviser UI.
 
+/** Row count above which the browser upgrade is disabled in favour of the CLI. */
+function syslog_upgrade_cli_row_threshold(): int {
+	return 10000;
+}
+
+/**
+ * Whether the syslog table is too large to upgrade from the browser.
+ *
+ * Large ALTER TABLE statements can outlast the web server and PHP timeouts,
+ * so such installs must upgrade with cli/syslog_schema.php --upgrade. The
+ * count stops one row past the threshold, so it stays cheap on huge tables.
+ *
+ * @return bool True when the syslog table holds more rows than the threshold.
+ */
+function syslog_upgrade_requires_cli(): bool {
+	global $syslogdb_default;
+
+	if (!syslog_connect()) {
+		return false;
+	}
+
+	$exists = syslog_db_fetch_cell_prepared('SELECT COUNT(*) FROM information_schema.TABLES
+		WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?',
+		[$syslogdb_default, 'syslog']);
+
+	if (empty($exists)) {
+		return false;
+	}
+
+	$threshold = syslog_upgrade_cli_row_threshold();
+	$rows      = syslog_db_fetch_cell('SELECT COUNT(*) FROM (SELECT 1 FROM `' . $syslogdb_default . '`.`syslog` LIMIT ' . ($threshold + 1) . ') AS syslog_sample');
+
+	return is_numeric($rows) && (int) $rows > $threshold;
+}
+
 /** Confirm an existing plugin upgrade without sending it through Cacti's install action. */
-function syslog_upgrade_advisor(string $installed, string $current): void {
+function syslog_upgrade_advisor(string $installed, string $current, bool $cli_required = false): void {
 	top_header();
 	print "<table align='center' width='80%'><tr><td>";
 	html_start_box(__('Syslog Upgrade Advisor', 'syslog'), '100%', false, 3, 'center', '');
 	print '<tr><td>' . __('Upgrade Syslog from %s to %s? Existing messages and rules will be preserved. Schema changes may take time.', html_escape($installed), html_escape($current), 'syslog') . '</td></tr>';
+	print '<tr><td><strong>' . __('Note:', 'syslog') . '</strong> ' . __('To prevent timeouts caused by long-running alters on large tables, the command line is the preferred upgrade method for large syslog tables. From the syslog plugin directory, run: %s', '<code>php cli/syslog_schema.php --upgrade</code>', 'syslog') . '</td></tr>';
+
+	if ($cli_required) {
+		print "<tr><td class='textError'>" . __('The syslog table holds more than %s records, so the browser upgrade is disabled. Run %s from the syslog plugin directory, then enable the plugin again.', number_format(syslog_upgrade_cli_row_threshold()), '<code>php cli/syslog_schema.php --upgrade</code>', 'syslog') . '</td></tr>';
+	}
+
 	html_end_box();
 	print "<form id='syslog_install' action='plugins.php' method='post'>";
 	form_hidden_box('mode', 'enable', '');
 	form_hidden_box('id', 'syslog', '');
-	form_hidden_box('syslog_upgrade_confirm', '1', '');
-	syslog_confirm_button('install', 'plugins.php', 1, true);
+
+	if (!$cli_required) {
+		form_hidden_box('syslog_upgrade_confirm', '1', '');
+	}
+
+	syslog_confirm_button('install', 'plugins.php', 1, true, $cli_required);
 	print '</td></tr></table>';
 	bottom_footer();
 	exit;
@@ -301,10 +346,12 @@ function syslog_uninstall_advisor(): void {
  * @param string $action        The action being confirmed, either 'install' or 'uninstall'.
  * @param string $cancel_url    The URL to load when the action is cancelled.
  * @param int    $syslog_exists Whether the Syslog table already exists.
+ * @param bool   $full_page     Whether the form posts back to the plugins page in full.
+ * @param bool   $disabled      Whether the action button is shown but cannot be used.
  *
  * @return void
  */
-function syslog_confirm_button(string $action, string $cancel_url, int $syslog_exists, bool $full_page = false): void {
+function syslog_confirm_button(string $action, string $cancel_url, int $syslog_exists, bool $full_page = false, bool $disabled = false): void {
 	if ($action == 'install') {
 		if ($syslog_exists) {
 			$value = __('Upgrade', 'syslog');
@@ -320,11 +367,14 @@ function syslog_confirm_button(string $action, string $cancel_url, int $syslog_e
 		<tr>
 			<td class='saveRow' align='right'>
 				<input id='<?php print ($syslog_exists ? 'return' : 'cancel')?>' type='button' value='<?php print __('Cancel', 'syslog'); ?>'>
-				<input id='<?php print $action; ?>' type='submit' value='<?php print $value; ?>'>
+				<input id='<?php print $action; ?>' type='submit' value='<?php print $value; ?>'<?php print $disabled ? ' disabled' : ''; ?>>
 				<script type='text/javascript' <?php print plugin_syslog_csp_nonce(); ?>>
 				$(function() {
 					$('#syslog_install').submit(function(event) {
 						event.preventDefault();
+						<?php if ($disabled) { ?>
+						return;
+						<?php } ?>
 						<?php if ($full_page) { ?>
 						submitPageUsingPost('plugins.php?mode=enable&id=syslog&syslog_upgrade_confirm=1');
 						return;

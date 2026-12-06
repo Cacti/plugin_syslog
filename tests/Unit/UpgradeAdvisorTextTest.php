@@ -55,3 +55,53 @@ it('offers no upgrade choice for a new install', function () {
 	expect($output)->not->toContain('FIELD upgrade_type:')
 		->toContain('FIELD engine:');
 });
+
+function cli_upgrade_advisor_output(int $syslog_rows): string {
+	$installer = dirname(__DIR__, 2) . '/includes/installer.php';
+	$script    = tempnam(sys_get_temp_dir(), 'syslog-advisor-');
+
+	file_put_contents($script, '<?php
+		function __($text, ...$args) { array_pop($args); return $args ? vsprintf($text, $args) : $text; }
+		function top_header() {}
+		function bottom_footer() {}
+		function html_escape($text) { return htmlspecialchars($text); }
+		function html_start_box($title, ...$args) { print "BOX " . $title . "\n"; }
+		function html_end_box() {}
+		function form_hidden_box($name, $value, $default) { print "HIDDEN " . $name . "\n"; }
+		function plugin_syslog_csp_nonce() { return ""; }
+		function syslog_connect() { return true; }
+		function syslog_db_fetch_cell_prepared($sql, $params = []) { return 1; }
+		function syslog_db_fetch_cell($sql) { print "SQL " . $sql . "\n"; return min(' . $syslog_rows . ', 10001); }
+		$GLOBALS["syslogdb_default"] = "cacti";
+		require ' . var_export($installer, true) . ';
+		syslog_upgrade_advisor("4.0", "4.1", syslog_upgrade_requires_cli());
+	');
+
+	try {
+		exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script) . ' 2>&1', $output);
+
+		return implode("\n", $output);
+	} finally {
+		unlink($script);
+	}
+}
+
+it('recommends the CLI upgrade and keeps the button enabled for a small syslog table', function () {
+	$output = cli_upgrade_advisor_output(10000);
+
+	expect($output)->toContain('the command line is the preferred upgrade method for large syslog tables')
+		->toContain('php cli/syslog_schema.php --upgrade')
+		->toContain('LIMIT 10001')
+		->toContain('HIDDEN syslog_upgrade_confirm')
+		->not->toContain('the browser upgrade is disabled')
+		->not->toMatch("/id='install'[^>]*disabled/");
+});
+
+it('disables the browser upgrade for a syslog table over 10,000 records', function () {
+	$output = cli_upgrade_advisor_output(250000);
+
+	expect($output)->toContain('more than 10,000 records, so the browser upgrade is disabled')
+		->toContain('php cli/syslog_schema.php --upgrade')
+		->not->toContain('HIDDEN syslog_upgrade_confirm')
+		->toMatch("/id='install'[^>]*disabled/");
+});

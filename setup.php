@@ -326,10 +326,19 @@ function plugin_syslog_check_config(): bool {
 	$installed = db_fetch_cell_prepared('SELECT version FROM plugin_config WHERE directory = ?', ['syslog']);
 
 	if (get_current_page() === 'plugins.php' && get_nfilter_request_var('mode') === 'enable' &&
-		$installed !== false && isset($version['version']) && version_compare((string) $installed, $version['version'], '<') &&
-		!isset_request_var('syslog_upgrade_confirm')) {
+		$installed !== false && isset($version['version']) && version_compare((string) $installed, $version['version'], '<')) {
 		require_once(__DIR__ . '/includes/installer.php');
-		syslog_upgrade_advisor((string) $installed, $version['version']);
+
+		$cli_required = syslog_upgrade_requires_cli();
+
+		if (!isset_request_var('syslog_upgrade_confirm')) {
+			syslog_upgrade_advisor((string) $installed, $version['version'], $cli_required);
+		} elseif ($cli_required) {
+			// The advisor disables its button; refuse a posted confirmation too.
+			raise_message('syslog_cli_upgrade', __('The syslog table holds more than %s records. To prevent timeouts, run php cli/syslog_schema.php --upgrade from the syslog plugin directory, then enable the plugin again.', number_format(syslog_upgrade_cli_row_threshold()), 'syslog'), MESSAGE_LEVEL_ERROR);
+
+			return false;
+		}
 	}
 
 	require_once(__DIR__ . '/includes/settings.php');

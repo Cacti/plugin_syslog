@@ -81,10 +81,12 @@ it('confirms a version upgrade on re-enable without using Cacti installation', f
 	expect($check_config)->toContain("get_nfilter_request_var('mode') === 'enable'")
 		->toContain('version_compare((string) $installed, $version[\'version\'], \'<\')')
 		->toContain("!isset_request_var('syslog_upgrade_confirm')")
-		->toContain('syslog_upgrade_advisor(');
+		->toContain('$cli_required = syslog_upgrade_requires_cli();')
+		->toContain('syslog_upgrade_advisor((string) $installed, $version[\'version\'], $cli_required)');
 	expect($advisor)->toContain("form_hidden_box('mode', 'enable'")
 		->toContain("form_hidden_box('syslog_upgrade_confirm', '1'")
-		->toContain("syslog_confirm_button('install', 'plugins.php', 1, true)")
+		->toContain("syslog_confirm_button('install', 'plugins.php', 1, true, $cli_required)")
+		->toContain('cli/syslog_schema.php --upgrade')
 		->not->toContain("form_hidden_box('mode', 'install'")
 		->not->toContain('syslog_setup_table_new(');
 	expect(plugin_test_read_source('includes/installer.php'))
