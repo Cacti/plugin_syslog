@@ -266,7 +266,7 @@ function get_ajax_hosts(): string {
 	// Step 1: candidate syslog host rows, resolved straight from the
 	// syslog_hosts primary key.  This is the fast path both with and
 	// without the Cacti host table present.
-	$hosts = syslog_db_fetch_assoc_prepared('SELECT sh.host_id, sh.host, ' .
+	$hosts = syslog_db_fetch_assoc_prepared("SELECT sh.host_id, sh.host, " .
 		($has_host_table ? 'NULL' : "'0'") . " AS id
 		FROM `$syslogdb_default`.`syslog_hosts` AS sh
 		WHERE sh.host LIKE ?
@@ -322,7 +322,7 @@ function get_ajax_hosts(): string {
 
 			$extra_hosts = syslog_db_fetch_assoc_prepared("SELECT sh.host_id, sh.host, NULL AS id
 				FROM `$syslogdb_default`.`syslog_hosts` AS sh
-				WHERE sh.host IN (" . implode(', ', array_fill(0, cacti_sizeof($bind), '?')) . ')',
+				WHERE sh.host IN (" . implode(', ', array_fill(0, cacti_sizeof($bind), '?')) . ")",
 				$bind);
 
 			foreach ($extra_hosts as $extra_host) {
@@ -2426,6 +2426,10 @@ function syslog_filter(string $sql_where, string $tab): void {
 	}
 
 	$saved_default = (int) read_user_setting(syslog_saved_search_default_setting((string) get_request_var('tab')), 0);
+
+	// Without a leading blank choice the browser shows the first saved search as
+	// selected when none is active, and picking it fires no change event.
+	print "<option value='0'></option>";
 
 	foreach ($saved_groups as $saved_label => $saved_group) {
 		if (cacti_sizeof($saved_group)) {

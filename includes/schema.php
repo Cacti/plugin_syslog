@@ -745,7 +745,7 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 	// validate some simple information
 	$truncate     = !$repair && isset($options['upgrade_type']) && $options['upgrade_type'] == 'truncate';
 	$engine       = syslog_install_storage_engine(isset($options['engine']) ? $options['engine'] : 'InnoDB', $options);
-	$syslogexists = sizeof(syslog_db_fetch_row("SHOW TABLES FROM `$syslogdb_default` LIKE 'syslog'"));
+	$syslogexists = cacti_sizeof(syslog_db_fetch_row("SHOW TABLES FROM `$syslogdb_default` LIKE 'syslog'"));
 
 	// Aria is only supported on MariaDB.  If a legacy setting requests Aria
 	// on MySQL, fall back to InnoDB so table creation cannot fail.

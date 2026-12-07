@@ -470,7 +470,7 @@ function syslog_uninstall_advisor(): void {
 
 	syslog_connect();
 
-	$syslog_exists = sizeof(syslog_db_fetch_row("SHOW TABLES FROM `$syslogdb_default` LIKE 'syslog'"));
+	$syslog_exists = cacti_sizeof(syslog_db_fetch_row("SHOW TABLES FROM `$syslogdb_default` LIKE 'syslog'"));
 
 	top_header();
 
