@@ -283,7 +283,14 @@ function syslog_db_column_exists($table, $column, $log = true): bool {
 function syslog_db_add_column($table, $column, $log = true): bool {
 	global $syslog_cnn;
 
-	return db_add_column($table, $column, $log, $syslog_cnn);
+	$add = static fn(): bool => (bool) db_add_column($table, $column, $log, $syslog_cnn);
+
+	// db_add_column() skips an existing column, so only a real addition is reported.
+	if (!syslog_schema_progress_enabled() || syslog_db_column_exists($table, $column['name'], false)) {
+		return $add();
+	}
+
+	return syslog_schema_progress_sql('ALTER TABLE `' . $table . '` ADD COLUMN `' . $column['name'] . '`', $add);
 }
 
 /**

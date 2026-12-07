@@ -9,16 +9,17 @@
 
 // Install and uninstall adviser UI.
 
-/** Row count above which the browser upgrade is disabled in favour of the CLI. */
+/** Row count above which a browser-confirmed upgrade runs in the background. */
 function syslog_upgrade_cli_row_threshold(): int {
 	return 10000;
 }
 
 /**
- * Whether the syslog table is too large to upgrade from the browser.
+ * Whether the syslog table is large enough to upgrade in the background.
  *
  * Large ALTER TABLE statements can outlast the web server and PHP timeouts,
- * so such installs must upgrade with <plugin_dir>/cli/syslog_schema.php --upgrade. The
+ * so a confirmed browser upgrade of such an install runs
+ * <plugin_dir>/cli/syslog_schema.php --upgrade in the background instead. The
  * count stops one row past the threshold, so it stays cheap on huge tables.
  *
  * @return bool True when the syslog table holds more rows than the threshold.
@@ -30,8 +31,10 @@ function syslog_upgrade_requires_cli(): bool {
 		return false;
 	}
 
-	$exists = syslog_db_fetch_cell_prepared('SELECT COUNT(*) FROM information_schema.TABLES
-		WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?',
+	$exists = syslog_db_fetch_cell_prepared('SELECT COUNT(*)
+		FROM information_schema.TABLES
+		WHERE TABLE_SCHEMA = ?
+		AND TABLE_NAME = ?',
 		[$syslogdb_default, 'syslog']);
 
 	if (empty($exists)) {
@@ -44,19 +47,34 @@ function syslog_upgrade_requires_cli(): bool {
 	return is_numeric($rows) && (int) $rows > $threshold;
 }
 
+/** The PHP interpreter configured in Settings > Paths, or 'php' when it is unset. */
+function syslog_upgrade_php_binary(): string {
+	$php = trim((string) read_config_option('path_php_binary'));
+
+	return $php !== '' ? $php : 'php';
+}
+
+/** The schema upgrade script, by absolute path so it runs from any directory. */
+function syslog_upgrade_cli_script(): string {
+	return dirname(__DIR__) . '/cli/syslog_schema.php';
+}
+
+/** The file a background schema upgrade writes its step-by-step progress to. */
+function syslog_upgrade_background_log(): string {
+	return dirname(cacti_log_file()) . '/syslog_schema_upgrade.log';
+}
+
 /**
  * The command that upgrades the Syslog schema from a shell.
  *
- * Cacti's CLI bootstrap stops before any plugin code runs, printing only a
- * log-permission notice, when its log file is not writable. The log belongs
- * to the web server user, so the command runs as that user: the one serving
- * this page. The absolute path works from any directory.
+ * It runs as the web server user, the one serving this page, because that
+ * user owns the Cacti log the CLI bootstrap must write to.
  *
  * @return string The shell command, for example
- *                sudo -u www-data php /var/www/html/cacti/plugins/syslog/cli/syslog_schema.php --upgrade
+ *                sudo -u www-data /usr/bin/php /var/www/html/cacti/plugins/syslog/cli/syslog_schema.php --upgrade
  */
 function syslog_upgrade_cli_command(): string {
-	$command = 'php ' . dirname(__DIR__) . '/cli/syslog_schema.php --upgrade';
+	$command = syslog_upgrade_php_binary() . ' ' . syslog_upgrade_cli_script() . ' --upgrade';
 	$user    = '';
 
 	if (function_exists('posix_geteuid') && function_exists('posix_getpwuid')) {
@@ -67,30 +85,164 @@ function syslog_upgrade_cli_command(): string {
 	return ($user !== '' && $user !== 'root') ? 'sudo -u ' . $user . ' ' . $command : $command;
 }
 
-/** Confirm an existing plugin upgrade without sending it through Cacti's install action. */
-function syslog_upgrade_advisor(string $installed, string $current, bool $cli_required = false): void {
+/**
+ * Whether a schema upgrade registered by cli/syslog_schema.php is still running.
+ *
+ * A registration older than its timeout, or whose process has exited, is
+ * stale. EPERM means the process is alive under another user, as when an
+ * administrator started the upgrade from a shell as root.
+ *
+ * @return bool True while a live schema upgrade is registered.
+ */
+function syslog_upgrade_background_running(): bool {
+	if (!db_table_exists('processes')) {
+		return false;
+	}
+
+	$process = db_fetch_row_prepared('SELECT pid, UNIX_TIMESTAMP() - UNIX_TIMESTAMP(started) AS age, timeout
+		FROM processes
+		WHERE tasktype = ?
+		AND taskname = ?
+		AND taskid = ?',
+		['syslog', 'schema_upgrade', 1]);
+
+	if (!cacti_sizeof($process) || (int) $process['age'] > (int) $process['timeout'] || (int) $process['pid'] <= 0) {
+		return false;
+	}
+
+	if (function_exists('posix_kill') && !posix_kill((int) $process['pid'], 0)) {
+		return posix_get_last_error() === 1;
+	}
+
+	return true;
+}
+
+/** Whether the installed plugin version has reached $current, as a finished upgrade records. */
+function syslog_upgrade_recorded(string $current): bool {
+	$installed = db_fetch_cell_prepared('SELECT version
+		FROM plugin_config
+		WHERE directory = ?',
+		['syslog']);
+
+	return $installed !== false && version_compare((string) $installed, $current, '>=');
+}
+
+/**
+ * Start cli/syslog_schema.php --upgrade in the background and report whether it started.
+ *
+ * The script registers itself in Cacti's process table, which refuses a second
+ * concurrent run, so the check here only avoids a needless launch. The launch
+ * is confirmed by waiting briefly for that registration, or for the new
+ * version when a small upgrade finishes at once.
+ *
+ * @param string $current The plugin version being upgraded to.
+ *
+ * @return bool True when the background upgrade is running or has already finished.
+ */
+function syslog_upgrade_launch_background(string $current): bool {
+	if (syslog_upgrade_background_running()) {
+		raise_message('syslog_upgrade_running', __('A Syslog schema upgrade is already running in the background. Once it is complete, click Refresh on the Upgrade Advisor to finish enabling the plugin.', 'syslog'), MESSAGE_LEVEL_INFO);
+
+		return true;
+	}
+
+	$php = syslog_upgrade_php_binary();
+
+	if (!is_executable($php)) {
+		raise_message('syslog_upgrade_php', __('The Syslog schema upgrade could not start in the background because the PHP Binary Path in Settings > Paths is not set to an executable file. Run %s from a shell instead.', html_escape(syslog_upgrade_cli_command()), 'syslog'), MESSAGE_LEVEL_ERROR);
+
+		return false;
+	}
+
+	$log = syslog_upgrade_background_log();
+
+	exec_background($php, '-q ' . cacti_escapeshellarg(syslog_upgrade_cli_script()) . ' --upgrade', '> ' . cacti_escapeshellarg($log) . ' 2>&1');
+
+	$started = false;
+
+	for ($wait = 0; $wait < 50 && !$started; $wait++) {
+		usleep(100000);
+		$started = syslog_upgrade_background_running() || syslog_upgrade_recorded($current);
+	}
+
+	if (!$started) {
+		cacti_log('SYSLOG ERROR: The schema upgrade launched in the background did not start; see ' . $log, false, 'SYSTEM');
+		raise_message('syslog_upgrade_failed', __('The Syslog schema upgrade was launched in the background but did not start. Check %s and the Cacti log, or run %s from a shell.', html_escape($log), html_escape(syslog_upgrade_cli_command()), 'syslog'), MESSAGE_LEVEL_ERROR);
+
+		return false;
+	}
+
+	cacti_log('SYSLOG: The schema upgrade to version ' . $current . ' was started in the background; its progress is written to ' . $log, false, 'SYSTEM');
+	raise_message('syslog_upgrade_started', __('The Syslog schema upgrade was started successfully in the background. Its progress is written to %s. Once it is complete, click Refresh on the Upgrade Advisor to finish enabling the plugin.', html_escape($log), 'syslog'), MESSAGE_LEVEL_INFO);
+
+	return true;
+}
+
+/**
+ * Decide whether a plugin re-enable may upgrade the schema in this request.
+ *
+ * Without a confirmation the Upgrade Advisor is shown, and the request ends.
+ * A confirmed upgrade of a large syslog table, or one requested while a
+ * background upgrade is running, is handed to the background instead, so the
+ * plugin stays disabled until a later re-enable finds the new version recorded.
+ *
+ * @param string $installed The installed plugin version.
+ * @param string $current   The plugin version being upgraded to.
+ *
+ * @return bool True when the caller may run the upgrade in this request.
+ */
+function syslog_upgrade_confirm(string $installed, string $current): bool {
+	$running    = syslog_upgrade_background_running();
+	$background = $running || syslog_upgrade_requires_cli();
+
+	if (!isset_request_var('syslog_upgrade_confirm')) {
+		syslog_upgrade_advisor($installed, $current, $background, $running);
+	}
+
+	if (!$background) {
+		return true;
+	}
+
+	syslog_upgrade_launch_background($current);
+
+	return false;
+}
+
+/**
+ * Confirm an existing plugin upgrade without sending it through Cacti's install action.
+ *
+ * @param string $installed  The installed plugin version.
+ * @param string $current    The plugin version being upgraded to.
+ * @param bool   $background Whether a confirmed upgrade runs in the background.
+ * @param bool   $running    Whether a background upgrade is already running; the
+ *                           Upgrade button is then disabled in favour of Refresh.
+ */
+function syslog_upgrade_advisor(string $installed, string $current, bool $background = false, bool $running = false): void {
 	top_header();
 	print "<table align='center' width='80%'><tr><td>";
 	html_start_box(__('Syslog Upgrade Advisor', 'syslog'), '100%', false, 3, 'center', '');
 	print '<tr><td>' . __('Upgrade Syslog from %s to %s? Existing messages and rules will be preserved. Schema changes may take time.', html_escape($installed), html_escape($current), 'syslog') . '</td></tr>';
-	$command = '<code>' . html_escape(syslog_upgrade_cli_command()) . '</code>';
 
-	print '<tr><td><strong>' . __('Note:', 'syslog') . '</strong> ' . __('To prevent timeouts caused by long-running alters on large tables, the command line is the preferred upgrade method for large syslog tables. Run %s/cli/syslog_schema.php --upgrade as the web server user, which owns the Cacti log; as any other user Cacti stops before the upgrade starts: %s', html_escape(dirname(__DIR__)), $command, 'syslog') . '</td></tr>';
+	$log = html_escape(syslog_upgrade_background_log());
 
-	if ($cli_required) {
-		print "<tr><td class='textError'>" . __('The syslog table holds more than %s records, so the browser upgrade is disabled. Run %s. Once the CLI process is complete, click Refresh to finish enabling the plugin.', number_format(syslog_upgrade_cli_row_threshold()), $command, 'syslog') . '</td></tr>';
+	if ($running) {
+		print "<tr><td class='textError'>" . __('A Syslog schema upgrade is running in the background, so another upgrade cannot be started. Its progress is written to %s. Once it is complete, click Refresh to finish enabling the plugin.', $log, 'syslog') . '</td></tr>';
+	} elseif ($background) {
+		print "<tr><td class='textWarning'>" . __('The syslog table holds more than %s records, so clicking Upgrade runs the upgrade in the background, where web server and PHP time limits cannot interrupt it. Its progress is written to %s, and no other upgrade can be started while it runs. Once it is complete, click Refresh to finish enabling the plugin.', number_format(syslog_upgrade_cli_row_threshold()), $log, 'syslog') . '</td></tr>';
 	}
+
+	print '<tr><td><strong>' . __('Note:', 'syslog') . '</strong> ' . __('You can also upgrade from a shell, which avoids web server timeouts on large tables. Run it as the web server user so it can write to the Cacti log: %s', '<code>' . html_escape(syslog_upgrade_cli_command()) . '</code>', 'syslog') . '</td></tr>';
 
 	html_end_box();
 	print "<form id='syslog_install' action='plugins.php' method='post'>";
 	form_hidden_box('mode', 'enable', '');
 	form_hidden_box('id', 'syslog', '');
 
-	if (!$cli_required) {
+	if (!$running) {
 		form_hidden_box('syslog_upgrade_confirm', '1', '');
 	}
 
-	syslog_confirm_button('install', 'plugins.php', 1, true, $cli_required);
+	syslog_confirm_button('install', 'plugins.php', 1, true, $running);
 	print '</td></tr></table>';
 	bottom_footer();
 	exit;
@@ -395,7 +547,7 @@ function syslog_confirm_button(string $action, string $cancel_url, int $syslog_e
 				<input id='<?php print ($syslog_exists ? 'return' : 'cancel')?>' type='button' value='<?php print __('Cancel', 'syslog'); ?>'>
 				<input id='<?php print $action; ?>' type='submit' value='<?php print $value; ?>'<?php print $disabled ? ' disabled' : ''; ?>>
 				<?php if ($disabled) { ?>
-				<input id='refresh' type='button' value='<?php print __esc('Refresh', 'syslog'); ?>' title='<?php print __esc('Check again whether the command line upgrade has run, and finish enabling the plugin if it has', 'syslog'); ?>'>
+				<input id='refresh' type='button' value='<?php print __esc('Refresh', 'syslog'); ?>' title='<?php print __esc('Check again whether the background upgrade has finished, and finish enabling the plugin if it has', 'syslog'); ?>'>
 				<?php } ?>
 				<script type='text/javascript' <?php print plugin_syslog_csp_nonce(); ?>>
 				$(function() {
@@ -425,7 +577,7 @@ function syslog_confirm_button(string $action, string $cancel_url, int $syslog_e
 					});
 
 					// Re-run the enable request without a confirmation: once the
-					// CLI upgrade has stored the new version the advisor is skipped
+					// background upgrade has stored the new version the advisor is skipped
 					// and the plugin is enabled; otherwise the advisor shows again.
 					$('#refresh').click(function() {
 						submitPageUsingPost('plugins.php?mode=enable&id=syslog');

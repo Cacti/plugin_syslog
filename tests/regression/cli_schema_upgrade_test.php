@@ -123,7 +123,11 @@ file_put_contents($fixture . '/plugins/syslog/setup.php', <<<'STUB'
 function cacti_sizeof($value) { return count($value); }
 function plugin_syslog_version() { return ['version' => '5.0']; }
 function syslog_determine_config() { define('SYSLOG_CONFIG', __FILE__); }
-function syslog_connect() { return true; }
+// Connecting can repair an enabled install's schema, which must be reported.
+function syslog_connect() { syslog_schema_progress('Connect-time repair'); return !getenv('SYSLOG_TEST_CONNECT_FAILURE'); }
+function register_process_start($type, $name, $id, $timeout) { print "REGISTER $type $name $id $timeout\n"; return !getenv('SYSLOG_TEST_LOCKED'); }
+function unregister_process($type, $name, $id) { print "UNREGISTER $type $name $id\n"; }
+function cacti_log($text) { print "LOG $text\n"; }
 function read_config_option($name) { return $name === 'syslog_install_days' ? '0' : ''; }
 function syslog_setup_table_new($options, $repair) {
 	if (getenv('SYSLOG_TEST_AUDIT')) { throw new Exception('Audit attempted table repair'); }
@@ -159,6 +163,7 @@ try {
 	putenv('SYSLOG_TEST_AUDIT=1');
 	[$status, $output] = run_cli($fixture, ['--audit']);
 	check($status === 0 && strpos($output, 'audit passed') !== false, 'Read-only audit failed');
+	check(strpos($output, 'Connect-time repair') === false && strpos($output, 'REGISTER') === false, 'An audit printed progress or registered as an upgrade');
 	putenv('SYSLOG_TEST_MISSING=syslog_dashboards');
 	[$status, $output] = run_cli($fixture, ['--audit']);
 	check($status === 1 && strpos($output, 'syslog_dashboards') !== false, 'Audit did not report missing table');
@@ -180,13 +185,28 @@ try {
 	check(run_cli($fixture)[0] === 0, 'CLI repair failed');
 	[$status, $output] = run_cli($fixture, ['--upgrade']);
 	check($status === 0, 'CLI upgrade failed');
-	foreach (['Upgrading Syslog schema to version 5.0', 'Step 1 of 3: Creating missing tables', 'Step 2 of 3: Running schema migrations',
-		'Step 3 of 3: Checking that all required tables exist.', 'Syslog schema upgrade completed in '] as $step) {
+	foreach (['REGISTER syslog schema_upgrade 1 86400', '] Connect-time repair', 'Upgrading Syslog schema to version 5.0', 'Step 1 of 3: Creating missing tables', 'Step 2 of 3: Running schema migrations',
+		'Step 3 of 3: Checking that all required tables exist.', 'Syslog schema upgrade completed in ', 'LOG SYSLOG: The schema upgrade to version 5.0 completed in ', 'UNREGISTER syslog schema_upgrade 1'] as $step) {
 		check(strpos($output, $step) !== false, 'CLI upgrade did not report: ' . $step);
 	}
+	check(strpos($output, 'REGISTER') < strpos($output, 'Connect-time repair'), 'CLI upgrade connected before registering');
+	putenv('SYSLOG_TEST_LOCKED=1');
+	[$status, $output] = run_cli($fixture, ['--upgrade']);
+	check($status === 1 && strpos($output, 'ERROR: Another Syslog schema repair or upgrade is already running. No changes were made.') !== false
+		&& strpos($output, 'Connect-time repair') === false && strpos($output, 'UNREGISTER') === false, 'CLI upgrade ran beside a registered upgrade');
+	putenv('SYSLOG_TEST_LOCKED');
+	putenv('SYSLOG_TEST_CONNECT_FAILURE=1');
+	[$status, $output] = run_cli($fixture, ['--upgrade']);
+	check($status === 1 && strpos($output, 'Unable to connect') !== false && strpos($output, 'UNREGISTER syslog schema_upgrade 1') !== false, 'CLI upgrade kept its registration after a connection failure');
+	putenv('SYSLOG_TEST_CONNECT_FAILURE');
+	putenv('SYSLOG_TEST_MISSING=syslog_dashboards');
+	[$status, $output] = run_cli($fixture, ['--upgrade']);
+	check($status === 1 && preg_match('/LOG SYSLOG ERROR: The schema upgrade to version 5\.0 found missing tables after \d+\.\ds/', $output) === 1, 'CLI upgrade did not log missing tables');
+	putenv('SYSLOG_TEST_MISSING');
 	putenv('SYSLOG_TEST_UPGRADE_FAILURE=1');
 	[$status, $output] = run_cli($fixture, ['--upgrade']);
-	check($status === 1 && preg_match('/ERROR: Syslog schema upgrade failed after \d+\.\ds; check the Cacti log\./', $output) === 1,
+	check($status === 1 && preg_match('/ERROR: Syslog schema upgrade failed after \d+\.\ds; check the Cacti log\./', $output) === 1
+		&& preg_match('/LOG SYSLOG ERROR: The schema upgrade to version 5\.0 failed after \d+\.\ds/', $output) === 1,
 		'CLI upgrade failure did not report its elapsed time');
 	putenv('SYSLOG_TEST_UPGRADE_FAILURE');
 	check(run_cli($fixture, ['--repair', '--upgrade'])[0] === 0, 'Combined switches failed');
@@ -196,6 +216,9 @@ try {
 		check($status === 0 && strpos($output, 'usage: syslog_schema.php') !== false, 'CLI help failed: ' . $flag);
 		check(strpos($output, 'Syslog Schema Utility, Version 5.0, Copyright (C)') === 0, 'CLI help is missing the version/copyright banner');
 		check(strpos($output, PHP_EOL . PHP_EOL . 'Options:' . PHP_EOL . '    --audit   - ') !== false, 'CLI help must separate its description and aligned options');
+		check(strpos($output, 'www-data') === false && strpos($output, '    sudo -u <web server user> ' . PHP_BINARY . ' ' . realpath($fixture) . '/plugins/syslog/cli/syslog_schema.php --upgrade') !== false,
+			'CLI help must show the running PHP binary and the script by absolute path');
+		check(strpos($output, 'still exit with status 0') !== false, 'CLI help must warn that a log-permission stop exits 0');
 	}
 	foreach (['--version', '-v', '-V'] as $flag) {
 		[$status, $output] = run_cli($fixture, [$flag]);
@@ -216,6 +239,8 @@ try {
 	putenv('SYSLOG_TEST_REMOTE=1');
 	check(run_cli($fixture)[0] === 0, 'Remote CLI required main-only tables');
 } finally {
+	putenv('SYSLOG_TEST_LOCKED');
+	putenv('SYSLOG_TEST_CONNECT_FAILURE');
 	putenv('SYSLOG_TEST_UPGRADE_FAILURE');
 	putenv('SYSLOG_TEST_AUDIT');
 	putenv('SYSLOG_TEST_REMOTE');

@@ -33,6 +33,8 @@ function schema_progress_output(string $body, bool $through_database = false): s
 		}
 		function db_execute($sql, $log = true, $cnn = null) { print "EXECUTE " . $sql . "\n"; return true; }
 		function db_execute_prepared($sql, $params = [], $log = true, $cnn = null) { print "PREPARED " . $sql . "\n"; return false; }
+		function db_column_exists($table, $column, $log = true, $cnn = null) { print "EXISTS " . $column . "\n"; return $column === "present"; }
+		function db_add_column($table, $column, $log = true, $cnn = null) { print "ADD " . $column["name"] . "\n"; return true; }
 		require ' . var_export($root . '/includes/database.php', true) . ';';
 	} else {
 		$load = '
@@ -190,6 +192,42 @@ it('reports schema statements run through the syslog database wrappers', functio
 		->toEndWith("EXECUTE UPDATE syslog_alert SET hash = 1\nbool(true)");
 });
 
+it('reports a column added through the syslog database wrapper', function () {
+	$output = schema_progress_output('
+		var_dump(syslog_db_add_column("syslog", ["name" => "quiet"]));
+		syslog_schema_progress_enable();
+		var_dump(syslog_db_add_column("syslog", ["name" => "present"]));
+		var_dump(syslog_db_add_column("syslog", ["name" => "digest"]));
+	', true);
+
+	// Silent while progress is off, and for a column that already exists.
+	expect($output)->toStartWith("ADD quiet\nbool(true)\nEXISTS present\nADD present\nbool(true)\nEXISTS digest\n")
+		->toMatch('/\] Running: ALTER TABLE `syslog` ADD COLUMN `digest` \.\.\.\nLOOKUP syslog\n.*about 2,500,000 rows.*\nADD digest\n.*  done in \d+\.\ds\nbool\(true\)$/');
+});
+
+it('labels each table create or structure check with the columns it covers', function () {
+	$output = schema_progress_output('
+		print syslog_schema_progress_table_label("syslog_logs", ["columns" => [["name" => "id"]]], false) . "\n";
+		print syslog_schema_progress_table_label("syslog_alert", ["columns" => [["name" => "user"]]], true) . "\n";
+		print syslog_schema_progress_table_label("syslog_alert", ["columns" => array_map(fn($n) => ["name" => "c$n"], range(1, 6))], true) . "\n";
+		print syslog_schema_progress_table_label("syslog_status", [], true);
+	');
+
+	expect($output)->toBe("Creating table: syslog_logs\n"
+		. "Checking table structure: syslog_alert (user)\n"
+		. "Checking table structure: syslog_alert (c1, c2, c3, 3 more columns)\n"
+		. 'Checking table structure: syslog_status');
+});
+
+it('warns before a structure check of a large table', function () {
+	$output = schema_progress_output('
+		syslog_schema_progress_enable();
+		syslog_schema_progress_step("Checking table structure: syslog (digest)", fn() => true, "syslog");
+	');
+
+	expect($output)->toMatch('/\] Checking table structure: syslog \(digest\) \.\.\.\nLOOKUP syslog\n.*Table syslog holds about 2,500,000 rows/');
+});
+
 it('reports each CLI upgrade step', function () {
 	$cli = plugin_test_read_source('cli/syslog_schema.php');
 
@@ -201,5 +239,5 @@ it('reports each CLI upgrade step', function () {
 	expect(plugin_test_read_source('includes/database.php'))
 		->toContain('return syslog_schema_progress_sql((string) $sql, static fn(): bool => (bool) db_execute($sql, $log, $syslog_cnn));');
 	expect(plugin_test_read_source('includes/schema.php'))
-		->toContain("syslog_schema_progress_step((\$exists ? 'Updating table structure: ' : 'Creating table: ') . \$table,");
+		->toContain('syslog_schema_progress_step(syslog_schema_progress_table_label((string) $table, (array) $data, $exists),');
 });

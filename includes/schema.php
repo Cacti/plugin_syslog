@@ -81,8 +81,8 @@ function syslog_db_update_table($table, $data, $removecolumns = false, $log = tr
 		$data['primary'] = implode('`,`', $data['primary']);
 	}
 
-	$result = syslog_schema_progress_step(($exists ? 'Updating table structure: ' : 'Creating table: ') . $table,
-		static fn() => db_update_table($table, $data, $removecolumns, $log, $db_conn));
+	$result = syslog_schema_progress_step(syslog_schema_progress_table_label((string) $table, (array) $data, $exists),
+		static fn() => db_update_table($table, $data, $removecolumns, $log, $db_conn), $exists ? (string) $table : '');
 
 	if ($result && !$exists) {
 		$applied[$key] = $definition;

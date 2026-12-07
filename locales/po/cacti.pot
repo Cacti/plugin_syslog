@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-06 21:27-0500\n"
+"POT-Creation-Date: 2026-12-07 11:23-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>>\n"
 "Language-Team: Cacti Developers <developers@cacti.net>\n"
@@ -565,6 +565,25 @@ msgid "%d Chars"
 msgstr ""
 
 #: includes/installer.php
+msgid "A Syslog schema upgrade is already running in the background. Once it is complete, click Refresh on the Upgrade Advisor to finish enabling the plugin."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
+msgid "The Syslog schema upgrade could not start in the background because the PHP Binary Path in Settings > Paths is not set to an executable file. Run %s from a shell instead."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
+msgid "The Syslog schema upgrade was launched in the background but did not start. Check %s and the Cacti log, or run %s from a shell."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
+msgid "The Syslog schema upgrade was started successfully in the background. Its progress is written to %s. Once it is complete, click Refresh on the Upgrade Advisor to finish enabling the plugin."
+msgstr ""
+
+#: includes/installer.php
 msgid "Syslog Upgrade Advisor"
 msgstr ""
 
@@ -574,17 +593,22 @@ msgid "Upgrade Syslog from %s to %s? Existing messages and rules will be preserv
 msgstr ""
 
 #: includes/installer.php
+#, php-format
+msgid "A Syslog schema upgrade is running in the background, so another upgrade cannot be started. Its progress is written to %s. Once it is complete, click Refresh to finish enabling the plugin."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
+msgid "The syslog table holds more than %s records, so clicking Upgrade runs the upgrade in the background, where web server and PHP time limits cannot interrupt it. Its progress is written to %s, and no other upgrade can be started while it runs. Once it is complete, click Refresh to finish enabling the plugin."
+msgstr ""
+
+#: includes/installer.php
 msgid "Note:"
 msgstr ""
 
 #: includes/installer.php
 #, php-format
-msgid "To prevent timeouts caused by long-running alters on large tables, the command line is the preferred upgrade method for large syslog tables. Run %s/cli/syslog_schema.php --upgrade as the web server user, which owns the Cacti log; as any other user Cacti stops before the upgrade starts: %s"
-msgstr ""
-
-#: includes/installer.php
-#, php-format
-msgid "The syslog table holds more than %s records, so the browser upgrade is disabled. Run %s. Once the CLI process is complete, click Refresh to finish enabling the plugin."
+msgid "You can also upgrade from a shell, which avoids web server timeouts on large tables. Run it as the web server user so it can write to the Cacti log: %s"
 msgstr ""
 
 #: includes/installer.php
@@ -773,7 +797,7 @@ msgid "Cancel"
 msgstr ""
 
 #: includes/installer.php
-msgid "Check again whether the command line upgrade has run, and finish enabling the plugin if it has"
+msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
 #: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
@@ -1882,11 +1906,6 @@ msgstr ""
 
 #: setup.php
 msgid "Aria storage cannot be used when any Remote Data Collector option is enabled. Select InnoDB or disable all Remote Data Collector options."
-msgstr ""
-
-#: setup.php
-#, php-format
-msgid "The syslog table holds more than %s records. To prevent timeouts, run %s. Once the CLI process is complete, enable the plugin again or click Refresh on the Upgrade Advisor."
 msgstr ""
 
 #: setup.php

@@ -329,14 +329,8 @@ function plugin_syslog_check_config(): bool {
 		$installed !== false && isset($version['version']) && version_compare((string) $installed, $version['version'], '<')) {
 		require_once(__DIR__ . '/includes/installer.php');
 
-		$cli_required = syslog_upgrade_requires_cli();
-
-		if (!isset_request_var('syslog_upgrade_confirm')) {
-			syslog_upgrade_advisor((string) $installed, $version['version'], $cli_required);
-		} elseif ($cli_required) {
-			// The advisor disables its button; refuse a posted confirmation too.
-			raise_message('syslog_cli_upgrade', __('The syslog table holds more than %s records. To prevent timeouts, run %s. Once the CLI process is complete, enable the plugin again or click Refresh on the Upgrade Advisor.', number_format(syslog_upgrade_cli_row_threshold()), syslog_upgrade_cli_command(), 'syslog'), MESSAGE_LEVEL_ERROR);
-
+		// A large syslog table, or an upgrade already running, upgrades in the background.
+		if (!syslog_upgrade_confirm((string) $installed, $version['version'])) {
 			return false;
 		}
 	}

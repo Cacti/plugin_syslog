@@ -85,15 +85,28 @@ if (!defined('SYSLOG_CONFIG')) {
 
 $database_last_error = '';
 
-if (!syslog_connect()) {
-	fwrite(STDERR, 'ERROR: Unable to connect to the Syslog database.' . PHP_EOL);
+// Report repair and upgrade work from the first connection on: connecting can
+// already repair the schema of an enabled install. An audit stays silent.
+syslog_schema_progress_enable($repair || $upgrade);
+
+// Registering refuses a second concurrent repair or upgrade and lets the
+// Upgrade Advisor show a background upgrade as running.
+if (($repair || $upgrade) && !register_process_start('syslog', 'schema_upgrade', 1, 86400)) {
+	fwrite(STDERR, 'ERROR: Another Syslog schema repair or upgrade is already running. No changes were made.' . PHP_EOL);
 	exit(1);
 }
 
-if ($repair || $upgrade) {
+if (!syslog_connect()) {
+	fwrite(STDERR, 'ERROR: Unable to connect to the Syslog database.' . PHP_EOL);
+	$exit_code = 1;
+} elseif ($repair || $upgrade) {
 	$exit_code = syslog_schema_repair_database() ? 0 : 1;
 } else {
 	$exit_code = syslog_schema_report_audit_results() ? 0 : 1;
+}
+
+if ($repair || $upgrade) {
+	unregister_process('syslog', 'schema_upgrade', 1);
 }
 
 exit($exit_code);
@@ -127,19 +140,24 @@ function syslog_schema_repair_database(): bool {
 
 	if (!syslog_check_upgrade(true)) {
 		syslog_schema_progress_enable(false);
-		fwrite(STDERR, 'ERROR: Syslog schema upgrade failed after '
-			. syslog_schema_progress_elapsed(microtime(true) - $start) . '; check the Cacti log.' . PHP_EOL);
+		$elapsed = syslog_schema_progress_elapsed(microtime(true) - $start);
+		fwrite(STDERR, 'ERROR: Syslog schema upgrade failed after ' . $elapsed . '; check the Cacti log.' . PHP_EOL);
+		cacti_log('SYSLOG ERROR: The schema upgrade to version ' . trim($version['version']) . ' failed after ' . $elapsed, false, 'SYSTEM');
 
 		return false;
 	}
 
 	syslog_schema_progress('Step 3 of 3: Checking that all required tables exist.');
 	$success = syslog_schema_report_audit_results(false);
+	$elapsed = syslog_schema_progress_elapsed(microtime(true) - $start);
 
 	if ($success) {
-		syslog_schema_progress('Syslog schema upgrade completed in '
-			. syslog_schema_progress_elapsed(microtime(true) - $start) . '; all required tables exist.');
+		syslog_schema_progress('Syslog schema upgrade completed in ' . $elapsed . '; all required tables exist.');
 	}
+
+	// A background upgrade has no terminal, so its outcome is also logged.
+	cacti_log(($success ? 'SYSLOG: The schema upgrade to version ' . trim($version['version']) . ' completed in '
+		: 'SYSLOG ERROR: The schema upgrade to version ' . trim($version['version']) . ' found missing tables after ') . $elapsed, false, 'SYSTEM');
 
 	syslog_schema_progress_enable(false);
 
@@ -218,9 +236,11 @@ function syslog_schema_display_help(): void {
 	print 'Cacti utility for auditing and repairing the Syslog database schema.' . PHP_EOL;
 	print 'Repair and upgrade preserve existing data and preferences, and print each' . PHP_EOL;
 	print 'schema step as it runs with its elapsed time.' . PHP_EOL . PHP_EOL;
-	print 'Run it as the web server user that owns the Cacti log, for example' . PHP_EOL;
-	print '    sudo -u www-data php cli/syslog_schema.php --upgrade' . PHP_EOL;
-	print 'As any other user, Cacti stops before the upgrade starts.' . PHP_EOL . PHP_EOL;
+	print 'Run it as the web server user, who can write to the Cacti log, for example' . PHP_EOL;
+	print '    sudo -u <web server user> ' . PHP_BINARY . ' ' . __FILE__ . ' --upgrade' . PHP_EOL;
+	print 'When the Cacti log is not writable, Cacti can stop with a log-permission' . PHP_EOL;
+	print 'error before the upgrade starts and still exit with status 0, so check that' . PHP_EOL;
+	print 'the output ends with "Syslog schema upgrade completed".' . PHP_EOL . PHP_EOL;
 	print 'Options:' . PHP_EOL;
 	print '    --audit   - Report missing tables without changing the schema.' . PHP_EOL;
 	print '    --repair  - Repair missing tables and rerun schema migrations.' . PHP_EOL;

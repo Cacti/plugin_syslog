@@ -71,15 +71,21 @@ function syslog_schema_progress_elapsed(float $seconds): string {
  *
  * @param string     $label The step being performed.
  * @param callable():T $work  The work to run.
+ * @param string     $table A table the work may rewrite, warned about when it is large.
  *
  * @return T The work's result, unchanged.
  */
-function syslog_schema_progress_step(string $label, callable $work) {
+function syslog_schema_progress_step(string $label, callable $work, string $table = '') {
 	if (!syslog_schema_progress_enabled()) {
 		return $work();
 	}
 
 	syslog_schema_progress($label . ' ...');
+
+	if ($table !== '') {
+		syslog_schema_progress_table_size($table);
+	}
+
 	$start  = microtime(true);
 	$result = $work();
 	$status = $result === false ? 'FAILED after ' : 'done in ';
@@ -87,6 +93,30 @@ function syslog_schema_progress_step(string $label, callable $work) {
 	syslog_schema_progress('  ' . $status . syslog_schema_progress_elapsed(microtime(true) - $start));
 
 	return $result;
+}
+
+/**
+ * Label a table create, or a structure check that adds or alters what differs.
+ *
+ * A check names the columns it covers, so separate checks of one table, such
+ * as two migrations each adding columns to syslog_alert, can be told apart.
+ *
+ * @param string               $table  The table.
+ * @param array<string, mixed> $data   The Cacti table definition.
+ * @param bool                 $exists Whether the table already exists.
+ */
+function syslog_schema_progress_table_label(string $table, array $data, bool $exists): string {
+	if (!$exists) {
+		return 'Creating table: ' . $table;
+	}
+
+	$columns = array_column((array) ($data['columns'] ?? []), 'name');
+
+	if (count($columns) > 4) {
+		$columns = array_merge(array_slice($columns, 0, 3), [sprintf('%d more columns', count($columns) - 3)]);
+	}
+
+	return 'Checking table structure: ' . $table . ($columns ? ' (' . implode(', ', $columns) . ')' : '');
 }
 
 /**
