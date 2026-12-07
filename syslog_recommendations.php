@@ -321,6 +321,7 @@ function recommendation_send_export(string $where, array $params): void {
  */
 function recommendation_export_all(): void {
 	validate_store_request_vars(recommendation_filters(), 'sess_syslog_recommendations');
+	syslog_clamp_paging();
 	[$where, $params] = recommendation_where();
 
 	recommendation_send_export($where, $params);
@@ -549,6 +550,7 @@ function recommendation_list(): void {
 	global $item_rows;
 
 	validate_store_request_vars(recommendation_filters(), 'sess_syslog_recommendations');
+	syslog_clamp_paging();
 
 	$columns = ['identifier' => 'identifier', 'vendor' => 'vendor', 'component' => 'component', 'severity' => 'severity'];
 

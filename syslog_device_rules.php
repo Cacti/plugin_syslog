@@ -255,6 +255,7 @@ function device_rule_list(): void {
 		'filter'  => ['filter' => FILTER_DEFAULT, 'pageset' => true, 'default' => '']
 	];
 	validate_store_request_vars($filters, 'sess_syslog_device_rules');
+	syslog_clamp_paging();
 	$url = syslog_allow_edits() ? 'syslog_device_rules.php?action=edit' : '';
 	html_start_box(__('Device Alert Rule Filters', 'syslog'), '100%', false, 3, 'center', $url);
 	?>

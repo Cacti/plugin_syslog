@@ -181,7 +181,7 @@ function syslog_upart_run(bool $confirm, bool $convert_ms, bool $preserve_data =
 	// A rebuild can run far longer than the default process timeout; a large
 	// timeout keeps register_process_start() from treating this run as stale
 	// and killing it, while the live-worker check below still prevents takeover.
-	if (!register_process_start('syslog', 'master', (int) $config['poller_id'], 86400)) {
+	if (syslog_master_peer_running((int) $config['poller_id']) || !register_process_start('syslog', 'master', (int) $config['poller_id'], 86400)) {
 		fwrite(STDERR, 'ERROR: A Syslog processing run or another rebuild is still active; wait for it to finish, then retry. No changes were made.' . PHP_EOL);
 
 		return false;

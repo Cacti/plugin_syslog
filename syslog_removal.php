@@ -924,6 +924,7 @@ function syslog_removal(): void {
 	];
 
 	validate_store_request_vars($filters, 'sess_syslogr');
+	syslog_clamp_paging();
 	// ================= input validation =================
 
 	if (syslog_allow_rule_edits()) {

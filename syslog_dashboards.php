@@ -133,6 +133,7 @@ function syslog_dashboards() {
 	];
 
 	validate_store_request_vars($filters, 'sess_syslogdb');
+	syslog_clamp_paging();
 	// ================= input validation =================
 
 	if (get_request_var('rows') == '-1') {

@@ -240,7 +240,7 @@ if ($config['poller_id'] > 1) {
  * Register the start of the syslog process, or if it's found to still be
  * running exit until such time as the syslog process times out.
  */
-if (!register_process_start('syslog', 'master', $config['poller_id'], 1200)) {
+if (syslog_master_peer_running((int) $config['poller_id']) || !register_process_start('syslog', 'master', $config['poller_id'], 1200)) {
 	exit(0);
 }
 

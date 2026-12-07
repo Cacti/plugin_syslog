@@ -1942,7 +1942,7 @@ function initSyslogAutocomplete(formName, callback, onChange) {
 			}, 800);
 		});
 
-		$('ul[id^="ui-id"] > li').each().on('mouseenter', function() {
+		$('ul[id^="ui-id"] > li').on('mouseenter', function() {
 			$(this).addClass('ui-state-hover');
 		}).on('mouseleave', function() {
 			$(this).removeClass('ui-state-hover');

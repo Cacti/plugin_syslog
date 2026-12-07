@@ -2874,6 +2874,48 @@ function syslog_processing_master_alive(int $pid): bool {
 }
 
 /**
+ * Whether another Syslog entry point holds the unexpired ('syslog', 'master')
+ * registration. Cacti's cacti_process_still_running() only recognises a holder
+ * that runs the same script, so without this check syslog_batch_transfer.php,
+ * cli/upgrade_partitioning.php or an on-demand web repair would take the lock
+ * from a live syslog_process.php (and the reverse). Call it before
+ * register_process_start('syslog', 'master', ...).
+ *
+ * @param int $poller_id The poller whose master registration to check.
+ *
+ * @return bool True when a live Syslog process holds the registration.
+ */
+function syslog_master_peer_running(int $poller_id): bool {
+	// shortcut: check-then-register is not atomic; two entry points starting within the same few ms can both run. Needs an atomic claim in Cacti's process registry to close.
+	if (!function_exists('posix_kill')) {
+		return false;
+	}
+
+	$pid = (int) db_fetch_cell_prepared('SELECT pid
+		FROM processes
+		WHERE tasktype = ?
+		AND taskname = ?
+		AND taskid = ?
+		AND UNIX_TIMESTAMP(started) + timeout >= UNIX_TIMESTAMP()',
+		['syslog', 'master', $poller_id]);
+
+	// EPERM (1) means the process exists under another user.
+	if ($pid <= 0 || $pid === getmypid() || (!posix_kill($pid, 0) && posix_get_last_error() !== 1)) {
+		return false;
+	}
+
+	$cmdline = @file_get_contents('/proc/' . $pid . '/cmdline');
+
+	// shortcut: without /proc (non-Linux) any live pid counts as a holder; a recycled pid then blocks until the row expires.
+	if ($cmdline === false || $cmdline === '') {
+		return true;
+	}
+
+	// A web request's on-demand table repair runs inside the web server.
+	return preg_match('#syslog_process\.php|syslog_batch_transfer\.php|upgrade_partitioning\.php|php-fpm|apache|httpd#', $cmdline) === 1;
+}
+
+/**
  * Hold a Syslog task in Cacti's process registry instead of a named lock.
  *
  * GET_LOCK() belongs to one database server, so two Galera nodes can grant
@@ -5638,49 +5680,49 @@ function syslog_manage_items($from_table, $to_table) {
 					syslog_debug(sprintf('Found   %5s - Message(s)', cacti_sizeof($move_records)));
 
 					if (cacti_sizeof($move_records)) {
-						$all_seq        = '';
 						$messages_moved = 0;
 
-						foreach ($move_records as $move_record) {
-							$all_seq = $all_seq . ', ' . $move_record['seq'];
-						}
+						// Chunked so a rule matching a large history cannot exceed max_allowed_packet.
+						foreach (array_chunk(array_column($move_records, 'seq'), 10000) as $seq_chunk) {
+							$all_seq = implode(', ', array_map('intval', $seq_chunk));
 
-						$all_seq = preg_replace('/^,/i', '', $all_seq);
+							if (!syslog_db_execute('START TRANSACTION')) {
+								cacti_log("SYSLOG ERROR: Unable to start transaction for removal rule '" . $remove['message'] . "'", false, 'SYSLOG');
 
-						if (!syslog_db_execute('START TRANSACTION')) {
-							cacti_log("SYSLOG ERROR: Unable to start transaction for removal rule '" . $remove['message'] . "'", false, 'SYSLOG');
-
-							continue;
-						}
-
-						if (!syslog_db_execute("INSERT INTO `$syslogdb_default`.`$to_table`
-							(facility_id, priority_id, host_id, logtime, message, message_digest, threshold_breached, replication_source_poller_id, replication_source_event_id)
-							(SELECT facility_id, priority_id, host_id, logtime, message, MD5(message), threshold_breached, replication_source_poller_id, replication_source_event_id
-							FROM `$syslogdb_default`.`$from_table`
-							WHERE seq IN (" . $all_seq . '))')) {
-							syslog_db_execute('ROLLBACK');
-							cacti_log("SYSLOG ERROR: Rolled back removal rule '" . $remove['message'] . "' after move insert failed", false, 'SYSLOG');
-
-							continue;
-						}
-
-						$messages_moved = db_affected_rows($syslog_cnn);
-
-						if ($messages_moved > 0) {
-							if (!syslog_db_execute("DELETE FROM `$syslogdb_default`.`$from_table`
-								WHERE seq IN ($all_seq)")) {
-								syslog_db_execute('ROLLBACK');
-								cacti_log("SYSLOG ERROR: Rolled back removal rule '" . $remove['message'] . "' after move delete failed", false, 'SYSLOG');
-
-								continue;
+								break;
 							}
-						}
 
-						if (!syslog_db_execute('COMMIT')) {
-							syslog_db_execute('ROLLBACK');
-							cacti_log("SYSLOG ERROR: Unable to commit transaction for removal rule '" . $remove['message'] . "'", false, 'SYSLOG');
+							if (!syslog_db_execute("INSERT INTO `$syslogdb_default`.`$to_table`
+								(facility_id, priority_id, host_id, logtime, message, message_digest, threshold_breached, replication_source_poller_id, replication_source_event_id)
+								(SELECT facility_id, priority_id, host_id, logtime, message, MD5(message), threshold_breached, replication_source_poller_id, replication_source_event_id
+								FROM `$syslogdb_default`.`$from_table`
+								WHERE seq IN (" . $all_seq . '))')) {
+								syslog_db_execute('ROLLBACK');
+								cacti_log("SYSLOG ERROR: Rolled back removal rule '" . $remove['message'] . "' after move insert failed", false, 'SYSLOG');
 
-							continue;
+								break;
+							}
+
+							$chunk_moved = db_affected_rows($syslog_cnn);
+
+							if ($chunk_moved > 0) {
+								if (!syslog_db_execute("DELETE FROM `$syslogdb_default`.`$from_table`
+									WHERE seq IN ($all_seq)")) {
+									syslog_db_execute('ROLLBACK');
+									cacti_log("SYSLOG ERROR: Rolled back removal rule '" . $remove['message'] . "' after move delete failed", false, 'SYSLOG');
+
+									break;
+								}
+							}
+
+							if (!syslog_db_execute('COMMIT')) {
+								syslog_db_execute('ROLLBACK');
+								cacti_log("SYSLOG ERROR: Unable to commit transaction for removal rule '" . $remove['message'] . "'", false, 'SYSLOG');
+
+								break;
+							}
+
+							$messages_moved += $chunk_moved;
 						}
 
 						$xferred += $messages_moved;
@@ -9478,6 +9520,25 @@ function syslog_message_details(string $source, $id, string $logtime = ''): arra
 		'rules'           => syslog_message_rule_links($record['id'], $source, $record['received'], $record['device']),
 		'recommendations' => $recommendations
 	];
+}
+
+/**
+ * Reset out-of-range rows/page request values to their defaults, so that
+ * rows=0 cannot divide by zero in html_nav_bar() and a negative rows or
+ * page cannot build a negative SQL LIMIT. Call after validate_store_request_vars().
+ *
+ * @return void
+ */
+function syslog_clamp_paging(): void {
+	$rows = (int) get_request_var('rows');
+
+	if ($rows === 0 || $rows < -2) {
+		set_request_var('rows', '-1');
+	}
+
+	if ((int) get_request_var('page') < 1) {
+		set_request_var('page', '1');
+	}
 }
 
 /**
