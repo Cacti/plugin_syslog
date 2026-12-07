@@ -218,6 +218,9 @@ function syslog_schema_display_help(): void {
 	print 'Cacti utility for auditing and repairing the Syslog database schema.' . PHP_EOL;
 	print 'Repair and upgrade preserve existing data and preferences, and print each' . PHP_EOL;
 	print 'schema step as it runs with its elapsed time.' . PHP_EOL . PHP_EOL;
+	print 'Run it as the web server user that owns the Cacti log, for example' . PHP_EOL;
+	print '    sudo -u www-data php cli/syslog_schema.php --upgrade' . PHP_EOL;
+	print 'As any other user, Cacti stops before the upgrade starts.' . PHP_EOL . PHP_EOL;
 	print 'Options:' . PHP_EOL;
 	print '    --audit   - Report missing tables without changing the schema.' . PHP_EOL;
 	print '    --repair  - Repair missing tables and rerun schema migrations.' . PHP_EOL;

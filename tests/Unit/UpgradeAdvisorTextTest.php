@@ -69,6 +69,7 @@ function cli_upgrade_advisor_output(int $syslog_rows): string {
 		function html_end_box() {}
 		function form_hidden_box($name, $value, $default) { print "HIDDEN " . $name . "\n"; }
 		function plugin_syslog_csp_nonce() { return ""; }
+		function __esc($text, ...$args) { return htmlspecialchars($text, ENT_QUOTES); }
 		function syslog_connect() { return true; }
 		function syslog_db_fetch_cell_prepared($sql, $params = []) { return 1; }
 		function syslog_db_fetch_cell($sql) { print "SQL " . $sql . "\n"; return min(' . $syslog_rows . ', 10001); }
@@ -90,18 +91,41 @@ it('recommends the CLI upgrade and keeps the button enabled for a small syslog t
 	$output = cli_upgrade_advisor_output(10000);
 
 	expect($output)->toContain('the command line is the preferred upgrade method for large syslog tables')
-		->toContain('php cli/syslog_schema.php --upgrade')
+		->toContain('Run it as the web server user, which owns the Cacti log')
+		->toContain('php ' . dirname(__DIR__, 2) . '/cli/syslog_schema.php --upgrade')
 		->toContain('LIMIT 10001')
 		->toContain('HIDDEN syslog_upgrade_confirm')
 		->not->toContain('the browser upgrade is disabled')
-		->not->toMatch("/id='install'[^>]*disabled/");
+		->not->toMatch("/id='install'[^>]*disabled/")
+		->not->toContain("id='refresh'");
 });
 
 it('disables the browser upgrade for a syslog table over 10,000 records', function () {
 	$output = cli_upgrade_advisor_output(250000);
 
 	expect($output)->toContain('more than 10,000 records, so the browser upgrade is disabled')
-		->toContain('php cli/syslog_schema.php --upgrade')
+		->toContain('php ' . dirname(__DIR__, 2) . '/cli/syslog_schema.php --upgrade</code>, then click Refresh to finish enabling the plugin.')
 		->not->toContain('HIDDEN syslog_upgrade_confirm')
-		->toMatch("/id='install'[^>]*disabled/");
+		->toMatch("/id='install'[^>]*disabled/")
+		->toContain("<input id='refresh' type='button' value='Refresh'")
+		->toContain("submitPageUsingPost('plugins.php?mode=enable&id=syslog');");
+});
+
+it('runs the CLI upgrade command as the web server user', function () {
+	$script = tempnam(sys_get_temp_dir(), 'syslog-advisor-');
+
+	file_put_contents($script, '<?php require ' . var_export(dirname(__DIR__, 2) . '/includes/installer.php', true) . '; print syslog_upgrade_cli_command();');
+
+	try {
+		exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script) . ' 2>&1', $output);
+	} finally {
+		unlink($script);
+	}
+
+	$command  = 'php ' . dirname(__DIR__, 2) . '/cli/syslog_schema.php --upgrade';
+	$account  = function_exists('posix_getpwuid') ? posix_getpwuid(posix_geteuid()) : false;
+	$user     = is_array($account) ? $account['name'] : '';
+	$expected = ($user !== '' && $user !== 'root') ? 'sudo -u ' . $user . ' ' . $command : $command;
+
+	expect(implode("\n", $output))->toBe($expected);
 });

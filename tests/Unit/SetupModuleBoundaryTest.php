@@ -86,7 +86,7 @@ it('confirms a version upgrade on re-enable without using Cacti installation', f
 	expect($advisor)->toContain("form_hidden_box('mode', 'enable'")
 		->toContain("form_hidden_box('syslog_upgrade_confirm', '1'")
 		->toContain("syslog_confirm_button('install', 'plugins.php', 1, true, $cli_required)")
-		->toContain('cli/syslog_schema.php --upgrade')
+		->toContain('syslog_upgrade_cli_command()')
 		->not->toContain("form_hidden_box('mode', 'install'")
 		->not->toContain('syslog_setup_table_new(');
 	expect(plugin_test_read_source('includes/installer.php'))

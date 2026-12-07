@@ -44,16 +44,41 @@ function syslog_upgrade_requires_cli(): bool {
 	return is_numeric($rows) && (int) $rows > $threshold;
 }
 
+/**
+ * The command that upgrades the Syslog schema from a shell.
+ *
+ * Cacti's CLI bootstrap stops before any plugin code runs, printing only a
+ * log-permission notice, when its log file is not writable. The log belongs
+ * to the web server user, so the command runs as that user: the one serving
+ * this page. The absolute path works from any directory.
+ *
+ * @return string The shell command, for example
+ *                sudo -u www-data php /var/www/html/cacti/plugins/syslog/cli/syslog_schema.php --upgrade
+ */
+function syslog_upgrade_cli_command(): string {
+	$command = 'php ' . dirname(__DIR__) . '/cli/syslog_schema.php --upgrade';
+	$user    = '';
+
+	if (function_exists('posix_geteuid') && function_exists('posix_getpwuid')) {
+		$account = posix_getpwuid(posix_geteuid());
+		$user    = is_array($account) ? (string) ($account['name'] ?? '') : '';
+	}
+
+	return ($user !== '' && $user !== 'root') ? 'sudo -u ' . $user . ' ' . $command : $command;
+}
+
 /** Confirm an existing plugin upgrade without sending it through Cacti's install action. */
 function syslog_upgrade_advisor(string $installed, string $current, bool $cli_required = false): void {
 	top_header();
 	print "<table align='center' width='80%'><tr><td>";
 	html_start_box(__('Syslog Upgrade Advisor', 'syslog'), '100%', false, 3, 'center', '');
 	print '<tr><td>' . __('Upgrade Syslog from %s to %s? Existing messages and rules will be preserved. Schema changes may take time.', html_escape($installed), html_escape($current), 'syslog') . '</td></tr>';
-	print '<tr><td><strong>' . __('Note:', 'syslog') . '</strong> ' . __('To prevent timeouts caused by long-running alters on large tables, the command line is the preferred upgrade method for large syslog tables. From the syslog plugin directory, run: %s', '<code>php cli/syslog_schema.php --upgrade</code>', 'syslog') . '</td></tr>';
+	$command = '<code>' . html_escape(syslog_upgrade_cli_command()) . '</code>';
+
+	print '<tr><td><strong>' . __('Note:', 'syslog') . '</strong> ' . __('To prevent timeouts caused by long-running alters on large tables, the command line is the preferred upgrade method for large syslog tables. Run it as the web server user, which owns the Cacti log; as any other user Cacti stops before the upgrade starts: %s', $command, 'syslog') . '</td></tr>';
 
 	if ($cli_required) {
-		print "<tr><td class='textError'>" . __('The syslog table holds more than %s records, so the browser upgrade is disabled. Run %s from the syslog plugin directory, then enable the plugin again.', number_format(syslog_upgrade_cli_row_threshold()), '<code>php cli/syslog_schema.php --upgrade</code>', 'syslog') . '</td></tr>';
+		print "<tr><td class='textError'>" . __('The syslog table holds more than %s records, so the browser upgrade is disabled. Run %s, then click Refresh to finish enabling the plugin.', number_format(syslog_upgrade_cli_row_threshold()), $command, 'syslog') . '</td></tr>';
 	}
 
 	html_end_box();
@@ -347,7 +372,8 @@ function syslog_uninstall_advisor(): void {
  * @param string $cancel_url    The URL to load when the action is cancelled.
  * @param int    $syslog_exists Whether the Syslog table already exists.
  * @param bool   $full_page     Whether the form posts back to the plugins page in full.
- * @param bool   $disabled      Whether the action button is shown but cannot be used.
+ * @param bool   $disabled      Whether the action button is shown but cannot be used; a
+ *                              Refresh button then re-checks the upgrade state instead.
  *
  * @return void
  */
@@ -368,6 +394,9 @@ function syslog_confirm_button(string $action, string $cancel_url, int $syslog_e
 			<td class='saveRow' align='right'>
 				<input id='<?php print ($syslog_exists ? 'return' : 'cancel')?>' type='button' value='<?php print __('Cancel', 'syslog'); ?>'>
 				<input id='<?php print $action; ?>' type='submit' value='<?php print $value; ?>'<?php print $disabled ? ' disabled' : ''; ?>>
+				<?php if ($disabled) { ?>
+				<input id='refresh' type='button' value='<?php print __esc('Refresh', 'syslog'); ?>' title='<?php print __esc('Check again whether the command line upgrade has run, and finish enabling the plugin if it has', 'syslog'); ?>'>
+				<?php } ?>
 				<script type='text/javascript' <?php print plugin_syslog_csp_nonce(); ?>>
 				$(function() {
 					$('#syslog_install').submit(function(event) {
@@ -393,6 +422,13 @@ function syslog_confirm_button(string $action, string $cancel_url, int $syslog_e
 						} else {
 							loadPageUsingPost(strURL, json);
 						}
+					});
+
+					// Re-run the enable request without a confirmation: once the
+					// CLI upgrade has stored the new version the advisor is skipped
+					// and the plugin is enabled; otherwise the advisor shows again.
+					$('#refresh').click(function() {
+						submitPageUsingPost('plugins.php?mode=enable&id=syslog');
 					});
 
 					$('#cancel, #return').click(function() {
