@@ -128,6 +128,60 @@ it('checks for a live Syslog master holder before every master registration', fu
 	}
 });
 
+it('moves removal-rule matches in 10,000-seq transactions and counts only committed chunks', function () {
+	syslog_load_plugin_source('includes/functions.php');
+
+	$run = static function (string $fail_on = '') {
+		$state = (object) ['sql' => [], 'last_in' => 0, 'chunk' => 0];
+
+		test_override('syslog_db_fetch_assoc', static function ($sql) {
+			if (strpos($sql, '`syslog_remove`') !== false) {
+				return [['name' => 'Move noise', 'type' => 'messageb', 'method' => 'move', 'message' => 'noise']];
+			}
+
+			return strpos(ltrim($sql), 'SELECT seq') === 0 ? array_map(static fn ($seq) => ['seq' => (string) $seq], range(1, 10001)) : [];
+		});
+
+		test_override('syslog_db_execute', static function ($sql) use ($state, $fail_on) {
+			$state->sql[] = $sql;
+
+			if (strpos($sql, 'START TRANSACTION') === 0) {
+				$state->chunk++;
+			}
+
+			if (strpos($sql, 'INSERT INTO') !== false && preg_match('/seq IN \(([^)]*)\)/', $sql, $match)) {
+				$state->last_in = count(explode(',', $match[1]));
+			}
+
+			// Fail the named statement only in the second chunk.
+			return !($state->chunk === 2 && $fail_on !== '' && strpos(ltrim($sql), $fail_on) === 0);
+		});
+
+		test_override('db_affected_rows', static fn () => $state->last_in);
+
+		return [syslog_manage_items('syslog', 'syslog_removed'), $state->sql];
+	};
+
+	[$result, $sql] = $run();
+	$inserts = array_values(array_filter($sql, static fn ($s) => strpos($s, 'INSERT INTO') !== false));
+
+	expect($result['xferred'])->toBe(10001)
+		->and($inserts)->toHaveCount(2)
+		->and($inserts[1])->toContain('WHERE seq IN (10001))')
+		->and(count(array_filter($sql, static fn ($s) => $s === 'COMMIT')))->toBe(2);
+
+	foreach (['START TRANSACTION', 'INSERT INTO', 'DELETE FROM', 'COMMIT'] as $fail_on) {
+		[$result, $sql] = $run($fail_on);
+
+		expect($result['xferred'])->toBe(10000, "first chunk stays counted when $fail_on fails")
+			->and(count(array_filter($sql, static fn ($s) => $s === 'COMMIT')))->toBe($fail_on === 'COMMIT' ? 2 : 1);
+
+		if ($fail_on !== 'START TRANSACTION') {
+			expect(end($sql))->toBe('ROLLBACK');
+		}
+	}
+});
+
 it('moves removal-rule matches in bounded seq chunks', function () {
 	$source = plugin_test_read_source('includes/functions.php');
 

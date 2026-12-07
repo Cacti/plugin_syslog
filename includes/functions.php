@@ -2887,10 +2887,6 @@ function syslog_processing_master_alive(int $pid): bool {
  */
 function syslog_master_peer_running(int $poller_id): bool {
 	// shortcut: check-then-register is not atomic; two entry points starting within the same few ms can both run. Needs an atomic claim in Cacti's process registry to close.
-	if (!function_exists('posix_kill')) {
-		return false;
-	}
-
 	$pid = (int) db_fetch_cell_prepared('SELECT pid
 		FROM processes
 		WHERE tasktype = ?
@@ -2900,19 +2896,15 @@ function syslog_master_peer_running(int $poller_id): bool {
 		['syslog', 'master', $poller_id]);
 
 	// EPERM (1) means the process exists under another user.
-	if ($pid <= 0 || $pid === getmypid() || (!posix_kill($pid, 0) && posix_get_last_error() !== 1)) {
+	if ($pid <= 0 || $pid === getmypid() || !function_exists('posix_kill') || (!posix_kill($pid, 0) && posix_get_last_error() !== 1)) {
 		return false;
 	}
 
 	$cmdline = @file_get_contents('/proc/' . $pid . '/cmdline');
 
 	// shortcut: without /proc (non-Linux) any live pid counts as a holder; a recycled pid then blocks until the row expires.
-	if ($cmdline === false || $cmdline === '') {
-		return true;
-	}
-
 	// A web request's on-demand table repair runs inside the web server.
-	return preg_match('#syslog_process\.php|syslog_batch_transfer\.php|upgrade_partitioning\.php|php-fpm|apache|httpd#', $cmdline) === 1;
+	return $cmdline === false || $cmdline === '' || preg_match('#syslog_process\.php|syslog_batch_transfer\.php|upgrade_partitioning\.php|php-fpm|apache|httpd#', $cmdline) === 1;
 }
 
 /**
