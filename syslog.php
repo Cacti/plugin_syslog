@@ -2427,6 +2427,10 @@ function syslog_filter(string $sql_where, string $tab): void {
 
 	$saved_default = (int) read_user_setting(syslog_saved_search_default_setting((string) get_request_var('tab')), 0);
 
+	// Without a leading blank choice the browser shows the first saved search as
+	// selected when none is active, and picking it fires no change event.
+	print "<option value='0'></option>";
+
 	foreach ($saved_groups as $saved_label => $saved_group) {
 		if (cacti_sizeof($saved_group)) {
 			print "<optgroup label='" . html_escape($saved_label) . "'>";
