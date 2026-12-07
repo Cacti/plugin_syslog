@@ -91,7 +91,7 @@ it('recommends the CLI upgrade and keeps the button enabled for a small syslog t
 	$output = cli_upgrade_advisor_output(10000);
 
 	expect($output)->toContain('the command line is the preferred upgrade method for large syslog tables')
-		->toContain('Run it as the web server user, which owns the Cacti log')
+		->toContain('Run ' . dirname(__DIR__, 2) . '/cli/syslog_schema.php --upgrade as the web server user, which owns the Cacti log')
 		->toContain('php ' . dirname(__DIR__, 2) . '/cli/syslog_schema.php --upgrade')
 		->toContain('LIMIT 10001')
 		->toContain('HIDDEN syslog_upgrade_confirm')
@@ -104,7 +104,7 @@ it('disables the browser upgrade for a syslog table over 10,000 records', functi
 	$output = cli_upgrade_advisor_output(250000);
 
 	expect($output)->toContain('more than 10,000 records, so the browser upgrade is disabled')
-		->toContain('php ' . dirname(__DIR__, 2) . '/cli/syslog_schema.php --upgrade</code>, then click Refresh to finish enabling the plugin.')
+		->toContain('php ' . dirname(__DIR__, 2) . '/cli/syslog_schema.php --upgrade</code>. Once the CLI process is complete, click Refresh to finish enabling the plugin.')
 		->not->toContain('HIDDEN syslog_upgrade_confirm')
 		->toMatch("/id='install'[^>]*disabled/")
 		->toContain("<input id='refresh' type='button' value='Refresh'")

@@ -335,7 +335,7 @@ function plugin_syslog_check_config(): bool {
 			syslog_upgrade_advisor((string) $installed, $version['version'], $cli_required);
 		} elseif ($cli_required) {
 			// The advisor disables its button; refuse a posted confirmation too.
-			raise_message('syslog_cli_upgrade', __('The syslog table holds more than %s records. To prevent timeouts, run %s, then enable the plugin again or click Refresh on the Upgrade Advisor.', number_format(syslog_upgrade_cli_row_threshold()), syslog_upgrade_cli_command(), 'syslog'), MESSAGE_LEVEL_ERROR);
+			raise_message('syslog_cli_upgrade', __('The syslog table holds more than %s records. To prevent timeouts, run %s. Once the CLI process is complete, enable the plugin again or click Refresh on the Upgrade Advisor.', number_format(syslog_upgrade_cli_row_threshold()), syslog_upgrade_cli_command(), 'syslog'), MESSAGE_LEVEL_ERROR);
 
 			return false;
 		}

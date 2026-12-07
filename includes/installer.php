@@ -18,7 +18,7 @@ function syslog_upgrade_cli_row_threshold(): int {
  * Whether the syslog table is too large to upgrade from the browser.
  *
  * Large ALTER TABLE statements can outlast the web server and PHP timeouts,
- * so such installs must upgrade with cli/syslog_schema.php --upgrade. The
+ * so such installs must upgrade with <plugin_dir>/cli/syslog_schema.php --upgrade. The
  * count stops one row past the threshold, so it stays cheap on huge tables.
  *
  * @return bool True when the syslog table holds more rows than the threshold.
@@ -75,10 +75,10 @@ function syslog_upgrade_advisor(string $installed, string $current, bool $cli_re
 	print '<tr><td>' . __('Upgrade Syslog from %s to %s? Existing messages and rules will be preserved. Schema changes may take time.', html_escape($installed), html_escape($current), 'syslog') . '</td></tr>';
 	$command = '<code>' . html_escape(syslog_upgrade_cli_command()) . '</code>';
 
-	print '<tr><td><strong>' . __('Note:', 'syslog') . '</strong> ' . __('To prevent timeouts caused by long-running alters on large tables, the command line is the preferred upgrade method for large syslog tables. Run it as the web server user, which owns the Cacti log; as any other user Cacti stops before the upgrade starts: %s', $command, 'syslog') . '</td></tr>';
+	print '<tr><td><strong>' . __('Note:', 'syslog') . '</strong> ' . __('To prevent timeouts caused by long-running alters on large tables, the command line is the preferred upgrade method for large syslog tables. Run %s/cli/syslog_schema.php --upgrade as the web server user, which owns the Cacti log; as any other user Cacti stops before the upgrade starts: %s', html_escape(dirname(__DIR__)), $command, 'syslog') . '</td></tr>';
 
 	if ($cli_required) {
-		print "<tr><td class='textError'>" . __('The syslog table holds more than %s records, so the browser upgrade is disabled. Run %s, then click Refresh to finish enabling the plugin.', number_format(syslog_upgrade_cli_row_threshold()), $command, 'syslog') . '</td></tr>';
+		print "<tr><td class='textError'>" . __('The syslog table holds more than %s records, so the browser upgrade is disabled. Run %s. Once the CLI process is complete, click Refresh to finish enabling the plugin.', number_format(syslog_upgrade_cli_row_threshold()), $command, 'syslog') . '</td></tr>';
 	}
 
 	html_end_box();
