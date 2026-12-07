@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-03 11:51-0500\n"
+"POT-Creation-Date: 2026-12-06 21:27-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>>\n"
 "Language-Team: Cacti Developers <developers@cacti.net>\n"
@@ -574,6 +574,20 @@ msgid "Upgrade Syslog from %s to %s? Existing messages and rules will be preserv
 msgstr ""
 
 #: includes/installer.php
+msgid "Note:"
+msgstr ""
+
+#: includes/installer.php
+#, php-format
+msgid "To prevent timeouts caused by long-running alters on large tables, the command line is the preferred upgrade method for large syslog tables. Run %s/cli/syslog_schema.php --upgrade as the web server user, which owns the Cacti log; as any other user Cacti stops before the upgrade starts: %s"
+msgstr ""
+
+#: includes/installer.php
+#, php-format
+msgid "The syslog table holds more than %s records, so the browser upgrade is disabled. Run %s. Once the CLI process is complete, click Refresh to finish enabling the plugin."
+msgstr ""
+
+#: includes/installer.php
 msgid "What upgrade/install type do you wish to use"
 msgstr ""
 
@@ -756,6 +770,15 @@ msgstr ""
 #: syslog_recommendations.php syslog_removal.php syslog_reports.php
 #: syslog_saved_searches.php
 msgid "Cancel"
+msgstr ""
+
+#: includes/installer.php
+msgid "Check again whether the command line upgrade has run, and finish enabling the plugin if it has"
+msgstr ""
+
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
+#: syslog.php
+msgid "Refresh"
 msgstr ""
 
 #: includes/navigation.php includes/settings.php
@@ -1627,10 +1650,6 @@ msgstr ""
 msgid "Last %d Months"
 msgstr ""
 
-#: lib/syslog_dashboard.php lib/syslog_thresholds.php syslog.php
-msgid "Refresh"
-msgstr ""
-
 #: lib/syslog_dashboard.php
 msgid "My Dashboards"
 msgstr ""
@@ -1863,6 +1882,11 @@ msgstr ""
 
 #: setup.php
 msgid "Aria storage cannot be used when any Remote Data Collector option is enabled. Select InnoDB or disable all Remote Data Collector options."
+msgstr ""
+
+#: setup.php
+#, php-format
+msgid "The syslog table holds more than %s records. To prevent timeouts, run %s. Once the CLI process is complete, enable the plugin again or click Refresh on the Upgrade Advisor."
 msgstr ""
 
 #: setup.php

@@ -115,6 +115,8 @@ mkdir($fixture . '/include', 0700, true);
 mkdir($fixture . '/plugins/syslog/cli', 0700, true);
 mkdir($fixture . '/plugins/syslog/includes', 0700, true);
 copy($root . '/cli/syslog_schema.php', $fixture . '/plugins/syslog/cli/syslog_schema.php');
+// The real progress reporter: self-contained, it prints each upgrade step.
+copy($root . '/includes/progress.php', $fixture . '/plugins/syslog/includes/progress.php');
 file_put_contents($fixture . '/include/cli_check.php', '<?php define("COPYRIGHT_YEARS", "Copyright (C) 2004-2026 The Cacti Group"); $config = ["poller_id" => getenv("SYSLOG_TEST_REMOTE") ? 2 : 1];');
 file_put_contents($fixture . '/plugins/syslog/setup.php', <<<'STUB'
 <?php
@@ -176,7 +178,17 @@ try {
 	putenv('SYSLOG_TEST_REMOTE');
 	putenv('SYSLOG_TEST_AUDIT');
 	check(run_cli($fixture)[0] === 0, 'CLI repair failed');
-	check(run_cli($fixture, ['--upgrade'])[0] === 0, 'CLI upgrade failed');
+	[$status, $output] = run_cli($fixture, ['--upgrade']);
+	check($status === 0, 'CLI upgrade failed');
+	foreach (['Upgrading Syslog schema to version 5.0', 'Step 1 of 3: Creating missing tables', 'Step 2 of 3: Running schema migrations',
+		'Step 3 of 3: Checking that all required tables exist.', 'Syslog schema upgrade completed in '] as $step) {
+		check(strpos($output, $step) !== false, 'CLI upgrade did not report: ' . $step);
+	}
+	putenv('SYSLOG_TEST_UPGRADE_FAILURE=1');
+	[$status, $output] = run_cli($fixture, ['--upgrade']);
+	check($status === 1 && preg_match('/ERROR: Syslog schema upgrade failed after \d+\.\ds; check the Cacti log\./', $output) === 1,
+		'CLI upgrade failure did not report its elapsed time');
+	putenv('SYSLOG_TEST_UPGRADE_FAILURE');
 	check(run_cli($fixture, ['--repair', '--upgrade'])[0] === 0, 'Combined switches failed');
 	check(run_cli($fixture, [])[0] === 1, 'CLI ran without an explicit action');
 	foreach (['--help', '-h', '-H'] as $flag) {

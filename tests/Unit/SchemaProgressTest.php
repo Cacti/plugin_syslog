@@ -12,17 +12,68 @@
  * ALTER on a large table does not look like a hung script.
  */
 
-function schema_progress_output(string $body): string {
-	$progress = dirname(__DIR__, 2) . '/includes/progress.php';
-	$script   = tempnam(sys_get_temp_dir(), 'syslog-progress-');
+/**
+ * Run plugin code in a child PHP process and return what it printed.
+ *
+ * The child records its line coverage into a Clover fragment beside the main
+ * report, which tests/bin/patch-coverage.php merges, so includes/progress.php
+ * and includes/database.php count as covered. With $through_database the real
+ * includes/database.php is loaded over stubbed Cacti core db_* calls;
+ * otherwise includes/progress.php is loaded with a stubbed row lookup.
+ */
+function schema_progress_output(string $body, bool $through_database = false): string {
+	$root   = dirname(__DIR__, 2);
+	$script = tempnam(sys_get_temp_dir(), 'syslog-progress-');
 
-	file_put_contents($script, '<?php
-		$GLOBALS["syslogdb_default"] = "cacti";
+	if ($through_database) {
+		$load = '
+		function db_fetch_cell_prepared($sql, $params = [], $col = "", $log = true, $cnn = null) {
+			print "LOOKUP " . $params[1] . "\n";
+			return $params[1] === "syslog" ? 2500000 : 12;
+		}
+		function db_execute($sql, $log = true, $cnn = null) { print "EXECUTE " . $sql . "\n"; return true; }
+		function db_execute_prepared($sql, $params = [], $log = true, $cnn = null) { print "PREPARED " . $sql . "\n"; return false; }
+		require ' . var_export($root . '/includes/database.php', true) . ';';
+	} else {
+		$load = '
 		function syslog_db_fetch_cell_prepared($sql, $params = [], $col = "", $log = true) {
 			print "LOOKUP " . $params[1] . "\n";
 			return $params[1] === "syslog" ? 2500000 : 12;
 		}
-		require ' . var_export($progress, true) . ';
+		require ' . var_export($root . '/includes/progress.php', true) . ';';
+	}
+
+	file_put_contents($script, '<?php
+		$coverage_dir = ' . var_export($root . '/coverage', true) . ';
+
+		if (function_exists("xdebug_start_code_coverage")) {
+			if (!is_dir($coverage_dir)) {
+				mkdir($coverage_dir, 0777, true);
+			}
+
+			$fragment = $coverage_dir . "/clover-schema-progress-" . bin2hex(random_bytes(6)) . ".xml";
+			xdebug_start_code_coverage(XDEBUG_CC_UNUSED | XDEBUG_CC_DEAD_CODE);
+
+			register_shutdown_function(function () use ($fragment) {
+				$xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<coverage generated=\"" . time() . "\">\n <project timestamp=\"" . time() . "\" name=\"Schema Progress Fragment\">\n";
+
+				foreach (xdebug_get_code_coverage() as $file => $lines) {
+					$xml .= "  <file name=\"" . htmlspecialchars($file) . "\">\n";
+
+					foreach ($lines as $number => $data) {
+						$xml .= "   <line num=\"" . (int) $number . "\" type=\"stmt\" count=\"" . (is_array($data) ? (int) ($data[0] ?? 0) : (int) $data) . "\"/>\n";
+					}
+
+					$xml .= "  </file>\n";
+				}
+
+				file_put_contents($fragment, $xml . " </project>\n</coverage>\n");
+			});
+		}
+
+		$GLOBALS["syslogdb_default"] = "cacti";
+		$GLOBALS["syslog_cnn"] = null;
+		' . $load . '
 		' . $body);
 
 	try {
@@ -36,6 +87,7 @@ function schema_progress_output(string $body): string {
 
 it('prints nothing unless a CLI turns progress on', function () {
 	$output = schema_progress_output('
+		syslog_schema_progress("not shown");
 		var_dump(syslog_schema_progress_sql("ALTER TABLE `cacti`.`syslog` ADD INDEX x (x)", fn() => true));
 		var_dump(syslog_schema_progress_step("Creating table: syslog_logs", fn() => true));
 	');
@@ -84,6 +136,58 @@ it('formats long elapsed times in minutes and seconds', function () {
 	');
 
 	expect($output)->toBe('4.2s|12m 35s');
+});
+
+it('reports a table create or update step with its outcome', function () {
+	$output = schema_progress_output('
+		syslog_schema_progress_enable();
+		var_dump(syslog_schema_progress_step("Updating table structure: syslog_alert", fn() => true));
+		var_dump(syslog_schema_progress_step("Creating table: syslog_logs", fn() => false));
+	');
+
+	expect($output)->toMatch('/\] Updating table structure: syslog_alert \.\.\.\n.*  done in \d+\.\ds\nbool\(true\)/')
+		->toMatch('/\] Creating table: syslog_logs \.\.\.\n.*  FAILED after \d+\.\ds\nbool\(false\)/');
+});
+
+it('shortens a long statement and skips the size lookup without a table name', function () {
+	$output = schema_progress_output('
+		syslog_schema_progress_enable();
+		syslog_schema_progress_sql("CREATE TABLE IF NOT EXISTS syslog_logs (" . str_repeat("a int, ", 30) . "z int)", fn() => true);
+	');
+
+	expect($output)->toContain('Running: CREATE TABLE IF NOT EXISTS syslog_logs (a int, ')
+		->toContain(' [...] ...')
+		->not->toContain('LOOKUP')
+		->not->toContain('z int)');
+});
+
+it('flushes each line through an active output buffer', function () {
+	$output = schema_progress_output('
+		$seen = [];
+		ob_start(function ($chunk) use (&$seen) { $seen[] = $chunk; return ""; });
+		syslog_schema_progress_enable();
+		syslog_schema_progress("first");
+		$count = count($seen);
+		ob_end_clean();
+		print $count . "|" . implode("", $seen);
+	');
+
+	expect($output)->toMatch('/^1\|\[\d\d:\d\d:\d\d\] first$/');
+});
+
+it('reports schema statements run through the syslog database wrappers', function () {
+	$output = schema_progress_output('
+		var_dump(syslog_db_execute("ALTER TABLE `cacti`.`syslog` ADD INDEX x (x)"));
+		syslog_schema_progress_enable();
+		var_dump(syslog_db_execute("ALTER TABLE `cacti`.`syslog` ADD INDEX x (x)"));
+		var_dump(syslog_db_execute_prepared("DROP TABLE IF EXISTS syslog_logs", []));
+		var_dump(syslog_db_execute("UPDATE syslog_alert SET hash = 1"));
+	', true);
+
+	expect($output)->toStartWith("EXECUTE ALTER TABLE `cacti`.`syslog` ADD INDEX x (x)\nbool(true)\n")
+		->toMatch('/\] Running: ALTER TABLE `cacti`\.`syslog` ADD INDEX x \(x\) \.\.\.\nLOOKUP syslog\n.*about 2,500,000 rows.*\nEXECUTE ALTER TABLE `cacti`\.`syslog` ADD INDEX x \(x\)\n.*  done in \d+\.\ds\nbool\(true\)/')
+		->toMatch('/\] Running: DROP TABLE IF EXISTS syslog_logs \.\.\.\nPREPARED DROP TABLE IF EXISTS syslog_logs\n.*  FAILED after \d+\.\ds\nbool\(false\)/')
+		->toEndWith("EXECUTE UPDATE syslog_alert SET hash = 1\nbool(true)");
 });
 
 it('reports each CLI upgrade step', function () {
