@@ -107,10 +107,9 @@ function syslog_schema_progress_describe_sql(string $sql): ?array {
 		$table = $match[1];
 	}
 
-	return [
-		'summary' => strlen($flat) > 120 ? substr($flat, 0, 114) . ' [...]' : $flat,
-		'table'   => $table
-	];
+	$summary = strlen($flat) > 120 ? substr($flat, 0, 114) . ' [...]' : $flat;
+
+	return ['summary' => $summary, 'table' => $table];
 }
 
 /**
@@ -144,8 +143,9 @@ function syslog_schema_progress_sql(string $sql, callable $work): bool {
 	$start  = microtime(true);
 	$result = $work();
 
-	syslog_schema_progress('  ' . ($result ? 'done in ' : 'FAILED after ')
-		. syslog_schema_progress_elapsed(microtime(true) - $start));
+	$status = $result ? 'done in ' : 'FAILED after ';
+
+	syslog_schema_progress('  ' . $status . syslog_schema_progress_elapsed(microtime(true) - $start));
 
 	return $result;
 }
@@ -154,13 +154,14 @@ function syslog_schema_progress_sql(string $sql, callable $work): bool {
 function syslog_schema_progress_table_size(string $table): void {
 	global $syslogdb_default;
 
-	$rows = syslog_db_fetch_cell_prepared('SELECT TABLE_ROWS FROM information_schema.TABLES
-		WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?',
-		[$syslogdb_default, $table], '', false);
+	// Each statement stays on one line: the child processes that test this file
+	// report coverage per line, which multi-line statements would split.
+	$sql  = 'SELECT TABLE_ROWS FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?';
+	$rows = syslog_db_fetch_cell_prepared($sql, [$syslogdb_default, $table], '', false);
 
 	if (is_numeric($rows) && (int) $rows >= SYSLOG_SCHEMA_PROGRESS_LARGE_ROWS) {
-		syslog_schema_progress(sprintf('  Table %s holds about %s rows; this step can take a long time. '
-			. 'It is still working while no new line appears; SHOW FULL PROCESSLIST shows the running statement.',
-			$table, number_format((int) $rows)));
+		$warning = '  Table %s holds about %s rows; this step can take a long time. It is still working while no new line appears; SHOW FULL PROCESSLIST shows the running statement.';
+
+		syslog_schema_progress(sprintf($warning, $table, number_format((int) $rows)));
 	}
 }
