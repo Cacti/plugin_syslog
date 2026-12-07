@@ -56,8 +56,12 @@ function syslog_config_settings(): void {
 	$notification_lists = [0 => __('None', 'syslog')];
 
 	if (db_table_exists('plugin_notification_lists')) {
-		foreach (db_fetch_assoc('SELECT id, name FROM plugin_notification_lists ORDER BY name') as $list) {
-			$notification_lists[(int) $list['id']] = $list['name'];
+		$lists = db_fetch_assoc('SELECT id, name FROM plugin_notification_lists ORDER BY name');
+
+		if (is_array($lists)) {
+			foreach ($lists as $list) {
+				$notification_lists[(int) $list['id']] = $list['name'];
+			}
 		}
 	}
 

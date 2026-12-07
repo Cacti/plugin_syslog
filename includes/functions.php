@@ -275,7 +275,13 @@ function syslog_search_choices(): array {
 		$choices[$field]         = [];
 		$choices[$field . '_id'] = [];
 
-		foreach (syslog_db_fetch_assoc("SELECT {$field}_id AS id, $field AS name FROM `$syslogdb_default`.`$table` ORDER BY $field") as $record) {
+		$records = syslog_db_fetch_assoc("SELECT {$field}_id AS id, $field AS name FROM `$syslogdb_default`.`$table` ORDER BY $field");
+
+		if (!is_array($records)) {
+			continue;
+		}
+
+		foreach ($records as $record) {
 			$choices[$field . '_id'][] = [(string) $record['id'], $record['name'] . ' (' . $record['id'] . ')'];
 			$choices[$field][]         = [$record['name'], $record['name']];
 		}
@@ -7007,6 +7013,29 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 }
 
 /**
+ * syslog_approx_sql - Fill the placeholders of a prepared statement with its
+ * params, for display when the statement fails.
+ *
+ * A '?' inside a quoted string literal is not a placeholder, and placeholders
+ * left over once the params run out stay as they are.  Neither throws, unlike
+ * vsprintf(), which an SQL Expression rule containing a literal '?' made fail
+ * with a ValueError.
+ *
+ * @param string           $sql    The prepared statement
+ * @param array<int,mixed> $params The params bound to its placeholders
+ *
+ * @return string The statement with the params filled in
+ */
+function syslog_approx_sql(string $sql, array $params): string {
+	$params = array_values($params);
+	$index  = 0;
+
+	return (string) preg_replace_callback('/\'(?:[^\'\\\\]|\\\\.)*\'|"(?:[^"\\\\]|\\\\.)*"|\?/s', function ($match) use ($params, &$index) {
+		return ($match[0] === '?' && array_key_exists($index, $params)) ? (string) $params[$index++] : $match[0];
+	}, $sql);
+}
+
+/**
  * syslog_get_alert_sql - Get the SQL and params for the alert to
  * checi.
  *
@@ -7624,6 +7653,10 @@ function syslog_resolve_incoming_hosts($max_seq, $seq_start = 0, $seq_end = 0, $
 			WHERE `status` = 1
 			AND `seq` <= ?",
 			[$max_seq]);
+	}
+
+	if (!is_array($hosts)) {
+		return 0;
 	}
 
 	$resolved_count = 0;
