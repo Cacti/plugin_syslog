@@ -30,35 +30,16 @@ if (!syslog_connect()) {
 	exit(1);
 }
 
-$sli = read_config_option('syslog_last_incoming');
-$slt = read_config_option('syslog_last_total');
+$sli = (int) read_config_option('syslog_last_incoming');
+$slt = (int) read_config_option('syslog_last_total');
 
 $line   = syslog_db_fetch_row("SHOW TABLE STATUS LIKE 'syslog_incoming'");
-$i_rows = $line['Auto_increment'];
+$i_rows = is_array($line) && isset($line['Auto_increment']) ? (int) $line['Auto_increment'] : 0;
 
 $line       = syslog_db_fetch_row("SHOW TABLE STATUS LIKE 'syslog'");
-$total_rows = $line['Auto_increment'];
+$total_rows = is_array($line) && isset($line['Auto_increment']) ? (int) $line['Auto_increment'] : 0;
 
-if ($sli == '') {
-	$sql = "REPLACE INTO settings VALUES ('syslog_last_incoming','$i_rows')";
-} else {
-	$sql = "UPDATE settings SET value='$i_rows' WHERE name='syslog_last_incoming'";
-}
-db_execute($sql);
-
-if ($slt == '') {
-	$sql = "REPLACE INTO settings VALUES ('syslog_last_total','$total_rows')";
-} else {
-	$sql = "UPDATE settings SET value='$total_rows' WHERE name='syslog_last_total'";
-}
-db_execute($sql);
-
-if ($sli == '') {
-	$sli = 0;
-}
-
-if ($slt == '') {
-	$slt = 0;
-}
+set_config_option('syslog_last_incoming', (string) $i_rows);
+set_config_option('syslog_last_total', (string) $total_rows);
 
 print 'total:' . ($total_rows - $slt) . ' incoming:' . ($i_rows - $sli);

@@ -66,7 +66,7 @@ function plugin_syslog_install() {
 	syslog_connect();
 
 	/** @var string $syslogdb_default The name of the Syslog database, defined in the Syslog config file. */
-	$syslog_exists = sizeof(syslog_db_fetch_row("SHOW TABLES FROM `$syslogdb_default` LIKE 'syslog'"));
+	$syslog_exists = cacti_sizeof(syslog_db_fetch_row("SHOW TABLES FROM `$syslogdb_default` LIKE 'syslog'"));
 
 	// ================= input validation =================
 	get_filter_request_var('days');

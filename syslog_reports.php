@@ -104,7 +104,7 @@ function form_save(): void {
 	if ((isset_request_var('save_component_report')) && (isempty_request_var('add_dq_y'))) {
 		$reportid = api_syslog_report_save(get_filter_request_var('id'), get_nfilter_request_var('name'),
 			get_nfilter_request_var('type'), get_nfilter_request_var('message'),
-			get_nfilter_request_var('timespan'), get_nfilter_request_var('timepart'),
+			(int) get_filter_request_var('timespan'), (int) get_filter_request_var('timepart'),
 			get_nfilter_request_var('body'), get_nfilter_request_var('email'),
 			get_nfilter_request_var('notes'), get_nfilter_request_var('enabled'),
 			get_nfilter_request_var('notify'));
@@ -322,7 +322,7 @@ function api_syslog_report_save($id, string $name, string $type, string $message
 	$save['name']     = form_input_validate($name,     'name',     '', false, 3);
 	$save['type']     = form_input_validate($type,     'type',     '', false, 3);
 	$save['message']  = form_input_validate($message,  'message',  '', false, 3);
-	$save['timespan'] = form_input_validate($timespan, 'timespan', '', false, 3);
+	$save['timespan'] = form_input_validate($timespan, 'timespan', '^(86400|604800)$', false, 3);
 	$save['timepart'] = form_input_validate($timepart, 'timepart', '', false, 3);
 	$save['body']     = form_input_validate($body,     'body',     '', true, 3);
 	$save['email']    = form_input_validate($email,    'email',    '', true, 3);
@@ -341,10 +341,7 @@ function api_syslog_report_save($id, string $name, string $type, string $message
 			$sql_sql    = is_string($sql['sql']) ? $sql['sql'] : '';
 			$sql_params = is_array($sql['params']) ? $sql['params'] : [];
 
-			$db_sql     = str_replace('%', '|||||', $sql_sql);
-			$db_sql     = str_replace('?', '%s', $db_sql);
-			$approx_sql = vsprintf($db_sql, $sql_params);
-			$approx_sql = str_replace('|||||', '%', $approx_sql);
+			$approx_sql = syslog_approx_sql($sql_sql, $sql_params);
 
 			$results = syslog_db_fetch_assoc_prepared($sql_sql, $sql_params, false);
 
@@ -531,7 +528,7 @@ function syslog_action_edit(): void {
 			'description'   => __('How often should this Report be sent to the distribution list?', 'syslog'),
 			'value'         => '|arg1:timespan|',
 			'array'         => $syslog_freqs,
-			'default'       => 'del'
+			'default'       => '86400'
 		],
 		'timepart' => [
 			'method'        => 'drop_array',
@@ -539,7 +536,7 @@ function syslog_action_edit(): void {
 			'description'   => __('What time of day should this report be sent?', 'syslog'),
 			'value'         => '|arg1:timepart|',
 			'array'         => $syslog_times,
-			'default'       => 'del'
+			'default'       => '0'
 		],
 		'spacer1' => [
 			'method'        => 'spacer',

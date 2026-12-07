@@ -415,10 +415,7 @@ function api_syslog_alert_save($id, $name, $method, $level, $num, $type, $messag
 		$sql = syslog_get_alert_sql($save, 100);
 
 		if (cacti_sizeof($sql)) {
-			$db_sql     = (string) str_replace('%', '|||||', $sql['sql']);
-			$db_sql     = str_replace('?', '%s', $db_sql);
-			$approx_sql = vsprintf($db_sql, $sql['params']);
-			$approx_sql = str_replace('|||||', '%', $approx_sql);
+			$approx_sql = syslog_approx_sql((string) $sql['sql'], (array) $sql['params']);
 
 			$results = syslog_db_fetch_assoc_prepared($sql['sql'], $sql['params'], false);
 
