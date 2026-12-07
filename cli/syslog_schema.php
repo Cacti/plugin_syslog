@@ -25,6 +25,7 @@
 include(__DIR__ . '/../../../include/cli_check.php');
 require_once(dirname(__DIR__) . '/setup.php');
 require_once(dirname(__DIR__) . '/includes/schema.php');
+require_once(dirname(__DIR__) . '/includes/progress.php');
 require_once(dirname(__DIR__) . '/includes/settings.php');
 
 // process calling arguments
@@ -103,7 +104,18 @@ exit($exit_code);
  * @return bool Whether the migrations and final table audit succeeded.
  */
 function syslog_schema_repair_database(): bool {
-	print 'Upgrading Syslog schema and repairing missing tables...' . PHP_EOL;
+	global $syslogdb_default;
+
+	$version = plugin_syslog_version();
+	$start   = microtime(true);
+
+	// Report every schema statement as it runs, so a long ALTER on a large
+	// table is visibly working rather than appearing to hang.
+	syslog_schema_progress_enable();
+	syslog_schema_progress(sprintf('Upgrading Syslog schema to version %s in database %s.',
+		trim($version['version']), $syslogdb_default));
+
+	syslog_schema_progress('Step 1 of 3: Creating missing tables and updating table structures.');
 	syslog_setup_table_new([
 		'upgrade_type' => 'upgrade',
 		'engine'       => read_config_option('syslog_install_engine') ?: 'InnoDB',
@@ -111,17 +123,25 @@ function syslog_schema_repair_database(): bool {
 		'days'         => read_config_option('syslog_install_days')
 	], true);
 
+	syslog_schema_progress('Step 2 of 3: Running schema migrations and permission updates.');
+
 	if (!syslog_check_upgrade(true)) {
-		fwrite(STDERR, 'ERROR: Syslog schema upgrade failed; check the Cacti log.' . PHP_EOL);
+		syslog_schema_progress_enable(false);
+		fwrite(STDERR, 'ERROR: Syslog schema upgrade failed after '
+			. syslog_schema_progress_elapsed(microtime(true) - $start) . '; check the Cacti log.' . PHP_EOL);
 
 		return false;
 	}
 
+	syslog_schema_progress('Step 3 of 3: Checking that all required tables exist.');
 	$success = syslog_schema_report_audit_results(false);
 
 	if ($success) {
-		print 'Syslog schema upgrade completed; all required tables exist.' . PHP_EOL;
+		syslog_schema_progress('Syslog schema upgrade completed in '
+			. syslog_schema_progress_elapsed(microtime(true) - $start) . '; all required tables exist.');
 	}
+
+	syslog_schema_progress_enable(false);
 
 	return $success;
 }
@@ -196,7 +216,8 @@ function syslog_schema_display_help(): void {
 
 	print PHP_EOL . 'usage: syslog_schema.php --audit | --repair | --upgrade' . PHP_EOL . PHP_EOL;
 	print 'Cacti utility for auditing and repairing the Syslog database schema.' . PHP_EOL;
-	print 'Repair and upgrade preserve existing data and preferences.' . PHP_EOL . PHP_EOL;
+	print 'Repair and upgrade preserve existing data and preferences, and print each' . PHP_EOL;
+	print 'schema step as it runs with its elapsed time.' . PHP_EOL . PHP_EOL;
 	print 'Options:' . PHP_EOL;
 	print '    --audit   - Report missing tables without changing the schema.' . PHP_EOL;
 	print '    --repair  - Repair missing tables and rerun schema migrations.' . PHP_EOL;
