@@ -24,7 +24,10 @@ function syslogDashboardPost(data, done) {
 			return;
 		}
 		if (done) done(result);
-	}).fail(function() {
+	}).fail(function(xhr, textStatus) {
+		// Cacti aborts every pending request ($.ajaxQ.abortAll) when the user
+		// navigates, including re-clicking this tab; that is not a failure.
+		if (textStatus === 'abort') return;
 		alert('Dashboard request failed.');
 	});
 }
