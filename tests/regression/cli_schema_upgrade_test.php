@@ -69,6 +69,7 @@ $lock_calls = [];
 $lock_free  = true;
 function register_process_start($tasktype, $taskname, $taskid = 0, $timeout = 300) { $GLOBALS['lock_calls'][] = 'acquire'; return $GLOBALS['lock_free']; }
 function unregister_process($tasktype, $taskname, $taskid = 0, $pid = -1) { $GLOBALS['lock_calls'][] = 'release'; }
+function syslog_master_peer_running($poller_id) { return false; }
 function cacti_log(...$args) {}
 function db_update_table($table, $definition, $create, $upgrade, $connection) { return true; }
 // syslog_setup_table_new() routes table creation through this wrapper; forward

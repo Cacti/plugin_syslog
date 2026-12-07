@@ -119,7 +119,8 @@ $helpers = file_get_contents(dirname(__DIR__, 2) . '/includes/functions.php');
 $helper_code = '';
 
 foreach (['syslog_partition_periods', 'syslog_partition_requested_granularity', 'syslog_partition_ahead_days_for',
-	'syslog_partition_server_limit', 'syslog_partition_projected_count', 'syslog_partition_settings_error'] as $helper) {
+	'syslog_partition_server_limit', 'syslog_partition_projected_count', 'syslog_partition_settings_error',
+	'syslog_master_peer_running'] as $helper) {
 	if (preg_match('/^function ' . $helper . '\(.*?^\}/ms', $helpers, $match) !== 1) {
 		throw new RuntimeException("Cannot find $helper");
 	}
