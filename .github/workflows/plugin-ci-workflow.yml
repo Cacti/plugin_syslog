@@ -232,6 +232,8 @@ jobs:
         php tests/regression/partition_rebuild_database_test.php
         php tests/regression/review_fixes_database_test.php
         php tests/regression/review_fixes_paths_database_test.php
+        php tests/regression/master_claim_database_test.php registry
+        php tests/regression/master_claim_database_test.php named
       working-directory: ${{ github.workspace }}/cacti/plugins/syslog
       env:
         SYSLOG_TEST_MYSQL_DSN: 'mysql:host=127.0.0.1;port=3306'

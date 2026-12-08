@@ -122,12 +122,14 @@ function syslog_upgrade_background_running(): bool {
 /**
  * Describe why a CLI schema upgrade failed, from the code it recorded.
  *
- * @param string $detail 'connect', 'migrations', 'audit' or 'interrupted'.
+ * @param string $detail 'connect', 'busy', 'migrations', 'audit' or 'interrupted'.
  */
 function syslog_upgrade_failure_reason(string $detail): string {
 	switch ($detail) {
 		case 'connect':
 			return __('it could not connect to the Syslog database', 'syslog');
+		case 'busy':
+			return __('a Syslog processing run, batch transfer or partition rebuild was still active', 'syslog');
 		case 'migrations':
 			return __('a schema migration failed', 'syslog');
 		case 'audit':

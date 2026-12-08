@@ -1125,7 +1125,7 @@ function syslog_check_upgrade(bool $force = false, bool $record_version = true):
 	if (syslog_db_column_exists('syslog_incoming', 'date')) {
 		syslog_db_execute("ALTER TABLE syslog_incoming
 			DROP COLUMN date,
-			CHANGE COLUMN `time` logtime timestamp default '0000-00-00';");
+			CHANGE COLUMN `time` logtime timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP;");
 	}
 
 	$alerts = syslog_db_fetch_assoc('SELECT *

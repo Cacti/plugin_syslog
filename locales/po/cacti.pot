@@ -569,6 +569,10 @@ msgid "it could not connect to the Syslog database"
 msgstr ""
 
 #: includes/installer.php
+msgid "a Syslog processing run, batch transfer or partition rebuild was still active"
+msgstr ""
+
+#: includes/installer.php
 msgid "a schema migration failed"
 msgstr ""
 

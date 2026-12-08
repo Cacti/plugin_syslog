@@ -1590,6 +1590,7 @@ function syslog_request_validation(string $current_tab, bool $force = false): vo
 	// Entering the page with no search in the session applies the default saved search.
 	$first_entry = !isset($_SESSION['sess_sl_' . $current_tab . '_rfilter']);
 	validate_store_request_vars($filters, 'sess_sl_' . $current_tab);
+	syslog_clamp_paging();
 
 	if (!array_key_exists((int) get_request_var('trimval'), syslog_trim_options())) {
 		set_request_var('trimval', '0');
@@ -2962,9 +2963,6 @@ function save_settings(): void {
 		'refresh',
 		'trimval',
 		'removal',
-		'efacility',
-		'priority',
-		'eprogram',
 		'grouping',
 		'predefined_timespan',
 		'predefined_timeshift',
@@ -2980,6 +2978,12 @@ function save_settings(): void {
 				set_user_setting('syslog_' . $v, get_request_var($v));
 			}
 		}
+	}
+
+	// Entry folds the retired dropdowns' stored defaults into the search;
+	// clear them so a saved default no longer adds a hidden condition.
+	foreach (['efacility', 'epriority', 'eprogram'] as $retired) {
+		set_user_setting('syslog_' . $retired, '-1');
 	}
 
 	syslog_request_validation($current_tab, true);

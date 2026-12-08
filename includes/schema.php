@@ -1142,7 +1142,7 @@ function syslog_ensure_table_structures(): bool {
 			// register as it so a concurrent run or rebuild excludes us.
 			$borrowed = empty($GLOBALS['syslog_master_registered']);
 
-			if ($borrowed && !register_process_start('syslog', 'master', (int) $config['poller_id'], 1200)) {
+			if ($borrowed && !syslog_master_claim((int) $config['poller_id'], 1200)) {
 				cacti_log("NOTE: Missing Syslog table '$table' was not repaired while a processing run or partition rebuild is active.", false, 'SYSLOG');
 
 				return false;
@@ -1150,13 +1150,16 @@ function syslog_ensure_table_structures(): bool {
 
 			if ($borrowed) {
 				$GLOBALS['syslog_master_registered'] = true;
+
+				// A fatal error skips the finally below, and a web worker outlives its request.
+				register_shutdown_function('unregister_process', 'syslog', 'master', (int) $config['poller_id'], getmypid());
 			}
 
 			try {
 				syslog_setup_table_new([], true);
 			} finally {
 				if ($borrowed) {
-					unregister_process('syslog', 'master', (int) $config['poller_id']);
+					syslog_master_release((int) $config['poller_id']);
 					unset($GLOBALS['syslog_master_registered']);
 				}
 			}

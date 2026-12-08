@@ -22,12 +22,24 @@
  +-------------------------------------------------------------------------+
 */
 
-chdir('../../');
-include('./include/cli_check.php');
-include_once('./lib/poller.php');
+// Run from any directory, as the other command line scripts do; a changed
+// working directory would also hide this run's script from the master claim.
+include(__DIR__ . '/../../include/cli_check.php');
+include_once(__DIR__ . '/../../lib/poller.php');
 include_once(__DIR__ . '/setup.php');
 
-syslog_connect();
+if (!api_plugin_is_enabled('syslog')) {
+	exit(0);
+}
+
+// Schema repair waits until this process holds the processing lock.
+define('SYSLOG_DEFER_SCHEMA_REPAIR', true);
+
+if (!syslog_connect()) {
+	cacti_log('ERROR: Syslog database is unavailable; skipping batch transfer.', false, 'SYSLOG');
+
+	exit(1);
+}
 
 /* Let it run for an hour if it has to, to clear up any big
  * bursts of incoming syslog events
@@ -81,48 +93,27 @@ if (cacti_sizeof($parms)) {
 $start_time      = microtime(true);
 $start_timestamp = time();
 
-// Connect to the Syslog Database
-global $syslog_cnn, $cnn_id, $database_default;
-global $database_hostname, $syslogdb_hostname, $syslogdb_default, $syslogdb_username, $syslogdb_password, $syslogdb_type;
-
-if (empty($syslog_cnn)) {
-	if ((strtolower($database_hostname) == strtolower($syslogdb_hostname)) &&
-		($database_default == $syslogdb_default)) {
-		// move on, using Cacti
-		$syslog_cnn = $cnn_id;
-	} else {
-		if (!isset($syslogdb_port)) {
-			$syslogdb_port = '3306';
-		}
-
-		if (!isset($syslogdb_retries)) {
-			$syslogdb_retries = '5';
-		}
-
-		if (!isset($syslogdb_ssl)) {
-			$syslogdb_ssl = false;
-		}
-
-		if (!isset($syslogdb_ssl_key)) {
-			$syslogdb_ssl_key = '';
-		}
-
-		if (!isset($syslogdb_ssl_cert)) {
-			$syslogdb_ssl_cert = '';
-		}
-
-		if (!isset($syslogdb_ssl_ca)) {
-			$syslogdb_ssl_ca = '';
-		}
-
-		$syslog_cnn = syslog_db_connect_real($syslogdb_hostname, $syslogdb_username, $syslogdb_password, $syslogdb_default, $syslogdb_type, $syslogdb_port, $syslogdb_retries, $syslogdb_ssl, $syslogdb_ssl_key, $syslogdb_ssl_cert, $syslogdb_ssl_ca);
-	}
-}
-
 // If Syslog Collection is Disabled, Exit Here
 if (read_config_option('syslog_enabled') == '') {
 	print "NOTE: Syslog record transferral and alerting/reporting is disabled.  Exiting\n";
 	exit -1;
+}
+
+// Share the processing master's lock so this never runs beside syslog_process.php.
+if (!syslog_master_claim((int) $config['poller_id'], 3600)) {
+	print "NOTE: Syslog processing is already running.  Exiting\n";
+	exit(0);
+}
+
+// Lets on-demand table repair know this process already holds the lock.
+$GLOBALS['syslog_master_registered'] = true;
+
+require_once(__DIR__ . '/includes/schema.php');
+
+if (!syslog_ensure_table_structures()) {
+	cacti_log('ERROR: Syslog schema is unavailable; skipping batch transfer.', false, 'SYSLOG');
+	syslog_master_release((int) $config['poller_id']);
+	exit(1);
 }
 
 // remove records that don't need to to be transferred
@@ -139,6 +130,8 @@ syslog_debug('Finished processing...');
 syslog_status_set('last_end_time', time());
 syslog_status_set('last_record_count', $syslog_removed + $syslog_xferred);
 syslog_status_record_runtime(microtime(true) - $start_time);
+
+syslog_master_release((int) $config['poller_id']);
 
 /**
  * display_version - displays version information

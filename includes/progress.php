@@ -188,7 +188,7 @@ function syslog_schema_progress_sql(string $sql, callable $work): bool {
  *
  * @param string $status  'running', 'failed' or 'complete'.
  * @param string $version The plugin version being upgraded to.
- * @param string $detail  Why the upgrade failed: 'connect', 'migrations' or 'audit'; empty otherwise.
+ * @param string $detail  Why the upgrade failed: 'connect', 'busy', 'migrations' or 'audit'; empty otherwise.
  */
 function syslog_schema_upgrade_result_record(string $status, string $version, string $detail = ''): void {
 	set_config_option('syslog_schema_upgrade_result', json_encode(['status' => $status, 'version' => $version, 'detail' => $detail, 'time' => time()]));

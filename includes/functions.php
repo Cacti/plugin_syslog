@@ -2874,6 +2874,299 @@ function syslog_processing_master_alive(int $pid): bool {
 }
 
 /**
+ * Whether a live $pid can be a process that borrows the ('syslog', 'master')
+ * registration: any PHP process (the poller, syslog_process.php,
+ * syslog_batch_transfer.php, syslog_counter.php, syslog_recovery.php and the
+ * cli/ scripts all run on the PHP CLI) or a web server running an on-demand
+ * table repair. Only used once the holder's registration has expired, to tell
+ * a slow holder from an unrelated program that reused the pid.
+ *
+ * @param int $pid The registered holder's process id.
+ *
+ * @return bool False only when /proc shows an unrelated program.
+ */
+function syslog_master_holder_is_peer(int $pid): bool {
+	$cmdline = is_readable('/proc/' . $pid . '/cmdline') ? @file_get_contents('/proc/' . $pid . '/cmdline') : false;
+
+	// Without /proc the holder cannot be shown to be unrelated.
+	return !is_string($cmdline) || $cmdline === '' || preg_match('#php|apache|httpd#i', basename(explode("\0", $cmdline)[0])) === 1;
+}
+
+/**
+ * The script file a PHP command line runs, from the arguments after the PHP
+ * binary: the value of -f, or the first argument that is not an option. Inline
+ * code (-r, -R, -B, -E), interactive or server modes, a script read from
+ * standard input and any option not recognised here give null, since a file
+ * name among such arguments is only data.
+ *
+ * @param array<int, string> $args The arguments after the PHP binary.
+ *
+ * @return string|null The script path as given, or null when there is none.
+ */
+function syslog_php_cli_script(array $args): ?string {
+	for ($i = 0, $count = count($args); $i < $count; $i++) {
+		$arg = $args[$i];
+
+		if ($arg === '' || $arg[0] !== '-') {
+			return $arg === '' ? null : $arg;
+		}
+
+		if (in_array($arg, ['-n', '-e', '-q', '-C', '-H'], true)) {
+			continue;
+		}
+
+		$flag = substr($arg, 0, 2);
+
+		// Options with a value, attached or as the next argument.
+		if (in_array($flag, ['-c', '-d', '-z', '-f'], true)) {
+			$value = strlen($arg) > 2 ? substr($arg, 2) : ($args[++$i] ?? '');
+
+			if ($flag === '-f') {
+				return $value === '' ? null : $value;
+			}
+
+			continue;
+		}
+
+		return null;
+	}
+
+	return null;
+}
+
+/**
+ * Whether /proc shows that $pid is a PHP process running the same script file
+ * as this process. Its executable must be PHP and the script it runs, resolved
+ * against its own working directory, must be the same real path as ours;
+ * anything that cannot be read or parsed counts as different, so an ambiguous
+ * holder is never signalled. Cacti before 1.2.32 and the plugin's fallback
+ * only test that a pid exists, which would signal any program that reused it.
+ *
+ * @param int $pid The registered holder's process id.
+ *
+ * @return bool False when the script differs or cannot be established.
+ */
+function syslog_master_holder_same_script(int $pid): bool {
+	$script  = (string) ($_SERVER['SCRIPT_FILENAME'] ?? '');
+	$self    = $script === '' ? false : realpath($script);
+	$proc    = '/proc/' . $pid;
+
+	if ($self === false || !is_dir($proc)) {
+		return false;
+	}
+
+	$exe     = @readlink($proc . '/exe');
+	$cwd     = @readlink($proc . '/cwd');
+	$cmdline = is_readable($proc . '/cmdline') ? @file_get_contents($proc . '/cmdline') : false;
+
+	if (!is_string($exe) || !is_string($cwd) || !is_string($cmdline) || stripos(basename($exe), 'php') === false) {
+		return false;
+	}
+
+	$run = syslog_php_cli_script(array_slice(explode("\0", rtrim($cmdline, "\0")), 1));
+
+	return $run !== null && realpath($run[0] === '/' ? $run : $cwd . '/' . $run) === $self;
+}
+
+/**
+ * Whether this host registered the ('syslog', 'master') row in $holder, so its
+ * pid names a process here. Cacti records the registering host from 1.2.32's
+ * process registry on; a row from an older core counts as local, as in core.
+ *
+ * @param array $holder The processes row.
+ *
+ * @return bool
+ */
+function syslog_master_holder_is_local(array $holder): bool {
+	return !function_exists('cacti_process_registry_row_is_local') || cacti_process_registry_row_is_local($holder);
+}
+
+/**
+ * Whether the ('syslog', 'master') registration in $holder may be removed so
+ * another process can claim it.
+ *
+ * A holder within its timeout is kept for as long as its process exists,
+ * whatever it runs. When liveness cannot be tested here, because posix_kill()
+ * is unavailable or another host registered the entry, only an expired entry
+ * is retired, and it is never signalled. An expired holder that /proc shows to
+ * run this same script is signalled, as register_process_start() would, but
+ * its entry is kept until it has exited; an expired holder that is another PHP
+ * or web server process is kept; only an exited holder or an unrelated program
+ * that reused the pid is retired.
+ *
+ * @param array $holder The processes row, with an 'expired' column.
+ *
+ * @return bool Whether the registration may be retired.
+ */
+function syslog_master_holder_retirable(array $holder): bool {
+	$pid     = (int) $holder['pid'];
+	$expired = (bool) $holder['expired'];
+
+	// Null when liveness cannot be tested here; EPERM (1) means the process exists under another user.
+	$alive = syslog_master_holder_is_local($holder) && function_exists('posix_kill') ? $pid > 0 && (posix_kill($pid, 0) || posix_get_last_error() === 1) : null;
+
+	// The server can still be running a statement an exited holder started.
+	if ($alive === false) {
+		syslog_master_holder_end_connection($holder);
+
+		return true;
+	}
+
+	// Liveness unknown: retired only once expired, and never signalled.
+	if ($alive === null) {
+		return $expired;
+	}
+
+	if (!$expired) {
+		return false;
+	}
+
+	if (syslog_master_holder_same_script($pid)) {
+		cacti_log(sprintf('ERROR: Syslog master process %d exceeded its %d second timeout and is being ended.', $pid, (int) $holder['timeout']), false, 'SYSLOG');
+
+		cacti_process_kill($pid, defined('SIGTERM') ? SIGTERM : 15);
+		syslog_master_holder_end_connection($holder);
+
+		return false;
+	}
+
+	return !syslog_master_holder_is_peer($pid);
+}
+
+/**
+ * End the database connection a local master holder recorded, through Cacti's
+ * cacti_process_kill_db_connection(), which only ends it while the server has
+ * been up since the holder registered. Cores before 1.2.32 record none.
+ *
+ * @param array $holder The processes row.
+ *
+ * @return void
+ */
+function syslog_master_holder_end_connection(array $holder): void {
+	if (function_exists('cacti_process_kill_db_connection')) {
+		cacti_process_kill_db_connection($holder);
+	}
+}
+
+/**
+ * Claim the ('syslog', 'master') registration that serializes
+ * syslog_process.php, syslog_batch_transfer.php, cli/upgrade_partitioning.php,
+ * cli/syslog_schema.php and on-demand table repair for one poller.
+ *
+ * From Cacti 1.2.32 the registry has a unique task key and register_process()
+ * reports whether its insert won, so the claim itself is the atomic step. A
+ * losing caller only ever retires the exact row (its id, pid and start time) of a
+ * holder syslog_master_holder_retirable() allows, then retries the insert, so
+ * two callers that both find a stale holder still admit only one. Older Cacti
+ * has no unique key, so the same check and the registration run under a named
+ * lock instead.
+ *
+ * Release with syslog_master_release(), which removes only this process's row.
+ *
+ * @param int $poller_id The poller whose master registration to claim.
+ * @param int $timeout   Seconds after which the registration counts as expired.
+ *
+ * @return bool True when this process now holds the registration.
+ */
+function syslog_master_claim(int $poller_id, int $timeout): bool {
+	if (function_exists('cacti_process_registry_ensure_table') && cacti_process_registry_ensure_table()) {
+		return syslog_master_claim_attempt($poller_id, $timeout, true);
+	}
+
+	$lock = (int) db_fetch_cell_prepared("SELECT GET_LOCK(CONCAT('syslog-master:', SHA1(CONCAT(DATABASE(), ':', ?))), 5)", [$poller_id]);
+
+	if ($lock !== 1) {
+		return false;
+	}
+
+	try {
+		return syslog_master_claim_attempt($poller_id, $timeout, false);
+	} finally {
+		db_fetch_cell_prepared("SELECT RELEASE_LOCK(CONCAT('syslog-master:', SHA1(CONCAT(DATABASE(), ':', ?))))", [$poller_id]);
+	}
+}
+
+/**
+ * The body of syslog_master_claim().
+ *
+ * @param int  $poller_id The poller whose master registration to claim.
+ * @param int  $timeout   Seconds after which the registration counts as expired.
+ * @param bool $unique    Whether the registry's unique task key admits one
+ *                        insert; otherwise the caller holds the named lock.
+ *
+ * @return bool True when this process now holds the registration.
+ */
+function syslog_master_claim_attempt(int $poller_id, int $timeout, bool $unique): bool {
+	$pid = (int) getmypid();
+
+	// The second attempt follows retiring a holder that is gone.
+	for ($attempt = 0; $attempt < 2; $attempt++) {
+		if ($unique && register_process('syslog', 'master', $poller_id, $pid, $timeout)) {
+			return true;
+		}
+
+		$holder = db_fetch_row_prepared('SELECT *,
+			UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP() AS expired
+			FROM processes
+			WHERE tasktype = ?
+			AND taskname = ?
+			AND taskid = ?',
+			['syslog', 'master', $poller_id]);
+
+		if (!cacti_sizeof($holder)) {
+			// The named lock keeps this check and insert together. Older cores'
+			// register_process() reports nothing, so read back whether the row is ours.
+			if (!$unique) {
+				register_process('syslog', 'master', $poller_id, $pid, $timeout);
+
+				return (int) db_fetch_cell_prepared('SELECT COUNT(*)
+					FROM processes
+					WHERE tasktype = ?
+					AND taskname = ?
+					AND taskid = ?
+					AND pid = ?',
+					['syslog', 'master', $poller_id, $pid]) > 0;
+			}
+
+			// Released between the insert and this read.
+			continue;
+		}
+
+		// A row with this pid from another host names a different process.
+		if (((int) $holder['pid'] === $pid && syslog_master_holder_is_local($holder)) || !syslog_master_holder_retirable($holder)) {
+			return false;
+		}
+
+		// The row's own id, where the core has one, with its pid and start time:
+		// never a row another caller or host registered after this read.
+		$params = ['syslog', 'master', $poller_id, (int) $holder['pid'], $holder['started'], $holder['id'] ?? 0];
+
+		db_execute_prepared('DELETE FROM processes
+			WHERE tasktype = ?
+			AND taskname = ?
+			AND taskid = ?
+			AND pid = ?
+			AND started = ?' . (isset($holder['id']) ? '
+			AND id = ?' : ''),
+			isset($holder['id']) ? $params : array_slice($params, 0, 5));
+	}
+
+	return false;
+}
+
+/**
+ * Release a registration taken by syslog_master_claim(). Only this process's
+ * row is removed, so a run whose row was retired cannot release its successor.
+ *
+ * @param int $poller_id The poller whose master registration to release.
+ *
+ * @return void
+ */
+function syslog_master_release(int $poller_id): void {
+	unregister_process('syslog', 'master', $poller_id, (int) getmypid());
+}
+
+/**
  * Hold a Syslog task in Cacti's process registry instead of a named lock.
  *
  * GET_LOCK() belongs to one database server, so two Galera nodes can grant
@@ -5638,49 +5931,53 @@ function syslog_manage_items($from_table, $to_table) {
 					syslog_debug(sprintf('Found   %5s - Message(s)', cacti_sizeof($move_records)));
 
 					if (cacti_sizeof($move_records)) {
-						$all_seq        = '';
 						$messages_moved = 0;
 
-						foreach ($move_records as $move_record) {
-							$all_seq = $all_seq . ', ' . $move_record['seq'];
-						}
+						// seq is BIGINT UNSIGNED: keep the decimal strings, which a PHP integer could
+						// narrow to a different message, and drop anything that is not one.
+						$seqs = array_filter(array_map('strval', array_column($move_records, 'seq')), 'ctype_digit');
 
-						$all_seq = preg_replace('/^,/i', '', $all_seq);
+						// Chunked so a rule matching a large history cannot exceed max_allowed_packet.
+						foreach (array_chunk($seqs, 10000) as $seq_chunk) {
+							$all_seq = implode(', ', $seq_chunk);
 
-						if (!syslog_db_execute('START TRANSACTION')) {
-							cacti_log("SYSLOG ERROR: Unable to start transaction for removal rule '" . $remove['message'] . "'", false, 'SYSLOG');
+							if (!syslog_db_execute('START TRANSACTION')) {
+								cacti_log("SYSLOG ERROR: Unable to start transaction for removal rule '" . $remove['message'] . "'", false, 'SYSLOG');
 
-							continue;
-						}
-
-						if (!syslog_db_execute("INSERT INTO `$syslogdb_default`.`$to_table`
-							(facility_id, priority_id, host_id, logtime, message, message_digest, threshold_breached, replication_source_poller_id, replication_source_event_id)
-							(SELECT facility_id, priority_id, host_id, logtime, message, MD5(message), threshold_breached, replication_source_poller_id, replication_source_event_id
-							FROM `$syslogdb_default`.`$from_table`
-							WHERE seq IN (" . $all_seq . '))')) {
-							syslog_db_execute('ROLLBACK');
-							cacti_log("SYSLOG ERROR: Rolled back removal rule '" . $remove['message'] . "' after move insert failed", false, 'SYSLOG');
-
-							continue;
-						}
-
-						$messages_moved = db_affected_rows($syslog_cnn);
-
-						if ($messages_moved > 0) {
-							if (!syslog_db_execute("DELETE FROM `$syslogdb_default`.`$from_table`
-								WHERE seq IN ($all_seq)")) {
-								syslog_db_execute('ROLLBACK');
-								cacti_log("SYSLOG ERROR: Rolled back removal rule '" . $remove['message'] . "' after move delete failed", false, 'SYSLOG');
-
-								continue;
+								break;
 							}
-						}
 
-						if (!syslog_db_execute('COMMIT')) {
-							syslog_db_execute('ROLLBACK');
-							cacti_log("SYSLOG ERROR: Unable to commit transaction for removal rule '" . $remove['message'] . "'", false, 'SYSLOG');
+							if (!syslog_db_execute("INSERT INTO `$syslogdb_default`.`$to_table`
+								(facility_id, priority_id, host_id, logtime, message, message_digest, threshold_breached, replication_source_poller_id, replication_source_event_id)
+								(SELECT facility_id, priority_id, host_id, logtime, message, MD5(message), threshold_breached, replication_source_poller_id, replication_source_event_id
+								FROM `$syslogdb_default`.`$from_table`
+								WHERE seq IN (" . $all_seq . '))')) {
+								syslog_db_execute('ROLLBACK');
+								cacti_log("SYSLOG ERROR: Rolled back removal rule '" . $remove['message'] . "' after move insert failed", false, 'SYSLOG');
 
-							continue;
+								break;
+							}
+
+							$chunk_moved = db_affected_rows($syslog_cnn);
+
+							if ($chunk_moved > 0) {
+								if (!syslog_db_execute("DELETE FROM `$syslogdb_default`.`$from_table`
+									WHERE seq IN ($all_seq)")) {
+									syslog_db_execute('ROLLBACK');
+									cacti_log("SYSLOG ERROR: Rolled back removal rule '" . $remove['message'] . "' after move delete failed", false, 'SYSLOG');
+
+									break;
+								}
+							}
+
+							if (!syslog_db_execute('COMMIT')) {
+								syslog_db_execute('ROLLBACK');
+								cacti_log("SYSLOG ERROR: Unable to commit transaction for removal rule '" . $remove['message'] . "'", false, 'SYSLOG');
+
+								break;
+							}
+
+							$messages_moved += $chunk_moved;
 						}
 
 						$xferred += $messages_moved;
@@ -9478,6 +9775,25 @@ function syslog_message_details(string $source, $id, string $logtime = ''): arra
 		'rules'           => syslog_message_rule_links($record['id'], $source, $record['received'], $record['device']),
 		'recommendations' => $recommendations
 	];
+}
+
+/**
+ * Reset out-of-range rows/page request values to their defaults, so that
+ * rows=0 cannot divide by zero in html_nav_bar() and a negative rows or
+ * page cannot build a negative SQL LIMIT. Call after validate_store_request_vars().
+ *
+ * @return void
+ */
+function syslog_clamp_paging(): void {
+	$rows = (int) get_request_var('rows');
+
+	if ($rows === 0 || $rows < -2) {
+		set_request_var('rows', '-1');
+	}
+
+	if ((int) get_request_var('page') < 1) {
+		set_request_var('page', '1');
+	}
 }
 
 /**

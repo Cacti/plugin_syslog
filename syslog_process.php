@@ -240,7 +240,7 @@ if ($config['poller_id'] > 1) {
  * Register the start of the syslog process, or if it's found to still be
  * running exit until such time as the syslog process times out.
  */
-if (!register_process_start('syslog', 'master', $config['poller_id'], 1200)) {
+if (!syslog_master_claim((int) $config['poller_id'], 1200)) {
 	exit(0);
 }
 
@@ -254,7 +254,7 @@ require_once(__DIR__ . '/includes/schema.php');
 
 if (!syslog_ensure_table_structures()) {
 	cacti_log('ERROR: Syslog schema is unavailable; skipping processing.', false, 'SYSLOG');
-	unregister_process('syslog', 'master', $config['poller_id']);
+	syslog_master_release((int) $config['poller_id']);
 	exit(1);
 }
 
@@ -264,7 +264,7 @@ if ($config['poller_id'] > 1) {
 
 	if (!syslog_replicate_in()) {
 		cacti_log('ERROR: Syslog rule synchronization failed; skipping processing.', false, 'SYSLOG');
-		unregister_process('syslog', 'master', $config['poller_id']);
+		syslog_master_release((int) $config['poller_id']);
 		exit(1);
 	}
 }
@@ -516,7 +516,7 @@ syslog_status_record_runtime(microtime(true) - $start_time);
  * unregister the syslog process entry so the next poller
  * run can lock the process.
  */
-unregister_process('syslog', 'master', $config['poller_id']);
+syslog_master_release((int) $config['poller_id']);
 
 exit(0);
 
@@ -548,7 +548,7 @@ function sig_handler($signo) {
 
 			syslog_kill_workers();
 
-			unregister_process('syslog', 'master', $config['poller_id']);
+			syslog_master_release((int) $config['poller_id']);
 
 			exit(1);
 

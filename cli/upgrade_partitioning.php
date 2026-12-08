@@ -179,9 +179,9 @@ function syslog_upart_run(bool $confirm, bool $convert_ms, bool $preserve_data =
 	global $config;
 
 	// A rebuild can run far longer than the default process timeout; a large
-	// timeout keeps register_process_start() from treating this run as stale
-	// and killing it, while the live-worker check below still prevents takeover.
-	if (!register_process_start('syslog', 'master', (int) $config['poller_id'], 86400)) {
+	// timeout keeps a later claim from treating this run as stale and ending
+	// it, while the live-worker check below still prevents takeover.
+	if (!syslog_master_claim((int) $config['poller_id'], 86400)) {
 		fwrite(STDERR, 'ERROR: A Syslog processing run or another rebuild is still active; wait for it to finish, then retry. No changes were made.' . PHP_EOL);
 
 		return false;
@@ -202,7 +202,7 @@ function syslog_upart_run(bool $confirm, bool $convert_ms, bool $preserve_data =
 
 		return syslog_upart_run_locked($confirm, $convert_ms, $preserve_data, $engines[strtolower($engine)], (int) $days, $ahead, $granularity, $limit, $partition !== null, $source_zone);
 	} finally {
-		unregister_process('syslog', 'master', (int) $config['poller_id']);
+		syslog_master_release((int) $config['poller_id']);
 		unset($GLOBALS['syslog_master_registered']);
 	}
 }

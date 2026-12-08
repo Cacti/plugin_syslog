@@ -23,6 +23,11 @@
 */
 
 include(__DIR__ . '/../../../include/cli_check.php');
+
+// Connecting must not repair tables: a repair runs below only once this
+// process holds the master registration, and an audit changes nothing.
+define('SYSLOG_DEFER_SCHEMA_REPAIR', true);
+
 require_once(dirname(__DIR__) . '/setup.php');
 require_once(dirname(__DIR__) . '/includes/schema.php');
 require_once(dirname(__DIR__) . '/includes/progress.php');
@@ -85,8 +90,7 @@ if (!defined('SYSLOG_CONFIG')) {
 
 $database_last_error = '';
 
-// Report repair and upgrade work from the first connection on: connecting can
-// already repair the schema of an enabled install. An audit stays silent.
+// Report repair and upgrade work as it runs. An audit stays silent.
 syslog_schema_progress_enable($repair || $upgrade);
 
 // Registering refuses a second concurrent repair or upgrade and lets the
@@ -105,7 +109,28 @@ if (!syslog_connect()) {
 		syslog_schema_upgrade_result_record('failed', trim($version['version']), 'connect');
 	}
 } elseif ($repair || $upgrade) {
-	$exit_code = syslog_schema_repair_database() ? 0 : 1;
+	// Hold the processing master's registration for the whole repair so
+	// syslog_process.php, syslog_batch_transfer.php and a partition rebuild
+	// cannot run while tables are created or migrated.
+	if (!syslog_master_claim((int) $config['poller_id'], 86400)) {
+		fwrite(STDERR, 'ERROR: A Syslog processing run, batch transfer or partition rebuild is still active; wait for it to finish, then retry. No changes were made.' . PHP_EOL);
+		$exit_code = 1;
+		$version   = plugin_syslog_version();
+		syslog_schema_upgrade_result_record('failed', trim($version['version']), 'busy');
+	} else {
+		$GLOBALS['syslog_master_registered'] = true;
+
+		try {
+			// The table repair connecting would have run; a failure here is
+			// repaired again and reported by the full upgrade below.
+			syslog_ensure_table_structures();
+
+			$exit_code = syslog_schema_repair_database() ? 0 : 1;
+		} finally {
+			syslog_master_release((int) $config['poller_id']);
+			unset($GLOBALS['syslog_master_registered']);
+		}
+	}
 } else {
 	$exit_code = syslog_schema_report_audit_results() ? 0 : 1;
 }

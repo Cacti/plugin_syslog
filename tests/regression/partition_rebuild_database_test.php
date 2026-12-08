@@ -93,17 +93,34 @@ function syslog_db_table_exists($table, ...$args) {
 function syslog_partition_ahead_days() { return (int) read_config_option('syslog_partition_ahead_days'); }
 // No Cacti poller table here; Cacti's zone comes from PHP alone.
 function db_column_exists(...$args) { return false; }
-function db_fetch_cell_prepared(...$args) { return ''; }
+// The master claim's named lock (Cacti before 1.2.32 path) is always free here,
+// and its read-back finds the row the in-memory registry below holds.
+function db_fetch_cell_prepared($sql, ...$args) {
+	if (strpos($sql, 'COUNT(*)') !== false) {
+		return $GLOBALS['master_registered_by'] === getmypid() ? '1' : '0';
+	}
+
+	return strpos($sql, 'GET_LOCK') !== false ? '1' : '';
+}
 // No Cacti process table here, so no transfer workers are registered.
 function db_fetch_assoc($sql, ...$args) { return []; }
-// Cacti's process registry: an in-memory stand-in. register_process_start()
-// refuses while a ('syslog', 'master') registration is held, as core does.
+// Cacti's process registry: an in-memory stand-in for the one
+// ('syslog', 'master') row the named-lock claim path reads and writes.
 $master_registered_by = 0;
-function register_process_start($tasktype, $taskname, $taskid = 0, $timeout = 300) {
-	if ($GLOBALS['master_registered_by'] !== 0) {
-		return false;
-	}
-	$GLOBALS['master_registered_by'] = getmypid();
+function register_process($tasktype, $taskname, $taskid, $pid, $timeout) {
+	$GLOBALS['master_registered_by'] = $pid;
+	return true;
+}
+function db_fetch_row_prepared($sql, ...$args) {
+	return $GLOBALS['master_registered_by'] !== 0
+		? ['pid' => $GLOBALS['master_registered_by'], 'started' => '2026-12-08 00:00:00', 'timeout' => 1200, 'expired' => 0]
+		: [];
+}
+if (!function_exists('cacti_sizeof')) {
+	function cacti_sizeof($value) { return is_array($value) ? count($value) : 0; }
+}
+function db_execute_prepared($sql, ...$args) {
+	$GLOBALS['master_registered_by'] = 0;
 	return true;
 }
 function unregister_process($tasktype, $taskname, $taskid = 0, $pid = -1) {
@@ -119,7 +136,8 @@ $helpers = file_get_contents(dirname(__DIR__, 2) . '/includes/functions.php');
 $helper_code = '';
 
 foreach (['syslog_partition_periods', 'syslog_partition_requested_granularity', 'syslog_partition_ahead_days_for',
-	'syslog_partition_server_limit', 'syslog_partition_projected_count', 'syslog_partition_settings_error'] as $helper) {
+	'syslog_partition_server_limit', 'syslog_partition_projected_count', 'syslog_partition_settings_error',
+	'syslog_master_holder_is_peer', 'syslog_php_cli_script', 'syslog_master_holder_same_script', 'syslog_master_holder_is_local', 'syslog_master_holder_retirable', 'syslog_master_claim', 'syslog_master_claim_attempt', 'syslog_master_release'] as $helper) {
 	if (preg_match('/^function ' . $helper . '\(.*?^\}/ms', $helpers, $match) !== 1) {
 		throw new RuntimeException("Cannot find $helper");
 	}
@@ -254,7 +272,7 @@ try {
 	rebuild_check(is_free_processing_lock(), 'Enabled processing is refused before taking the processing lock');
 	set_config_option('syslog_enabled', '');
 	// Stand in for a running syslog_process.php holding the master registration.
-	$GLOBALS['master_registered_by'] = 999999;
+	$GLOBALS['master_registered_by'] = posix_getppid();
 	ob_start();
 	rebuild_check(!syslog_upart_run(true, false), 'The command refuses to run while a processing run holds the processing lock');
 	ob_end_clean();
