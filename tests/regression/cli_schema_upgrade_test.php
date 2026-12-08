@@ -124,8 +124,9 @@ file_put_contents($fixture . '/plugins/syslog/setup.php', <<<'STUB'
 function cacti_sizeof($value) { return count($value); }
 function plugin_syslog_version() { return ['version' => '5.0']; }
 function syslog_determine_config() { define('SYSLOG_CONFIG', __FILE__); }
-// Connecting can repair an enabled install's schema, which must be reported.
-function syslog_connect() { syslog_schema_progress('Connect-time repair'); return !getenv('SYSLOG_TEST_CONNECT_FAILURE'); }
+// Connecting must leave table repair to the CLI, which runs it, reported, only once it holds the master registration.
+function syslog_connect() { if (!defined('SYSLOG_DEFER_SCHEMA_REPAIR')) { throw new Exception('Connecting may repair tables before the master registration is held'); } return !getenv('SYSLOG_TEST_CONNECT_FAILURE'); }
+function syslog_ensure_table_structures() { if (empty($GLOBALS['syslog_master_registered'])) { throw new Exception('Table repair ran without the master registration'); } syslog_schema_progress('Deferred table repair'); return true; }
 function register_process_start($type, $name, $id, $timeout) { print "REGISTER $type $name $id $timeout\n"; return !getenv('SYSLOG_TEST_LOCKED'); }
 function unregister_process($type, $name, $id) { print "UNREGISTER $type $name $id\n"; }
 function cacti_log($text) { print "LOG $text\n"; }
@@ -176,7 +177,7 @@ try {
 	putenv('SYSLOG_TEST_AUDIT=1');
 	[$status, $output] = run_cli($fixture, ['--audit']);
 	check($status === 0 && strpos($output, 'audit passed') !== false, 'Read-only audit failed');
-	check(strpos($output, 'Connect-time repair') === false && strpos($output, 'REGISTER') === false, 'An audit printed progress or registered as an upgrade');
+	check(strpos($output, 'Deferred table repair') === false && strpos($output, 'REGISTER') === false, 'An audit printed progress or registered as an upgrade');
 	putenv('SYSLOG_TEST_MISSING=syslog_dashboards');
 	[$status, $output] = run_cli($fixture, ['--audit']);
 	check($status === 1 && strpos($output, 'syslog_dashboards') !== false, 'Audit did not report missing table');
@@ -201,20 +202,21 @@ try {
 	check($status === 1 && strpos($output, 'still active') !== false, 'CLI repair must not run while another Syslog entry point holds the master registration');
 	check(strpos($output, 'RESULT syslog_schema_upgrade_result failed 5.0 busy') !== false && strpos($output, 'UNREGISTER syslog schema_upgrade 1') !== false,
 		'A refused master claim must record why and release the schema upgrade registration');
+	check(strpos($output, 'Deferred table repair') === false, 'A refused master claim must not repair tables');
 	putenv('SYSLOG_TEST_MASTER_BUSY');
 	[$status, $output] = run_cli($fixture, ['--upgrade']);
 	check($status === 0, 'CLI upgrade failed');
-	foreach (['REGISTER syslog schema_upgrade 1 86400', 'RESULT syslog_schema_upgrade_result running 5.0', '] Connect-time repair', 'Upgrading Syslog schema to version 5.0', 'Step 1 of 3: Creating missing tables', 'Step 2 of 3: Running schema migrations',
+	foreach (['REGISTER syslog schema_upgrade 1 86400', 'RESULT syslog_schema_upgrade_result running 5.0', '] Deferred table repair', 'Upgrading Syslog schema to version 5.0', 'Step 1 of 3: Creating missing tables', 'Step 2 of 3: Running schema migrations',
 		'Step 3 of 3: Checking that all required tables exist.', 'RECORD VERSION', 'RESULT syslog_schema_upgrade_result complete 5.0', 'Syslog schema upgrade completed in ', 'LOG SYSLOG: The schema upgrade to version 5.0 completed in ', 'UNREGISTER syslog schema_upgrade 1'] as $step) {
 		check(strpos($output, $step) !== false, 'CLI upgrade did not report: ' . $step);
 	}
-	check(strpos($output, 'REGISTER') < strpos($output, 'Connect-time repair'), 'CLI upgrade connected before registering');
+	check(strpos($output, 'REGISTER') < strpos($output, 'Deferred table repair') && strpos($output, 'Deferred table repair') < strpos($output, 'Step 1 of 3'), 'CLI upgrade repaired tables before registering, or after its full upgrade began');
 	check(strpos($output, 'Step 3 of 3') < strpos($output, 'RECORD VERSION') && strpos($output, 'RECORD VERSION') < strpos($output, 'UNREGISTER'),
 		'CLI upgrade must record the new version after the final audit and before releasing its registration');
 	putenv('SYSLOG_TEST_LOCKED=1');
 	[$status, $output] = run_cli($fixture, ['--upgrade']);
 	check($status === 1 && strpos($output, 'ERROR: Another Syslog schema repair or upgrade is already running. No changes were made.') !== false
-		&& strpos($output, 'Connect-time repair') === false && strpos($output, 'UNREGISTER') === false, 'CLI upgrade ran beside a registered upgrade');
+		&& strpos($output, 'Deferred table repair') === false && strpos($output, 'UNREGISTER') === false, 'CLI upgrade ran beside a registered upgrade');
 	putenv('SYSLOG_TEST_LOCKED');
 	putenv('SYSLOG_TEST_CONNECT_FAILURE=1');
 	[$status, $output] = run_cli($fixture, ['--upgrade']);

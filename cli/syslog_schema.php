@@ -23,6 +23,11 @@
 */
 
 include(__DIR__ . '/../../../include/cli_check.php');
+
+// Connecting must not repair tables: a repair runs below only once this
+// process holds the master registration, and an audit changes nothing.
+define('SYSLOG_DEFER_SCHEMA_REPAIR', true);
+
 require_once(dirname(__DIR__) . '/setup.php');
 require_once(dirname(__DIR__) . '/includes/schema.php');
 require_once(dirname(__DIR__) . '/includes/progress.php');
@@ -85,8 +90,7 @@ if (!defined('SYSLOG_CONFIG')) {
 
 $database_last_error = '';
 
-// Report repair and upgrade work from the first connection on: connecting can
-// already repair the schema of an enabled install. An audit stays silent.
+// Report repair and upgrade work as it runs. An audit stays silent.
 syslog_schema_progress_enable($repair || $upgrade);
 
 // Registering refuses a second concurrent repair or upgrade and lets the
@@ -117,6 +121,10 @@ if (!syslog_connect()) {
 		$GLOBALS['syslog_master_registered'] = true;
 
 		try {
+			// The table repair connecting would have run; a failure here is
+			// repaired again and reported by the full upgrade below.
+			syslog_ensure_table_structures();
+
 			$exit_code = syslog_schema_repair_database() ? 0 : 1;
 		} finally {
 			syslog_master_release((int) $config['poller_id']);

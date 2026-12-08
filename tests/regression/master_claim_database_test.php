@@ -12,7 +12,7 @@
  * syslog_batch_transfer.php, cli/upgrade_partitioning.php,
  * cli/syslog_schema.php and on-demand table repair (#509). Each entry point
  * runs here as a child process on its own database connection whose command
- * line names that script, which is what syslog_master_holder_is_peer() reads.
+ * line names that script, as Cacti's process identity check reads it.
  * With Cacti's own lib/poller.php (1.2.32+) the unique task key decides; in
  * 'named' mode the processes table has no unique key, as before 1.2.32, and
  * the named lock around the check and registration decides.
@@ -33,22 +33,14 @@ if ($role === 'child') {
 if ($mode === 'registry') {
 	require $cacti_root . '/lib/poller.php';
 } else {
-	/* Cacti before 1.2.32: a check, then an insert the table does not
-	 * constrain. The pause widens the window between the two so the test
+	/* Cacti before 1.2.32: an insert the table does not constrain. The pause
+	 * widens the window between the claim's check and this insert so the test
 	 * fails unless the named lock serializes callers. */
-	function register_process_start($tasktype, $taskname, $taskid = 0, $timeout = 300) {
-		$held = db_fetch_cell_prepared('SELECT COUNT(*) FROM processes WHERE tasktype = ? AND taskname = ? AND taskid = ?', [$tasktype, $taskname, $taskid]);
-
+	function register_process($tasktype, $taskname, $taskid, $pid, $timeout) {
 		usleep(50000);
 
-		if ((int) $held > 0) {
-			return false;
-		}
-
-		db_execute_prepared('INSERT INTO processes (tasktype, taskname, taskid, pid, timeout, started) VALUES (?, ?, ?, ?, ?, NOW())',
-			[$tasktype, $taskname, $taskid, getmypid(), $timeout]);
-
-		return true;
+		return db_execute_prepared('INSERT INTO processes (tasktype, taskname, taskid, pid, timeout, started) VALUES (?, ?, ?, ?, ?, NOW())',
+			[$tasktype, $taskname, $taskid, $pid, $timeout]);
 	}
 
 	function unregister_process($tasktype, $taskname, $taskid = 0, $pid = -1) {
@@ -93,6 +85,7 @@ if ($role === 'child') {
 }
 
 $entries = ['cli/syslog_schema.php', 'syslog_process.php', 'syslog_batch_transfer.php', 'cli/upgrade_partitioning.php'];
+$dead    = "INSERT INTO processes (pid, tasktype, taskname, taskid, timeout, started) VALUES (2147483646, 'syslog', 'master', 1, 1200, NOW())";
 
 try {
 	registry_database('CREATE DATABASE', $database);
@@ -108,36 +101,60 @@ try {
 			PRIMARY KEY (id)) ENGINE=InnoDB');
 	}
 
-	// The schema CLI holds the registration during table repair; every other entry point is refused.
-	$schema = claim_child('cli/syslog_schema.php');
-	registry_check(registry_child_state($schema) === 'held', 'cli/syslog_schema.php takes the master registration');
-	$schema_pid = proc_get_status($schema[0])['pid'];
+	// The schema CLI, or any other process borrowing the registration for a
+	// table repair, holds it; every entry point is refused.
+	foreach (['cli/syslog_schema.php', 'syslog_counter.php'] as $borrower) {
+		$holder = claim_child($borrower);
+		registry_check(registry_child_state($holder) === 'held', "$borrower takes the master registration");
+		$holder_pid = proc_get_status($holder[0])['pid'];
 
-	foreach (array_slice($entries, 1) as $entry) {
-		$second = claim_child($entry);
-		registry_check(registry_child_state($second) === 'busy', "$entry is refused while cli/syslog_schema.php holds the registration");
-		registry_child_finish($second);
-		registry_check(claim_holder() === $schema_pid, "$entry neither took nor released the schema CLI's registration");
+		foreach (array_slice($entries, 1) as $entry) {
+			$second = claim_child($entry);
+			registry_check(registry_child_state($second) === 'busy', "$entry is refused while $borrower holds the registration");
+			registry_child_finish($second);
+			registry_check(claim_holder() === $holder_pid, "$entry neither took nor released the registration $borrower holds");
+		}
+
+		registry_check(proc_get_status($holder[0])['running'], "A live $borrower holder is never signalled");
+		registry_child_finish($holder);
+		registry_check(claim_holder() === 0, "$borrower releases its registration");
 	}
 
-	registry_check(proc_get_status($schema[0])['running'], 'A live schema CLI holder is never signalled');
-	registry_child_finish($schema);
-	registry_check(claim_holder() === 0, 'The schema CLI releases its registration');
+	// A holder that died leaves its row; the next claimant retires exactly that row.
+	$pdo->exec($dead);
+	$process = claim_child('syslog_process.php');
+	registry_check(registry_child_state($process) === 'held', 'A claimant retires the row of a holder that has exited');
+	registry_child_finish($process);
+	registry_check(claim_holder() === 0, 'The claimant released the registration it took over');
 
-	if ($mode === 'registry') {
-		// A holder that died leaves its row; the next claimant retires exactly that row.
-		$pdo->exec("INSERT INTO processes (pid, tasktype, taskname, taskid, timeout, started) VALUES (2147483646, 'syslog', 'master', 1, 1200, NOW())");
-		$process = claim_child('syslog_process.php');
-		registry_check(registry_child_state($process) === 'held', 'A claimant retires the row of a holder that has exited');
-		registry_child_finish($process);
-		registry_check(claim_holder() === 0, 'The claimant released the registration it took over');
+	// A live process that is not PHP keeps an unexpired row, and loses it once the row has expired.
+	$pdo->exec("INSERT INTO processes (pid, tasktype, taskname, taskid, timeout, started) VALUES (" . posix_getppid() . ", 'syslog', 'master', 1, 1200, NOW())");
+	registry_check(!syslog_master_claim(1, 1200), 'An unexpired row of a live process is kept whatever the process runs');
+	$pdo->exec('UPDATE processes SET started = NOW() - INTERVAL 1300 SECOND');
+	registry_check(syslog_master_claim(1, 1200) && claim_holder() === getmypid(), 'An expired row whose pid now names an unrelated program is retired');
+	syslog_master_release(1);
+
+	// The same script past its timeout is signalled, but keeps its row until it has exited.
+	$slow = claim_child('syslog_process.php');
+	registry_check(registry_child_state($slow) === 'held', 'The slow holder takes the registration');
+	$slow_pid = proc_get_status($slow[0])['pid'];
+	$pdo->exec('UPDATE processes SET started = NOW() - INTERVAL 1300 SECOND');
+	registry_check(!syslog_master_claim(1, 1200) && claim_holder() === $slow_pid, 'A signalled holder keeps its registration until it exits');
+
+	for ($wait = 0; $wait < 100 && proc_get_status($slow[0])['running']; $wait++) {
+		usleep(20000);
 	}
+
+	registry_check(!proc_get_status($slow[0])['running'], 'The holder past its timeout was ended');
+	proc_close($slow[0]);
+	registry_check(syslog_master_claim(1, 1200) && claim_holder() === getmypid(), 'The next claim retires the ended holder\'s row');
+	syslog_master_release(1);
 
 	// Two entry points started together, with the registration free and with a dead holder's row left behind.
-	foreach (($mode === 'registry' ? [false, true] : [false]) as $stale) {
+	foreach ([false, true] as $stale) {
 		for ($round = 0; $round < 20; $round++) {
 			if ($stale) {
-				$pdo->exec("INSERT INTO processes (pid, tasktype, taskname, taskid, timeout, started) VALUES (2147483646, 'syslog', 'master', 1, 1200, NOW())");
+				$pdo->exec($dead);
 			}
 
 			$start    = microtime(true) + 0.5;
