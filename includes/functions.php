@@ -2886,7 +2886,7 @@ function syslog_processing_master_alive(int $pid): bool {
  * @return bool False only when /proc shows an unrelated program.
  */
 function syslog_master_holder_is_peer(int $pid): bool {
-	$cmdline = @file_get_contents('/proc/' . $pid . '/cmdline');
+	$cmdline = is_readable('/proc/' . $pid . '/cmdline') ? @file_get_contents('/proc/' . $pid . '/cmdline') : false;
 
 	// Without /proc the holder cannot be shown to be unrelated.
 	return $cmdline === false || $cmdline === '' || preg_match('#php|apache|httpd#i', $cmdline) === 1;
@@ -2903,7 +2903,7 @@ function syslog_master_holder_is_peer(int $pid): bool {
  */
 function syslog_master_holder_same_script(int $pid): bool {
 	$self    = basename((string) ($_SERVER['SCRIPT_FILENAME'] ?? ''));
-	$cmdline = @file_get_contents('/proc/' . $pid . '/cmdline');
+	$cmdline = is_readable('/proc/' . $pid . '/cmdline') ? @file_get_contents('/proc/' . $pid . '/cmdline') : false;
 
 	if ($self === '' || !is_string($cmdline)) {
 		return false;
