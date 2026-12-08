@@ -94,6 +94,7 @@ it('recognises the PHP and web server processes that can borrow the registration
 	$abs    = dirname(__DIR__, 2) . '/cli/syslog_schema.php';
 	$copy   = sys_get_temp_dir() . '/syslog-same-name-' . bin2hex(random_bytes(4));
 	$php    = proc_open([PHP_BINARY, '-r', 'sleep(10);', $abs], [], $pipes);
+	$inline = proc_open([PHP_BINARY, '-r', 'sleep(10);'], [], $pipes);
 	$other  = proc_open(['sleep', '10'], [], $pipes);
 	$tail   = proc_open(['tail', '-f', $abs], [], $pipes);
 	usleep(200000);
@@ -113,6 +114,7 @@ it('recognises the PHP and web server processes that can borrow the registration
 
 		$_SERVER['SCRIPT_FILENAME'] = $abs;
 		expect(syslog_master_holder_same_script($php_pid))->toBeTrue()
+			->and(syslog_master_holder_same_script(proc_get_status($inline)['pid']))->toBeFalse()
 			->and(syslog_master_holder_same_script($tail_pid))->toBeFalse()
 			->and(syslog_master_holder_same_script($other_pid))->toBeFalse()
 			->and(syslog_master_holder_same_script(2147483646))->toBeFalse();
@@ -128,6 +130,7 @@ it('recognises the PHP and web server processes that can borrow the registration
 		unlink($copy . '/syslog_schema.php');
 		rmdir($copy);
 		proc_terminate($php);
+		proc_terminate($inline);
 		proc_terminate($other);
 		proc_terminate($tail);
 	}

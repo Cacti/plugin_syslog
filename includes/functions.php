@@ -2908,11 +2908,16 @@ function syslog_master_holder_same_script(int $pid): bool {
 	$script  = (string) ($_SERVER['SCRIPT_FILENAME'] ?? '');
 	$self    = $script === '' ? false : realpath($script);
 	$proc    = '/proc/' . $pid;
+
+	if ($self === false || !is_dir($proc)) {
+		return false;
+	}
+
 	$exe     = @readlink($proc . '/exe');
 	$cwd     = @readlink($proc . '/cwd');
 	$cmdline = is_readable($proc . '/cmdline') ? @file_get_contents($proc . '/cmdline') : false;
 
-	if ($self === false || !is_string($exe) || !is_string($cwd) || !is_string($cmdline) || stripos(basename($exe), 'php') === false) {
+	if (!is_string($exe) || !is_string($cwd) || !is_string($cmdline) || stripos(basename($exe), 'php') === false) {
 		return false;
 	}
 
