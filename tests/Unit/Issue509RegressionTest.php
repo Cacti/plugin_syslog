@@ -85,6 +85,41 @@ it('releases a borrowed repair lock at shutdown, scoped to its own pid', functio
 		->toContain("register_shutdown_function('unregister_process', 'syslog', 'master', (int) \$config['poller_id'], getmypid());");
 });
 
+/** A script file that only sleeps, so a test can run a PHP process whose identity the claim checks. */
+function issue509_sleeper(): string {
+	$dir = sys_get_temp_dir() . '/syslog-holder-' . bin2hex(random_bytes(4));
+
+	mkdir($dir);
+	file_put_contents($dir . '/syslog_process.php', "<?php sleep(10);\n");
+	register_shutdown_function(static function () use ($dir) {
+		@unlink($dir . '/syslog_process.php');
+		@rmdir($dir);
+	});
+
+	return $dir . '/syslog_process.php';
+}
+
+it('finds the script a PHP command line runs, and none for inline code or unknown options', function () {
+	syslog_load_plugin_source('includes/functions.php');
+
+	$cases = [
+		[['-q', '-d', 'x=1', '-dmemory_limit=1G', '-c', '/etc/php.ini', '-n', 'a.php', 'x.php'], 'a.php'],
+		[['-zext.so', '-e', '-H', '-C', 'd.php'], 'd.php'],
+		[['-f', 'b.php', 'x.php'], 'b.php'],
+		[['-fc.php'], 'c.php'],
+		[['-f'], null],
+		[['-r', 'sleep(60);', 'a.php'], null],
+		[['-a'], null],
+		[['--', 'a.php'], null],
+		[[''], null],
+		[[], null],
+	];
+
+	foreach ($cases as [$args, $script]) {
+		expect(syslog_php_cli_script($args))->toBe($script, implode(' ', $args));
+	}
+});
+
 it('recognises the PHP and web server processes that can borrow the registration, and the script a holder runs', function () {
 	if (!function_exists('posix_kill') || !is_dir('/proc/self')) {
 		$this->markTestSkipped('Needs posix and /proc.');
@@ -92,48 +127,42 @@ it('recognises the PHP and web server processes that can borrow the registration
 
 	syslog_load_plugin_source('includes/functions.php');
 
-	$abs    = dirname(__DIR__, 2) . '/cli/syslog_schema.php';
-	$copy   = sys_get_temp_dir() . '/syslog-same-name-' . bin2hex(random_bytes(4));
-	$php    = proc_open([PHP_BINARY, '-r', 'sleep(10);', $abs], [], $pipes);
-	$inline = proc_open([PHP_BINARY, '-r', 'sleep(10);'], [], $pipes);
-	$other  = proc_open(['sleep', '10'], [], $pipes);
-	$tail   = proc_open(['tail', '-f', $abs], [], $pipes);
+	$sleeper  = issue509_sleeper();
+	$copy     = issue509_sleeper();
+	$run      = proc_open([PHP_BINARY, '-d', 'display_errors=0', $sleeper], [], $pipes);
+	$relative = proc_open([PHP_BINARY, '-f', 'syslog_process.php'], [], $pipes, dirname($sleeper));
+	$inline   = proc_open([PHP_BINARY, '-r', 'sleep(10);', $sleeper], [], $pipes);
+	$other    = proc_open(['sleep', '10'], [], $pipes);
+	$tail     = proc_open(['tail', '-f', $sleeper], [], $pipes);
 	usleep(200000);
 	$script = $_SERVER['SCRIPT_FILENAME'] ?? null;
-	mkdir($copy);
-	copy($abs, $copy . '/syslog_schema.php');
 
 	try {
-		$php_pid   = proc_get_status($php)['pid'];
-		$other_pid = proc_get_status($other)['pid'];
-		$tail_pid  = proc_get_status($tail)['pid'];
+		[$run_pid, $relative_pid, $inline_pid, $other_pid, $tail_pid] = array_map(static fn ($p) => proc_get_status($p)['pid'], [$run, $relative, $inline, $other, $tail]);
 
-		expect(syslog_master_holder_is_peer($php_pid))->toBeTrue()
+		expect(syslog_master_holder_is_peer($run_pid))->toBeTrue()
+			->and(syslog_master_holder_is_peer($inline_pid))->toBeTrue()
 			->and(syslog_master_holder_is_peer($other_pid))->toBeFalse()
 			->and(syslog_master_holder_is_peer($tail_pid))->toBeFalse()
 			->and(syslog_master_holder_is_peer(2147483646))->toBeTrue();
 
-		$_SERVER['SCRIPT_FILENAME'] = $abs;
-		expect(syslog_master_holder_same_script($php_pid))->toBeTrue()
-			->and(syslog_master_holder_same_script(proc_get_status($inline)['pid']))->toBeFalse()
+		$_SERVER['SCRIPT_FILENAME'] = $sleeper;
+		expect(syslog_master_holder_same_script($run_pid))->toBeTrue()
+			->and(syslog_master_holder_same_script($relative_pid))->toBeTrue()
+			->and(syslog_master_holder_same_script($inline_pid))->toBeFalse()
 			->and(syslog_master_holder_same_script($tail_pid))->toBeFalse()
 			->and(syslog_master_holder_same_script($other_pid))->toBeFalse()
 			->and(syslog_master_holder_same_script(2147483646))->toBeFalse();
 
 		// Another installation's script of the same name is a different holder.
-		$_SERVER['SCRIPT_FILENAME'] = $copy . '/syslog_schema.php';
-		expect(syslog_master_holder_same_script($php_pid))->toBeFalse();
+		$_SERVER['SCRIPT_FILENAME'] = $copy;
+		expect(syslog_master_holder_same_script($run_pid))->toBeFalse();
 
 		$_SERVER['SCRIPT_FILENAME'] = '';
-		expect(syslog_master_holder_same_script($php_pid))->toBeFalse();
+		expect(syslog_master_holder_same_script($run_pid))->toBeFalse();
 	} finally {
 		$_SERVER['SCRIPT_FILENAME'] = $script;
-		unlink($copy . '/syslog_schema.php');
-		rmdir($copy);
-		proc_terminate($php);
-		proc_terminate($inline);
-		proc_terminate($other);
-		proc_terminate($tail);
+		array_map('proc_terminate', [$run, $relative, $inline, $other, $tail]);
 	}
 });
 
@@ -209,8 +238,8 @@ it('keeps a live holder, retires a reused pid, and only signals an expired run o
 
 	syslog_load_plugin_source('includes/functions.php');
 
-	$abs     = dirname(__DIR__, 2) . '/cli/syslog_schema.php';
-	$process = proc_open([PHP_BINARY, '-r', 'sleep(10);', $abs], [], $pipes);
+	$abs     = issue509_sleeper();
+	$process = proc_open([PHP_BINARY, $abs], [], $pipes);
 	$other   = proc_open(['sleep', '10'], [], $pipes);
 	usleep(200000);
 	$pid         = proc_get_status($process)['pid'];
@@ -279,8 +308,8 @@ it('never probes or signals a holder another host registered, and keeps it until
 
 	syslog_load_plugin_source('includes/functions.php');
 
-	$abs     = dirname(__DIR__, 2) . '/cli/syslog_schema.php';
-	$process = proc_open([PHP_BINARY, '-r', 'sleep(10);', $abs], [], $pipes);
+	$abs     = issue509_sleeper();
+	$process = proc_open([PHP_BINARY, $abs], [], $pipes);
 	usleep(200000);
 	$script  = $_SERVER['SCRIPT_FILENAME'] ?? null;
 	$deletes = 0;
@@ -313,6 +342,15 @@ it('never probes or signals a holder another host registered, and keeps it until
 		expect($deletes)->toBe(2)
 			->and($killed)->toBe([])
 			->and(proc_get_status($process)['running'])->toBeTrue();
+
+		// A remote row that happens to carry this process's pid is another host's holder.
+		$deletes = 0;
+		$row(getmypid(), 0);
+		expect(syslog_master_claim(1, 1200))->toBeFalse()
+			->and($deletes)->toBe(0);
+		$row(getmypid(), 1);
+		syslog_master_claim(1, 1200);
+		expect($deletes)->toBe(2);
 	} finally {
 		$_SERVER['SCRIPT_FILENAME'] = $script;
 		proc_terminate($process);
@@ -376,7 +414,10 @@ it('moves removal-rule matches in 10,000-seq transactions and counts only commit
 				return [['name' => 'Move noise', 'type' => 'messageb', 'method' => 'move', 'message' => 'noise']];
 			}
 
-			return strpos(ltrim($sql), 'SELECT seq') === 0 ? array_map(static fn ($seq) => ['seq' => (string) $seq], range(1, 10001)) : [];
+			// The last real seq exceeds PHP_INT_MAX; 'x1' is not a seq at all.
+			return strpos(ltrim($sql), 'SELECT seq') === 0
+				? array_map(static fn ($seq) => ['seq' => (string) $seq], [...range(1, 10000), '18446744073709551615', 'x1'])
+				: [];
 		});
 
 		test_override('syslog_db_execute', static function ($sql) use ($state, $fail_on) {
@@ -404,7 +445,8 @@ it('moves removal-rule matches in 10,000-seq transactions and counts only commit
 
 	expect($result['xferred'])->toBe(10001)
 		->and($inserts)->toHaveCount(2)
-		->and($inserts[1])->toContain('WHERE seq IN (10001))')
+		->and($inserts[1])->toContain('WHERE seq IN (18446744073709551615))')
+		->and(implode("\n", $sql))->not->toContain('x1')
 		->and(count(array_filter($sql, static fn ($s) => $s === 'COMMIT')))->toBe(2);
 
 	foreach (['START TRANSACTION', 'INSERT INTO', 'DELETE FROM', 'COMMIT'] as $fail_on) {
@@ -422,5 +464,5 @@ it('moves removal-rule matches in 10,000-seq transactions and counts only commit
 it('moves removal-rule matches in bounded seq chunks', function () {
 	$source = plugin_test_read_source('includes/functions.php');
 
-	expect(preg_match('/function syslog_manage_items\(.*?array_chunk\(array_column\(\$move_records, \'seq\'\), 10000\)/s', $source))->toBe(1);
+	expect(preg_match('/function syslog_manage_items\(.*?array_chunk\(\$seqs, 10000\)/s', $source))->toBe(1);
 });

@@ -2893,12 +2893,54 @@ function syslog_master_holder_is_peer(int $pid): bool {
 }
 
 /**
+ * The script file a PHP command line runs, from the arguments after the PHP
+ * binary: the value of -f, or the first argument that is not an option. Inline
+ * code (-r, -R, -B, -E), interactive or server modes, a script read from
+ * standard input and any option not recognised here give null, since a file
+ * name among such arguments is only data.
+ *
+ * @param array<int, string> $args The arguments after the PHP binary.
+ *
+ * @return string|null The script path as given, or null when there is none.
+ */
+function syslog_php_cli_script(array $args): ?string {
+	for ($i = 0, $count = count($args); $i < $count; $i++) {
+		$arg = $args[$i];
+
+		if ($arg === '' || $arg[0] !== '-') {
+			return $arg === '' ? null : $arg;
+		}
+
+		if (in_array($arg, ['-n', '-e', '-q', '-C', '-H'], true)) {
+			continue;
+		}
+
+		$flag = substr($arg, 0, 2);
+
+		// Options with a value, attached or as the next argument.
+		if (in_array($flag, ['-c', '-d', '-z', '-f'], true)) {
+			$value = strlen($arg) > 2 ? substr($arg, 2) : ($args[++$i] ?? '');
+
+			if ($flag === '-f') {
+				return $value === '' ? null : $value;
+			}
+
+			continue;
+		}
+
+		return null;
+	}
+
+	return null;
+}
+
+/**
  * Whether /proc shows that $pid is a PHP process running the same script file
- * as this process. Its executable must be PHP and its script, resolved against
- * its own working directory, must be the same real path as ours; anything
- * that cannot be read counts as different, so an ambiguous holder is never
- * signalled. Cacti before 1.2.32 and the plugin's fallback only test that a
- * pid exists, which would signal any program that reused it.
+ * as this process. Its executable must be PHP and the script it runs, resolved
+ * against its own working directory, must be the same real path as ours;
+ * anything that cannot be read or parsed counts as different, so an ambiguous
+ * holder is never signalled. Cacti before 1.2.32 and the plugin's fallback
+ * only test that a pid exists, which would signal any program that reused it.
  *
  * @param int $pid The registered holder's process id.
  *
@@ -2921,13 +2963,22 @@ function syslog_master_holder_same_script(int $pid): bool {
 		return false;
 	}
 
-	foreach (array_slice(explode("\0", $cmdline), 1) as $arg) {
-		if (substr($arg, -4) === '.php') {
-			return realpath($arg[0] === '/' ? $arg : $cwd . '/' . $arg) === $self;
-		}
-	}
+	$run = syslog_php_cli_script(array_slice(explode("\0", rtrim($cmdline, "\0")), 1));
 
-	return false;
+	return $run !== null && realpath($run[0] === '/' ? $run : $cwd . '/' . $run) === $self;
+}
+
+/**
+ * Whether this host registered the ('syslog', 'master') row in $holder, so its
+ * pid names a process here. Cacti records the registering host from 1.2.32's
+ * process registry on; a row from an older core counts as local, as in core.
+ *
+ * @param array $holder The processes row.
+ *
+ * @return bool
+ */
+function syslog_master_holder_is_local(array $holder): bool {
+	return !function_exists('cacti_process_registry_row_is_local') || cacti_process_registry_row_is_local($holder);
 }
 
 /**
@@ -2951,12 +3002,8 @@ function syslog_master_holder_retirable(array $holder): bool {
 	$pid     = (int) $holder['pid'];
 	$expired = (bool) $holder['expired'];
 
-	// Cacti records the registering host from 1.2.32's process registry on; a
-	// pid another host registered cannot be probed or signalled here.
-	$local = !function_exists('cacti_process_registry_row_is_local') || cacti_process_registry_row_is_local($holder);
-
 	// Null when liveness cannot be tested here; EPERM (1) means the process exists under another user.
-	$alive = $local && function_exists('posix_kill') ? $pid > 0 && (posix_kill($pid, 0) || posix_get_last_error() === 1) : null;
+	$alive = syslog_master_holder_is_local($holder) && function_exists('posix_kill') ? $pid > 0 && (posix_kill($pid, 0) || posix_get_last_error() === 1) : null;
 
 	// An exited holder is retired; one whose liveness is unknown only once expired.
 	if ($alive !== true) {
@@ -3066,7 +3113,8 @@ function syslog_master_claim_attempt(int $poller_id, int $timeout, bool $unique)
 			continue;
 		}
 
-		if ((int) $holder['pid'] === $pid || !syslog_master_holder_retirable($holder)) {
+		// A row with this pid from another host names a different process.
+		if (((int) $holder['pid'] === $pid && syslog_master_holder_is_local($holder)) || !syslog_master_holder_retirable($holder)) {
 			return false;
 		}
 
@@ -5862,9 +5910,13 @@ function syslog_manage_items($from_table, $to_table) {
 					if (cacti_sizeof($move_records)) {
 						$messages_moved = 0;
 
+						// seq is BIGINT UNSIGNED: keep the decimal strings, which a PHP integer could
+						// narrow to a different message, and drop anything that is not one.
+						$seqs = array_filter(array_map('strval', array_column($move_records, 'seq')), 'ctype_digit');
+
 						// Chunked so a rule matching a large history cannot exceed max_allowed_packet.
-						foreach (array_chunk(array_column($move_records, 'seq'), 10000) as $seq_chunk) {
-							$all_seq = implode(', ', array_map('intval', $seq_chunk));
+						foreach (array_chunk($seqs, 10000) as $seq_chunk) {
+							$all_seq = implode(', ', $seq_chunk);
 
 							if (!syslog_db_execute('START TRANSACTION')) {
 								cacti_log("SYSLOG ERROR: Unable to start transaction for removal rule '" . $remove['message'] . "'", false, 'SYSLOG');

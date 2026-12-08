@@ -137,7 +137,7 @@ $helper_code = '';
 
 foreach (['syslog_partition_periods', 'syslog_partition_requested_granularity', 'syslog_partition_ahead_days_for',
 	'syslog_partition_server_limit', 'syslog_partition_projected_count', 'syslog_partition_settings_error',
-	'syslog_master_holder_is_peer', 'syslog_master_holder_same_script', 'syslog_master_holder_retirable', 'syslog_master_claim', 'syslog_master_claim_attempt', 'syslog_master_release'] as $helper) {
+	'syslog_master_holder_is_peer', 'syslog_php_cli_script', 'syslog_master_holder_same_script', 'syslog_master_holder_is_local', 'syslog_master_holder_retirable', 'syslog_master_claim', 'syslog_master_claim_attempt', 'syslog_master_release'] as $helper) {
 	if (preg_match('/^function ' . $helper . '\(.*?^\}/ms', $helpers, $match) !== 1) {
 		throw new RuntimeException("Cannot find $helper");
 	}
