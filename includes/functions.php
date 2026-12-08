@@ -2889,29 +2889,36 @@ function syslog_master_holder_is_peer(int $pid): bool {
 	$cmdline = is_readable('/proc/' . $pid . '/cmdline') ? @file_get_contents('/proc/' . $pid . '/cmdline') : false;
 
 	// Without /proc the holder cannot be shown to be unrelated.
-	return $cmdline === false || $cmdline === '' || preg_match('#php|apache|httpd#i', $cmdline) === 1;
+	return !is_string($cmdline) || $cmdline === '' || preg_match('#php|apache|httpd#i', basename(explode("\0", $cmdline)[0])) === 1;
 }
 
 /**
- * Whether /proc shows that $pid runs the same PHP script as this process.
- * Cacti before 1.2.32 and the plugin's fallback only test that a pid exists,
- * which would signal any program that reused it.
+ * Whether /proc shows that $pid is a PHP process running the same script file
+ * as this process. Its executable must be PHP and its script, resolved against
+ * its own working directory, must be the same real path as ours; anything
+ * that cannot be read counts as different, so an ambiguous holder is never
+ * signalled. Cacti before 1.2.32 and the plugin's fallback only test that a
+ * pid exists, which would signal any program that reused it.
  *
  * @param int $pid The registered holder's process id.
  *
- * @return bool False when the script differs or cannot be read.
+ * @return bool False when the script differs or cannot be established.
  */
 function syslog_master_holder_same_script(int $pid): bool {
-	$self    = basename((string) ($_SERVER['SCRIPT_FILENAME'] ?? ''));
-	$cmdline = is_readable('/proc/' . $pid . '/cmdline') ? @file_get_contents('/proc/' . $pid . '/cmdline') : false;
+	$script  = (string) ($_SERVER['SCRIPT_FILENAME'] ?? '');
+	$self    = $script === '' ? false : realpath($script);
+	$proc    = '/proc/' . $pid;
+	$exe     = @readlink($proc . '/exe');
+	$cwd     = @readlink($proc . '/cwd');
+	$cmdline = is_readable($proc . '/cmdline') ? @file_get_contents($proc . '/cmdline') : false;
 
-	if ($self === '' || !is_string($cmdline)) {
+	if ($self === false || !is_string($exe) || !is_string($cwd) || !is_string($cmdline) || stripos(basename($exe), 'php') === false) {
 		return false;
 	}
 
 	foreach (array_slice(explode("\0", $cmdline), 1) as $arg) {
 		if (substr($arg, -4) === '.php') {
-			return basename($arg) === $self;
+			return realpath($arg[0] === '/' ? $arg : $cwd . '/' . $arg) === $self;
 		}
 	}
 
@@ -3031,11 +3038,18 @@ function syslog_master_claim_attempt(int $poller_id, int $timeout, bool $unique)
 			['syslog', 'master', $poller_id]);
 
 		if (!cacti_sizeof($holder)) {
-			// The named lock keeps this check and insert together.
+			// The named lock keeps this check and insert together. Older cores'
+			// register_process() reports nothing, so read back whether the row is ours.
 			if (!$unique) {
 				register_process('syslog', 'master', $poller_id, $pid, $timeout);
 
-				return true;
+				return (int) db_fetch_cell_prepared('SELECT COUNT(*)
+					FROM processes
+					WHERE tasktype = ?
+					AND taskname = ?
+					AND taskid = ?
+					AND pid = ?',
+					['syslog', 'master', $poller_id, $pid]) > 0;
 			}
 
 			// Released between the insert and this read.

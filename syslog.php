@@ -2980,6 +2980,12 @@ function save_settings(): void {
 		}
 	}
 
+	// Entry folds the retired dropdowns' stored defaults into the search;
+	// clear them so a saved default no longer adds a hidden condition.
+	foreach (['efacility', 'epriority', 'eprogram'] as $retired) {
+		set_user_setting('syslog_' . $retired, '-1');
+	}
+
 	syslog_request_validation($current_tab, true);
 }
 

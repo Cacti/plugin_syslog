@@ -93,8 +93,15 @@ function syslog_db_table_exists($table, ...$args) {
 function syslog_partition_ahead_days() { return (int) read_config_option('syslog_partition_ahead_days'); }
 // No Cacti poller table here; Cacti's zone comes from PHP alone.
 function db_column_exists(...$args) { return false; }
-// The master claim's named lock (Cacti before 1.2.32 path) is always free here.
-function db_fetch_cell_prepared($sql, ...$args) { return strpos($sql, 'GET_LOCK') !== false ? '1' : ''; }
+// The master claim's named lock (Cacti before 1.2.32 path) is always free here,
+// and its read-back finds the row the in-memory registry below holds.
+function db_fetch_cell_prepared($sql, ...$args) {
+	if (strpos($sql, 'COUNT(*)') !== false) {
+		return $GLOBALS['master_registered_by'] === getmypid() ? '1' : '0';
+	}
+
+	return strpos($sql, 'GET_LOCK') !== false ? '1' : '';
+}
 // No Cacti process table here, so no transfer workers are registered.
 function db_fetch_assoc($sql, ...$args) { return []; }
 // Cacti's process registry: an in-memory stand-in for the one

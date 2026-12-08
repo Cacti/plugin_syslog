@@ -52,6 +52,9 @@ it('does not save the retired facility, priority and program dropdowns as user d
 		->not->toContain("'epriority'")
 		->not->toContain("'eprogram'")
 		->not->toContain("'priority'");
+
+	// The stored defaults entry folds into the search are reset instead.
+	expect(preg_match("/function save_settings\(\).*?foreach \(\['efacility', 'epriority', 'eprogram'\] as \\\$retired\) \{\s*set_user_setting\('syslog_' \. \\\$retired, '-1'\);/s", $source))->toBe(1);
 });
 
 it('binds autocomplete hover handlers without an argument-less each()', function () {
@@ -88,33 +91,45 @@ it('recognises the PHP and web server processes that can borrow the registration
 
 	syslog_load_plugin_source('includes/functions.php');
 
-	$php   = proc_open([PHP_BINARY, '-r', 'sleep(10);', 'cli/syslog_schema.php'], [], $pipes);
-	$other = proc_open(['sleep', '10'], [], $pipes);
+	$abs    = dirname(__DIR__, 2) . '/cli/syslog_schema.php';
+	$copy   = sys_get_temp_dir() . '/syslog-same-name-' . bin2hex(random_bytes(4));
+	$php    = proc_open([PHP_BINARY, '-r', 'sleep(10);', $abs], [], $pipes);
+	$other  = proc_open(['sleep', '10'], [], $pipes);
+	$tail   = proc_open(['tail', '-f', $abs], [], $pipes);
 	usleep(200000);
 	$script = $_SERVER['SCRIPT_FILENAME'] ?? null;
+	mkdir($copy);
+	copy($abs, $copy . '/syslog_schema.php');
 
 	try {
 		$php_pid   = proc_get_status($php)['pid'];
 		$other_pid = proc_get_status($other)['pid'];
+		$tail_pid  = proc_get_status($tail)['pid'];
 
 		expect(syslog_master_holder_is_peer($php_pid))->toBeTrue()
 			->and(syslog_master_holder_is_peer($other_pid))->toBeFalse()
+			->and(syslog_master_holder_is_peer($tail_pid))->toBeFalse()
 			->and(syslog_master_holder_is_peer(2147483646))->toBeTrue();
 
-		$_SERVER['SCRIPT_FILENAME'] = '/opt/cacti/plugins/syslog/cli/syslog_schema.php';
+		$_SERVER['SCRIPT_FILENAME'] = $abs;
 		expect(syslog_master_holder_same_script($php_pid))->toBeTrue()
+			->and(syslog_master_holder_same_script($tail_pid))->toBeFalse()
 			->and(syslog_master_holder_same_script($other_pid))->toBeFalse()
 			->and(syslog_master_holder_same_script(2147483646))->toBeFalse();
 
-		$_SERVER['SCRIPT_FILENAME'] = '/opt/cacti/plugins/syslog/syslog_process.php';
+		// Another installation's script of the same name is a different holder.
+		$_SERVER['SCRIPT_FILENAME'] = $copy . '/syslog_schema.php';
 		expect(syslog_master_holder_same_script($php_pid))->toBeFalse();
 
 		$_SERVER['SCRIPT_FILENAME'] = '';
 		expect(syslog_master_holder_same_script($php_pid))->toBeFalse();
 	} finally {
 		$_SERVER['SCRIPT_FILENAME'] = $script;
+		unlink($copy . '/syslog_schema.php');
+		rmdir($copy);
 		proc_terminate($php);
 		proc_terminate($other);
+		proc_terminate($tail);
 	}
 });
 
@@ -190,7 +205,8 @@ it('keeps a live holder, retires a reused pid, and only signals an expired run o
 
 	syslog_load_plugin_source('includes/functions.php');
 
-	$process = proc_open([PHP_BINARY, '-r', 'sleep(10);', 'cli/syslog_schema.php'], [], $pipes);
+	$abs     = dirname(__DIR__, 2) . '/cli/syslog_schema.php';
+	$process = proc_open([PHP_BINARY, '-r', 'sleep(10);', $abs], [], $pipes);
 	$other   = proc_open(['sleep', '10'], [], $pipes);
 	usleep(200000);
 	$pid         = proc_get_status($process)['pid'];
@@ -212,7 +228,7 @@ it('keeps a live holder, retires a reused pid, and only signals an expired run o
 	});
 
 	try {
-		$_SERVER['SCRIPT_FILENAME'] = '/opt/cacti/plugins/syslog/syslog_process.php';
+		$_SERVER['SCRIPT_FILENAME'] = dirname(__DIR__, 2) . '/syslog_process.php';
 
 		// Within its timeout any live holder is kept, even an unrelated program.
 		foreach ([$pid, proc_get_status($other)['pid']] as $holder) {
@@ -234,7 +250,7 @@ it('keeps a live holder, retires a reused pid, and only signals an expired run o
 
 		// Past its timeout the same script is signalled but keeps its row.
 		$deletes                    = 0;
-		$_SERVER['SCRIPT_FILENAME'] = '/opt/cacti/plugins/syslog/cli/syslog_schema.php';
+		$_SERVER['SCRIPT_FILENAME'] = $abs;
 		$row($pid, 1);
 		expect(syslog_master_claim(1, 1200))->toBeFalse();
 
@@ -260,15 +276,19 @@ it('serializes the check and the registration under a named lock when Cacti has 
 	$registered = [];
 
 	test_override('cacti_process_registry_ensure_table', static fn () => false);
-	test_override('db_fetch_cell_prepared', static function ($query) use (&$sql, &$lock) {
+	test_override('db_fetch_cell_prepared', static function ($query) use (&$sql, &$lock, &$registered) {
 		$sql[] = $query;
+
+		if (strpos($query, 'COUNT(*)') !== false) {
+			return count($registered) > 0 ? '1' : '0';
+		}
 
 		return strpos($query, 'GET_LOCK') !== false ? $lock : '';
 	});
 	test_override('register_process', static function (...$args) use (&$registered) {
 		$registered[] = $args;
 
-		return true;
+		return null;
 	});
 	test_override('db_fetch_row_prepared', static fn () => []);
 
@@ -281,6 +301,11 @@ it('serializes the check and the registration under a named lock when Cacti has 
 		->and($registered)->toBe([['syslog', 'master', 1, getmypid(), 1200]])
 		->and($sql[0])->toContain('GET_LOCK')
 		->and(end($sql))->toContain('RELEASE_LOCK');
+
+	// An insert that left no row of this process's is not reported as a claim.
+	test_override('register_process', static fn () => null);
+	$registered = [];
+	expect(syslog_master_claim(1, 1200))->toBeFalse();
 
 	// A live holder's row is kept and nothing is inserted beside it.
 	$registered = [];
