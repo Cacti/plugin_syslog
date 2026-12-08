@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-08 07:36-0500\n"
+"POT-Creation-Date: 2026-12-08 12:00-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>>\n"
 "Language-Team: Cacti Developers <developers@cacti.net>\n"
@@ -599,7 +599,17 @@ msgstr ""
 
 #: includes/installer.php
 #, php-format
+msgid "The Syslog schema upgrade could not start in the background because the web server user cannot create or write its progress log %s. Make that file, or its directory, writable by the web server user, or run %s from a shell instead."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
 msgid "The Syslog schema upgrade was launched in the background but did not start. Check %s and the Cacti log, or run %s from a shell."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
+msgid "The Syslog schema upgrade was launched in the background but did not start, and no progress log was created. Check the Cacti log, or run %s from a shell."
 msgstr ""
 
 #: includes/installer.php

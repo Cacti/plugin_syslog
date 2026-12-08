@@ -178,7 +178,16 @@ function syslog_upgrade_launch_background(string $current): bool {
 		return false;
 	}
 
-	$log      = syslog_upgrade_background_log();
+	$log = syslog_upgrade_background_log();
+
+	// The shell opens the log before it starts PHP, and runs nothing when it cannot.
+	if (file_exists($log) ? !is_writable($log) : !is_writable(dirname($log))) {
+		cacti_log('SYSLOG ERROR: The schema upgrade was not started in the background because the web server user cannot write ' . $log, false, 'SYSTEM');
+		raise_message('syslog_upgrade_log', __('The Syslog schema upgrade could not start in the background because the web server user cannot create or write its progress log %s. Make that file, or its directory, writable by the web server user, or run %s from a shell instead.', html_escape($log), html_escape(syslog_upgrade_cli_command()), 'syslog'), MESSAGE_LEVEL_ERROR);
+
+		return false;
+	}
+
 	$launched = time();
 
 	exec_background($php, '-q ' . cacti_escapeshellarg(syslog_upgrade_cli_script()) . ' --upgrade', '> ' . cacti_escapeshellarg($log) . ' 2>&1');
@@ -193,8 +202,14 @@ function syslog_upgrade_launch_background(string $current): bool {
 	}
 
 	if (!$started) {
-		cacti_log('SYSLOG ERROR: The schema upgrade launched in the background did not start; see ' . $log, false, 'SYSTEM');
-		raise_message('syslog_upgrade_failed', __('The Syslog schema upgrade was launched in the background but did not start. Check %s and the Cacti log, or run %s from a shell.', html_escape($log), html_escape(syslog_upgrade_cli_command()), 'syslog'), MESSAGE_LEVEL_ERROR);
+		// Name the progress log only when the launch created it.
+		if (file_exists($log)) {
+			cacti_log('SYSLOG ERROR: The schema upgrade launched in the background did not start; see ' . $log, false, 'SYSTEM');
+			raise_message('syslog_upgrade_failed', __('The Syslog schema upgrade was launched in the background but did not start. Check %s and the Cacti log, or run %s from a shell.', html_escape($log), html_escape(syslog_upgrade_cli_command()), 'syslog'), MESSAGE_LEVEL_ERROR);
+		} else {
+			cacti_log('SYSLOG ERROR: The schema upgrade launched in the background did not start and created no progress log', false, 'SYSTEM');
+			raise_message('syslog_upgrade_failed', __('The Syslog schema upgrade was launched in the background but did not start, and no progress log was created. Check the Cacti log, or run %s from a shell.', html_escape(syslog_upgrade_cli_command()), 'syslog'), MESSAGE_LEVEL_ERROR);
+		}
 
 		return false;
 	}
