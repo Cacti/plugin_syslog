@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-03 11:51-0500\n"
+"POT-Creation-Date: 2026-12-08 07:36-0500\n"
 "PO-Revision-Date: 2026-11-26 10:50+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Spanish <https://translate.cacti.net/projects/cacti/syslog/es/>\n"
@@ -566,6 +566,52 @@ msgid "%d Chars"
 msgstr "%d caracteres"
 
 #: includes/installer.php
+msgid "it could not connect to the Syslog database"
+msgstr ""
+
+#: includes/installer.php
+#, fuzzy
+#| msgid "partition creation failed"
+msgid "a schema migration failed"
+msgstr "error al crear la partición"
+
+#: includes/installer.php
+msgid "the final table check found missing tables or a database error"
+msgstr ""
+
+#: includes/installer.php
+msgid "the upgrade process stopped before it finished"
+msgstr ""
+
+#: includes/installer.php
+msgid "of an unknown error"
+msgstr ""
+
+#: includes/installer.php
+msgid "A Syslog schema upgrade is already running in the background. Once it is complete, click Refresh on the Upgrade Advisor to finish enabling the plugin."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
+msgid "The Syslog schema upgrade could not start in the background because the PHP Binary Path in Settings > Paths is not set to an executable file. Run %s from a shell instead."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
+msgid "The Syslog schema upgrade was launched in the background but did not start. Check %s and the Cacti log, or run %s from a shell."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
+msgid "The Syslog schema upgrade failed because %s, so the plugin was not upgraded. Check %s and the Cacti log."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
+msgid "The Syslog schema upgrade was started successfully in the background. Its progress is written to %s. Once it is complete, click Refresh on the Upgrade Advisor to finish enabling the plugin."
+msgstr ""
+
+#: includes/installer.php
 msgid "Syslog Upgrade Advisor"
 msgstr "Asesor de actualización de Syslog"
 
@@ -573,6 +619,32 @@ msgstr "Asesor de actualización de Syslog"
 #, php-format
 msgid "Upgrade Syslog from %s to %s? Existing messages and rules will be preserved. Schema changes may take time."
 msgstr "¿Actualizar Syslog de %s a %s? Se conservarán los mensajes y las reglas existentes. Los cambios de esquema pueden tardar."
+
+#: includes/installer.php
+#, php-format
+msgid "The last Syslog schema upgrade to %s failed at %s because %s, so the plugin was not upgraded. Check %s and the Cacti log, correct the cause, then click Upgrade to try again."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
+msgid "A Syslog schema upgrade is running in the background, so another upgrade cannot be started. Its progress is written to %s. Once it is complete, click Refresh to finish enabling the plugin."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
+msgid "The syslog table holds more than %s records, so clicking Upgrade runs the upgrade in the background, where web server and PHP time limits cannot interrupt it. Its progress is written to %s, and no other upgrade can be started while it runs. Once it is complete, click Refresh to finish enabling the plugin."
+msgstr ""
+
+#: includes/installer.php
+#, fuzzy
+#| msgid "Notes"
+msgid "Note:"
+msgstr "Notas"
+
+#: includes/installer.php
+#, php-format
+msgid "You can also upgrade from a shell, which avoids web server timeouts on large tables. Run it as the web server user so it can write to the Cacti log: %s"
+msgstr ""
 
 #: includes/installer.php
 msgid "What upgrade/install type do you wish to use"
@@ -758,6 +830,15 @@ msgstr "Desinstalar"
 #: syslog_saved_searches.php
 msgid "Cancel"
 msgstr "Cancelar"
+
+#: includes/installer.php
+msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
+msgstr ""
+
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
+#: syslog.php
+msgid "Refresh"
+msgstr "Refrescar"
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1630,10 +1711,6 @@ msgstr "Ultimo mes"
 #, php-format
 msgid "Last %d Months"
 msgstr "Ultimos %d meses"
-
-#: lib/syslog_dashboard.php lib/syslog_thresholds.php syslog.php
-msgid "Refresh"
-msgstr "Refrescar"
 
 #: lib/syslog_dashboard.php
 msgid "My Dashboards"
