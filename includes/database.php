@@ -22,6 +22,8 @@
  +-------------------------------------------------------------------------+
 */
 
+require_once(__DIR__ . '/progress.php');
+
 /**
  * syslog_db_connect_real - makes a connection to the database server
  *
@@ -68,7 +70,7 @@ function syslog_db_close($syslog_cnn): bool {
 function syslog_db_execute($sql, $log = true): bool {
 	global $syslog_cnn;
 
-	return db_execute($sql, $log, $syslog_cnn);
+	return syslog_schema_progress_sql((string) $sql, static fn(): bool => (bool) db_execute($sql, $log, $syslog_cnn));
 }
 
 /**
@@ -83,7 +85,7 @@ function syslog_db_execute($sql, $log = true): bool {
 function syslog_db_execute_prepared($sql, $parms = [], $log = true): bool {
 	global $syslog_cnn;
 
-	return db_execute_prepared($sql, $parms, $log, $syslog_cnn);
+	return syslog_schema_progress_sql((string) $sql, static fn(): bool => (bool) db_execute_prepared($sql, $parms, $log, $syslog_cnn));
 }
 
 /**
@@ -281,7 +283,14 @@ function syslog_db_column_exists($table, $column, $log = true): bool {
 function syslog_db_add_column($table, $column, $log = true): bool {
 	global $syslog_cnn;
 
-	return db_add_column($table, $column, $log, $syslog_cnn);
+	$add = static fn(): bool => (bool) db_add_column($table, $column, $log, $syslog_cnn);
+
+	// db_add_column() skips an existing column, so only a real addition is reported.
+	if (!syslog_schema_progress_enabled() || syslog_db_column_exists($table, $column['name'], false)) {
+		return $add();
+	}
+
+	return syslog_schema_progress_sql('ALTER TABLE `' . $table . '` ADD COLUMN `' . $column['name'] . '`', $add);
 }
 
 /**

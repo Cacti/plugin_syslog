@@ -28,6 +28,7 @@
     <source>
         <include>
             <file>includes/database.php</file>
+            <file>includes/progress.php</file>
             <file>includes/functions.php</file>
             <file>includes/recommendations.php</file>
             <file>includes/alarmmanager.php</file>

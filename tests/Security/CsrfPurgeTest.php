@@ -67,6 +67,7 @@ it('requires POST and a valid CSRF token for the purge-syslog-hosts utility', fu
 		$root . '/includes/installer.php' => $sandbox . '/includes/installer.php',
 		$root . '/includes/utilities.php' => $sandbox . '/includes/utilities.php',
 		$root . '/includes/database.php'  => $sandbox . '/includes/database.php',
+		$root . '/includes/progress.php'  => $sandbox . '/includes/progress.php',
 		$root . '/includes/recommendations.php' => $sandbox . '/includes/recommendations.php',
 	];
 

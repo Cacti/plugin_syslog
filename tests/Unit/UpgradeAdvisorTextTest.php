@@ -55,3 +55,208 @@ it('offers no upgrade choice for a new install', function () {
 	expect($output)->not->toContain('FIELD upgrade_type:')
 		->toContain('FIELD engine:');
 });
+
+/**
+ * Run the re-enable upgrade gate in a child process over stubbed Cacti calls.
+ *
+ * @param array<string, mixed> $state rows: syslog table rows; pid: a registered
+ *                                    upgrade's PID, 0 for none; confirm: whether the
+ *                                    request confirms the upgrade; php: the PHP Binary
+ *                                    Path setting; registers: whether a launched upgrade
+ *                                    registers; recorded: whether the new version is stored;
+ *                                    result: the stored CLI upgrade result, null for none;
+ *                                    fails: a launched upgrade records this failure at once.
+ */
+function upgrade_gate_output(array $state): string {
+	$installer = dirname(__DIR__, 2) . '/includes/installer.php';
+	$script    = tempnam(sys_get_temp_dir(), 'syslog-advisor-');
+	$state     = array_merge(['rows' => 0, 'pid' => 0, 'confirm' => false, 'php' => PHP_BINARY, 'registers' => true, 'recorded' => false, 'result' => null, 'fails' => ''], $state);
+
+	file_put_contents($script, '<?php
+		$GLOBALS["state"] = ' . var_export($state, true) . ';
+		$GLOBALS["syslogdb_default"] = "cacti";
+		define("MESSAGE_LEVEL_INFO", 1);
+		define("MESSAGE_LEVEL_ERROR", 3);
+		function __($text, ...$args) { array_pop($args); return $args ? vsprintf($text, $args) : $text; }
+		function __esc($text, ...$args) { return htmlspecialchars($text, ENT_QUOTES); }
+		function top_header() {}
+		function bottom_footer() {}
+		function html_escape($text) { return htmlspecialchars($text); }
+		function html_start_box($title, ...$args) { print "BOX " . $title . "\n"; }
+		function html_end_box() {}
+		function form_hidden_box($name, $value, $default) { print "HIDDEN " . $name . "\n"; }
+		function plugin_syslog_csp_nonce() { return ""; }
+		function syslog_connect() { return true; }
+		function syslog_db_fetch_cell_prepared($sql, $params = []) { return 1; }
+		function syslog_db_fetch_cell($sql) { print "SQL " . $sql . "\n"; return min($GLOBALS["state"]["rows"], 10001); }
+		function read_config_option($name, $force = false) {
+			if ($name === "syslog_schema_upgrade_result") {
+				return $GLOBALS["state"]["result"] === null ? "" : json_encode($GLOBALS["state"]["result"]);
+			}
+			return $name === "path_php_binary" ? $GLOBALS["state"]["php"] : "";
+		}
+		function cacti_log_file() { return "/var/log/cacti/cacti.log"; }
+		function cacti_sizeof($value) { return is_array($value) ? count($value) : 0; }
+		function cacti_escapeshellarg($value) { return escapeshellarg($value); }
+		function cacti_log($text) { print "LOG " . $text . "\n"; }
+		function db_table_exists($table) { return $table === "processes"; }
+		function db_fetch_row_prepared($sql, $params) {
+			return $GLOBALS["state"]["pid"] ? ["pid" => $GLOBALS["state"]["pid"], "age" => $GLOBALS["state"]["age"] ?? 5, "timeout" => 86400] : [];
+		}
+		function db_fetch_cell_prepared($sql, $params) { return $GLOBALS["state"]["recorded"] ? "5.0" : "4.9"; }
+		function isset_request_var($name) { return $name === "syslog_upgrade_confirm" && $GLOBALS["state"]["confirm"]; }
+		function raise_message($id, $text, $level) { print "MESSAGE " . $id . ": " . $text . "\n"; }
+		function exec_background($file, $args, $redirect) {
+			print "LAUNCH " . $file . " " . $args . " " . $redirect . "\n";
+			if ($GLOBALS["state"]["registers"]) { $GLOBALS["state"]["pid"] = getmypid(); $GLOBALS["state"]["age"] = 0; }
+			if ($GLOBALS["state"]["fails"] !== "") { $GLOBALS["state"]["result"] = ["status" => "failed", "version" => "5.0", "detail" => $GLOBALS["state"]["fails"], "time" => time()]; }
+		}
+		require ' . var_export($installer, true) . ';
+		var_export(syslog_upgrade_confirm("4.9", "5.0"));
+	');
+
+	try {
+		exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script) . ' 2>&1', $output);
+
+		return implode("\n", $output);
+	} finally {
+		unlink($script);
+	}
+}
+
+function upgrade_gate_command(): string {
+	$account = function_exists('posix_getpwuid') ? posix_getpwuid(posix_geteuid()) : false;
+	$user    = is_array($account) ? $account['name'] : '';
+	$command = PHP_BINARY . ' ' . dirname(__DIR__, 2) . '/cli/syslog_schema.php --upgrade';
+
+	return ($user !== '' && $user !== 'root') ? 'sudo -u ' . $user . ' ' . $command : $command;
+}
+
+it('shows the shell command once and upgrades a small syslog table in the browser', function () {
+	$output = upgrade_gate_output(['rows' => 10000]);
+
+	expect($output)->toContain('LIMIT 10001')
+		->toContain('Run it as the web server user so it can write to the Cacti log: <code>' . upgrade_gate_command() . '</code>')
+		->toContain('HIDDEN syslog_upgrade_confirm')
+		->not->toContain('in the background')
+		->not->toMatch("/id='install'[^>]*disabled/")
+		->not->toContain("id='refresh'")
+		->and(substr_count($output, 'syslog_schema.php --upgrade'))->toBe(1);
+
+	expect(upgrade_gate_output(['rows' => 10000, 'confirm' => true]))->toBe("SQL SELECT COUNT(*) FROM (SELECT 1 FROM `cacti`.`syslog` LIMIT 10001) AS syslog_sample\ntrue");
+});
+
+it('tells the admin a large syslog table upgrades in the background', function () {
+	$output = upgrade_gate_output(['rows' => 250000]);
+
+	expect($output)->toContain("<tr><td class='textWarning'>The syslog table holds more than 10,000 records, so clicking Upgrade runs the upgrade in the background")
+		->toContain('Its progress is written to /var/log/cacti/syslog_schema_upgrade.log')
+		->toContain('HIDDEN syslog_upgrade_confirm')
+		->not->toMatch("/id='install'[^>]*disabled/")
+		->not->toContain('LAUNCH');
+});
+
+it('launches a confirmed large-table upgrade in the background and reports that it started', function () {
+	$output = upgrade_gate_output(['rows' => 250000, 'confirm' => true]);
+
+	expect($output)->toContain('LAUNCH ' . PHP_BINARY . " -q '" . dirname(__DIR__, 2) . "/cli/syslog_schema.php' --upgrade > '/var/log/cacti/syslog_schema_upgrade.log' 2>&1")
+		->toContain('LOG SYSLOG: The schema upgrade to version 5.0 was started in the background')
+		->toContain('MESSAGE syslog_upgrade_started: The Syslog schema upgrade was started successfully in the background.')
+		->toEndWith('false')
+		->and(substr_count($output, 'LAUNCH'))->toBe(1);
+});
+
+it('reports a background upgrade that finished before it was seen running as started', function () {
+	$output = upgrade_gate_output(['rows' => 250000, 'confirm' => true, 'registers' => false, 'recorded' => true]);
+
+	expect($output)->toContain('MESSAGE syslog_upgrade_started:')
+		->toEndWith('false');
+});
+
+it('blocks the advisor and refuses a forged confirmation while a background upgrade runs', function () {
+	$advisor = upgrade_gate_output(['pid' => getmypid()]);
+
+	expect($advisor)->toContain("<tr><td class='textError'>A Syslog schema upgrade is running in the background, so another upgrade cannot be started.")
+		->not->toContain('HIDDEN syslog_upgrade_confirm')
+		->not->toContain('SQL SELECT')
+		->toMatch("/id='install'[^>]*disabled/")
+		->toContain("<input id='refresh' type='button' value='Refresh'")
+		->toContain("submitPageUsingPost('plugins.php?mode=enable&id=syslog');");
+
+	// A confirmation posted anyway, even for a small table, starts nothing.
+	$forged = upgrade_gate_output(['pid' => getmypid(), 'confirm' => true]);
+
+	expect($forged)->not->toContain('LAUNCH')
+		->toContain('MESSAGE syslog_upgrade_running: A Syslog schema upgrade is already running in the background.')
+		->toEndWith('false');
+});
+
+it('treats an upgrade running as another user as running', function () {
+	if (posix_geteuid() === 0) {
+		$this->markTestSkipped('root may signal every process, so no EPERM arises');
+	}
+
+	expect(upgrade_gate_output(['pid' => 1, 'confirm' => true]))->not->toContain('LAUNCH')
+		->toContain('MESSAGE syslog_upgrade_running:');
+});
+
+it('ignores a stale upgrade registration', function (array $state) {
+	expect(upgrade_gate_output(array_merge(['rows' => 250000, 'confirm' => true], $state)))->toContain('LAUNCH')
+		->toContain('MESSAGE syslog_upgrade_started:');
+})->with([
+	'exited process' => [['pid' => 2147483000]],
+	'timed out'      => [['pid' => getmypid(), 'age' => 90000]],
+]);
+
+it('refuses to launch without an executable PHP binary', function () {
+	$output = upgrade_gate_output(['rows' => 250000, 'confirm' => true, 'php' => '']);
+
+	expect($output)->not->toContain('LAUNCH')
+		->toContain('MESSAGE syslog_upgrade_php: The Syslog schema upgrade could not start in the background because the PHP Binary Path in Settings > Paths is not set to an executable file. Run sudo -u')
+		->toEndWith('false');
+});
+
+it('reports a background upgrade that never starts', function () {
+	$output = upgrade_gate_output(['rows' => 250000, 'confirm' => true, 'registers' => false]);
+
+	expect($output)->toContain('LAUNCH')
+		->toContain('LOG SYSLOG ERROR: The schema upgrade launched in the background did not start; see /var/log/cacti/syslog_schema_upgrade.log')
+		->toContain('MESSAGE syslog_upgrade_failed: The Syslog schema upgrade was launched in the background but did not start.')
+		->not->toContain('syslog_upgrade_started')
+		->toEndWith('false');
+});
+
+
+it('keeps a failed final audit visible when the advisor is refreshed', function () {
+	// Refresh re-enables without a confirmation; the version is still the old
+	// one because a failed audit never records the new version.
+	$output = upgrade_gate_output(['rows' => 250000, 'result' => ['status' => 'failed', 'version' => '5.0', 'detail' => 'audit', 'time' => 1765195200]]);
+
+	expect($output)->toContain("<tr><td class='textError'>The last Syslog schema upgrade to 5.0 failed at " . date('Y-m-d H:i:s', 1765195200) . ' because the final table check found missing tables or a database error, so the plugin was not upgraded.')
+		->toContain('Check /var/log/cacti/syslog_schema_upgrade.log and the Cacti log')
+		->toContain('HIDDEN syslog_upgrade_confirm')
+		->not->toMatch("/id='install'[^>]*disabled/");
+});
+
+it('reports an upgrade whose process died while recorded as running as failed', function () {
+	$output = upgrade_gate_output(['result' => ['status' => 'running', 'version' => '5.0', 'detail' => '', 'time' => 1765195200]]);
+
+	expect($output)->toContain('failed at ' . date('Y-m-d H:i:s', 1765195200) . ' because the upgrade process stopped before it finished');
+});
+
+it('shows no failure for a running, completed or older-version upgrade result', function (array $state) {
+	expect(upgrade_gate_output($state))->not->toContain('The last Syslog schema upgrade');
+})->with([
+	'still running' => [['pid' => getmypid(), 'result' => ['status' => 'running', 'version' => '5.0', 'detail' => '', 'time' => 1]]],
+	'completed'     => [['result' => ['status' => 'complete', 'version' => '5.0', 'detail' => '', 'time' => 1]]],
+	'other version' => [['result' => ['status' => 'failed', 'version' => '4.9', 'detail' => 'audit', 'time' => 1]]],
+]);
+
+it('reports a background upgrade that fails before the launch wait ends as failed', function () {
+	$output = upgrade_gate_output(['rows' => 250000, 'confirm' => true, 'registers' => false, 'fails' => 'migrations']);
+
+	expect($output)->toContain('MESSAGE syslog_upgrade_failed: The Syslog schema upgrade failed because a schema migration failed, so the plugin was not upgraded.')
+		->not->toContain('syslog_upgrade_started')
+		->not->toContain('did not start')
+		->toEndWith('false');
+});

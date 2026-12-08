@@ -37,12 +37,13 @@ if (!function_exists('exec_background')) {
 	/**
 	 * Proxy detached command execution through the test override registry.
 	 *
-	 * @param string $command Executable path.
-	 * @param string $args    Command arguments.
+	 * @param string $command       Executable path.
+	 * @param string $args          Command arguments.
+	 * @param string $redirect_args Output redirection, as Cacti core accepts.
 	 *
 	 * @return mixed
 	 */
-	function exec_background($command, $args = '') {
+	function exec_background($command, $args = '', $redirect_args = '') {
 		return test_call_override('exec_background', [$command, $args], null);
 	}
 }
