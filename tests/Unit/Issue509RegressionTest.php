@@ -204,6 +204,19 @@ it('admits one claimant through the registry insert and retires only a gone hold
 	expect(syslog_master_claim(1, 1200))->toBeTrue()
 		->and($state->deletes)->toBe([['syslog', 'master', 1, 2147483646, '2026-12-08 07:00:00']]);
 
+	// With the core's row id, only that row can be retired, and the gone holder's connection is ended.
+	$ended          = [];
+	$state->deletes = [];
+	$state->wins    = [false, true];
+	test_override('cacti_process_kill_db_connection', static function ($row) use (&$ended) {
+		$ended[] = $row['id'];
+	});
+	test_override('db_fetch_row_prepared', static fn () => ['id' => 7, 'pid' => 2147483646, 'started' => '2026-12-08 07:00:00', 'timeout' => 1200, 'expired' => 0]);
+	expect(syslog_master_claim(1, 1200))->toBeTrue()
+		->and($state->deletes)->toBe([['syslog', 'master', 1, 2147483646, '2026-12-08 07:00:00', 7]])
+		->and($ended)->toBe([7]);
+	$holder(2147483646);
+
 	// Another claimant retired the same row and won the insert first.
 	$state->deletes = [];
 	$state->wins    = [false, false];

@@ -3005,9 +3005,16 @@ function syslog_master_holder_retirable(array $holder): bool {
 	// Null when liveness cannot be tested here; EPERM (1) means the process exists under another user.
 	$alive = syslog_master_holder_is_local($holder) && function_exists('posix_kill') ? $pid > 0 && (posix_kill($pid, 0) || posix_get_last_error() === 1) : null;
 
-	// An exited holder is retired; one whose liveness is unknown only once expired.
-	if ($alive !== true) {
-		return $alive === false || $expired;
+	// The server can still be running a statement an exited holder started.
+	if ($alive === false) {
+		syslog_master_holder_end_connection($holder);
+
+		return true;
+	}
+
+	// Liveness unknown: retired only once expired, and never signalled.
+	if ($alive === null) {
+		return $expired;
 	}
 
 	if (!$expired) {
@@ -3018,15 +3025,27 @@ function syslog_master_holder_retirable(array $holder): bool {
 		cacti_log(sprintf('ERROR: Syslog master process %d exceeded its %d second timeout and is being ended.', $pid, (int) $holder['timeout']), false, 'SYSLOG');
 
 		cacti_process_kill($pid, defined('SIGTERM') ? SIGTERM : 15);
-
-		if (function_exists('cacti_process_kill_db_connection')) {
-			cacti_process_kill_db_connection($holder);
-		}
+		syslog_master_holder_end_connection($holder);
 
 		return false;
 	}
 
 	return !syslog_master_holder_is_peer($pid);
+}
+
+/**
+ * End the database connection a local master holder recorded, through Cacti's
+ * cacti_process_kill_db_connection(), which only ends it while the server has
+ * been up since the holder registered. Cores before 1.2.32 record none.
+ *
+ * @param array $holder The processes row.
+ *
+ * @return void
+ */
+function syslog_master_holder_end_connection(array $holder): void {
+	if (function_exists('cacti_process_kill_db_connection')) {
+		cacti_process_kill_db_connection($holder);
+	}
 }
 
 /**
@@ -3036,7 +3055,7 @@ function syslog_master_holder_retirable(array $holder): bool {
  *
  * From Cacti 1.2.32 the registry has a unique task key and register_process()
  * reports whether its insert won, so the claim itself is the atomic step. A
- * losing caller only ever retires the exact row (pid and start time) of a
+ * losing caller only ever retires the exact row (its id, pid and start time) of a
  * holder syslog_master_holder_retirable() allows, then retries the insert, so
  * two callers that both find a stale holder still admit only one. Older Cacti
  * has no unique key, so the same check and the registration run under a named
@@ -3118,14 +3137,18 @@ function syslog_master_claim_attempt(int $poller_id, int $timeout, bool $unique)
 			return false;
 		}
 
-		// Matching pid and start time never removes a row another caller just inserted.
+		// The row's own id, where the core has one, with its pid and start time:
+		// never a row another caller or host registered after this read.
+		$params = ['syslog', 'master', $poller_id, (int) $holder['pid'], $holder['started'], $holder['id'] ?? 0];
+
 		db_execute_prepared('DELETE FROM processes
 			WHERE tasktype = ?
 			AND taskname = ?
 			AND taskid = ?
 			AND pid = ?
-			AND started = ?',
-			['syslog', 'master', $poller_id, (int) $holder['pid'], $holder['started']]);
+			AND started = ?' . (isset($holder['id']) ? '
+			AND id = ?' : ''),
+			isset($holder['id']) ? $params : array_slice($params, 0, 5));
 	}
 
 	return false;

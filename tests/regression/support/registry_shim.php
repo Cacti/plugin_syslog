@@ -80,6 +80,13 @@ function registry_child_finish(array $child): void {
 }
 
 function db_run(string $sql, array $params) {
+	// Lets a check change the registry between a claim's read and its delete.
+	if (isset($GLOBALS['before_delete']) && str_starts_with($sql, 'DELETE FROM processes')) {
+		$before_delete = $GLOBALS['before_delete'];
+		unset($GLOBALS['before_delete']);
+		$before_delete();
+	}
+
 	try {
 		$query = $GLOBALS['pdo']->prepare($sql);
 		$query->execute($params);
