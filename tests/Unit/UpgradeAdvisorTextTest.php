@@ -67,12 +67,19 @@ it('offers no upgrade choice for a new install', function () {
  *                                    result: the stored CLI upgrade result, null for none;
  *                                    fails: a launched upgrade records this failure at once;
  *                                    log_dir: the Cacti log directory; creates_log: whether a
- *                                    launch creates the progress log, as the shell redirect does.
+ *                                    launch creates the progress log, as the shell redirect does;
+ *                                    posix: whether posix_kill() exists; proc: whether /proc can
+ *                                    be read, hidden otherwise through open_basedir.
  */
 function upgrade_gate_output(array $state): string {
 	$installer = dirname(__DIR__, 2) . '/includes/installer.php';
 	$script    = tempnam(sys_get_temp_dir(), 'syslog-advisor-');
-	$state     = array_merge(['rows' => 0, 'pid' => 0, 'confirm' => false, 'php' => PHP_BINARY, 'registers' => true, 'recorded' => false, 'result' => null, 'fails' => '', 'log_dir' => dirname(upgrade_gate_log()), 'creates_log' => true], $state);
+	$state     = array_merge(['rows' => 0, 'pid' => 0, 'confirm' => false, 'php' => PHP_BINARY, 'registers' => true, 'recorded' => false, 'result' => null, 'fails' => '', 'log_dir' => dirname(upgrade_gate_log()), 'creates_log' => true, 'posix' => true, 'proc' => true], $state);
+	$options   = $state['posix'] ? [] : ['-d', 'disable_functions=posix_kill'];
+
+	if (!$state['proc']) {
+		$options = [...$options, '-d', 'open_basedir=' . implode(PATH_SEPARATOR, [dirname(__DIR__, 2), sys_get_temp_dir(), dirname(PHP_BINARY)])];
+	}
 
 	if (file_exists(upgrade_gate_log())) {
 		unlink(upgrade_gate_log());
@@ -123,7 +130,7 @@ function upgrade_gate_output(array $state): string {
 	');
 
 	try {
-		exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script) . ' 2>&1', $output);
+		exec(implode(' ', array_map('escapeshellarg', [PHP_BINARY, ...$options, $script])) . ' 2>&1', $output);
 
 		return implode("\n", $output);
 	} finally {
@@ -131,7 +138,11 @@ function upgrade_gate_output(array $state): string {
 	}
 }
 
-/** The progress log path the stubbed Cacti log directory gives, in a directory this test can write. */
+/**
+ * The progress log path the stubbed Cacti log directory gives, in a directory this test can write.
+ *
+ * @return string The progress log path.
+ */
 function upgrade_gate_log(): string {
 	$dir = sys_get_temp_dir() . '/syslog-advisor-log-' . getmypid();
 
@@ -222,6 +233,34 @@ it('treats an upgrade running as another user as running', function () {
 	}
 
 	expect(upgrade_gate_output(['pid' => 1, 'confirm' => true]))->not->toContain('LAUNCH')
+		->toContain('MESSAGE syslog_upgrade_running:');
+});
+
+it('checks an upgrade registration through /proc when the web server has no posix_kill()', function () {
+	if (!is_dir('/proc/1')) {
+		$this->markTestSkipped('Needs /proc listing every process.');
+	}
+
+	expect(upgrade_gate_output(['rows' => 250000, 'confirm' => true, 'posix' => false, 'pid' => 2147483000]))->toContain('LAUNCH')
+		->toContain('MESSAGE syslog_upgrade_started:');
+
+	expect(upgrade_gate_output(['posix' => false, 'pid' => getmypid()]))->toContain('A Syslog schema upgrade is running in the background')
+		->toMatch("/id='install'[^>]*disabled/");
+});
+
+it('says when it cannot tell whether a registered upgrade still runs, and how to clear it', function () {
+	$output = upgrade_gate_output(['posix' => false, 'proc' => false, 'pid' => 2147483000, 'result' => ['status' => 'running', 'version' => '5.0', 'detail' => '', 'time' => 1]]);
+
+	expect($output)->toContain("<tr><td class='textError'>A Syslog schema upgrade is registered as process 2147483000, but the PHP serving this page has neither posix_kill() nor a readable /proc, so it cannot tell whether that process is still running")
+		->toContain('If no such process is running, the upgrade was interrupted: run <code>' . upgrade_gate_command() . '</code> from a shell, with a PHP that has the posix extension, which replaces the stale registration and upgrades the schema, then click Refresh.')
+		->not->toContain('A Syslog schema upgrade is running in the background')
+		->not->toContain('The last Syslog schema upgrade')
+		->not->toContain('HIDDEN syslog_upgrade_confirm')
+		->toMatch("/id='install'[^>]*disabled/")
+		->toContain("<input id='refresh' type='button' value='Refresh'");
+
+	// A posted confirmation still starts nothing beside it.
+	expect(upgrade_gate_output(['posix' => false, 'proc' => false, 'pid' => 2147483000, 'confirm' => true]))->not->toContain('LAUNCH')
 		->toContain('MESSAGE syslog_upgrade_running:');
 });
 
