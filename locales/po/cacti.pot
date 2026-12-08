@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-07 11:44-0500\n"
+"POT-Creation-Date: 2026-12-08 07:36-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>>\n"
 "Language-Team: Cacti Developers <developers@cacti.net>\n"
@@ -565,6 +565,26 @@ msgid "%d Chars"
 msgstr ""
 
 #: includes/installer.php
+msgid "it could not connect to the Syslog database"
+msgstr ""
+
+#: includes/installer.php
+msgid "a schema migration failed"
+msgstr ""
+
+#: includes/installer.php
+msgid "the final table check found missing tables or a database error"
+msgstr ""
+
+#: includes/installer.php
+msgid "the upgrade process stopped before it finished"
+msgstr ""
+
+#: includes/installer.php
+msgid "of an unknown error"
+msgstr ""
+
+#: includes/installer.php
 msgid "A Syslog schema upgrade is already running in the background. Once it is complete, click Refresh on the Upgrade Advisor to finish enabling the plugin."
 msgstr ""
 
@@ -580,6 +600,11 @@ msgstr ""
 
 #: includes/installer.php
 #, php-format
+msgid "The Syslog schema upgrade failed because %s, so the plugin was not upgraded. Check %s and the Cacti log."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
 msgid "The Syslog schema upgrade was started successfully in the background. Its progress is written to %s. Once it is complete, click Refresh on the Upgrade Advisor to finish enabling the plugin."
 msgstr ""
 
@@ -590,6 +615,11 @@ msgstr ""
 #: includes/installer.php
 #, php-format
 msgid "Upgrade Syslog from %s to %s? Existing messages and rules will be preserved. Schema changes may take time."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
+msgid "The last Syslog schema upgrade to %s failed at %s because %s, so the plugin was not upgraded. Check %s and the Cacti log, correct the cause, then click Upgrade to try again."
 msgstr ""
 
 #: includes/installer.php

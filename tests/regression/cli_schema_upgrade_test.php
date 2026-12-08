@@ -129,15 +129,18 @@ function register_process_start($type, $name, $id, $timeout) { print "REGISTER $
 function unregister_process($type, $name, $id) { print "UNREGISTER $type $name $id\n"; }
 function cacti_log($text) { print "LOG $text\n"; }
 function read_config_option($name) { return $name === 'syslog_install_days' ? '0' : ''; }
+function set_config_option($name, $value) { $result = json_decode($value, true); print "RESULT $name {$result['status']} {$result['version']} {$result['detail']}\n"; }
+function syslog_refresh_plugin_version() { print "RECORD VERSION\n"; }
 function syslog_setup_table_new($options, $repair) {
 	if (getenv('SYSLOG_TEST_AUDIT')) { throw new Exception('Audit attempted table repair'); }
 	if (!$repair || $options['upgrade_type'] !== 'upgrade' || $options['days'] !== '0') {
 		throw new Exception('Unsafe repair options');
 	}
 }
-function syslog_check_upgrade($force) {
+function syslog_check_upgrade($force, $record_version = true) {
 	if (getenv('SYSLOG_TEST_AUDIT')) { throw new Exception('Audit attempted migrations'); }
 	if (!$force) { throw new Exception('Migrations were not forced'); }
+	if ($record_version) { throw new Exception('Migrations recorded the version before the final audit'); }
 	if (getenv('SYSLOG_TEST_SQL_ERROR')) { $GLOBALS['database_last_error'] = 'fixture error'; }
 	return !getenv('SYSLOG_TEST_UPGRADE_FAILURE');
 }
@@ -185,11 +188,13 @@ try {
 	check(run_cli($fixture)[0] === 0, 'CLI repair failed');
 	[$status, $output] = run_cli($fixture, ['--upgrade']);
 	check($status === 0, 'CLI upgrade failed');
-	foreach (['REGISTER syslog schema_upgrade 1 86400', '] Connect-time repair', 'Upgrading Syslog schema to version 5.0', 'Step 1 of 3: Creating missing tables', 'Step 2 of 3: Running schema migrations',
-		'Step 3 of 3: Checking that all required tables exist.', 'Syslog schema upgrade completed in ', 'LOG SYSLOG: The schema upgrade to version 5.0 completed in ', 'UNREGISTER syslog schema_upgrade 1'] as $step) {
+	foreach (['REGISTER syslog schema_upgrade 1 86400', 'RESULT syslog_schema_upgrade_result running 5.0', '] Connect-time repair', 'Upgrading Syslog schema to version 5.0', 'Step 1 of 3: Creating missing tables', 'Step 2 of 3: Running schema migrations',
+		'Step 3 of 3: Checking that all required tables exist.', 'RECORD VERSION', 'RESULT syslog_schema_upgrade_result complete 5.0', 'Syslog schema upgrade completed in ', 'LOG SYSLOG: The schema upgrade to version 5.0 completed in ', 'UNREGISTER syslog schema_upgrade 1'] as $step) {
 		check(strpos($output, $step) !== false, 'CLI upgrade did not report: ' . $step);
 	}
 	check(strpos($output, 'REGISTER') < strpos($output, 'Connect-time repair'), 'CLI upgrade connected before registering');
+	check(strpos($output, 'Step 3 of 3') < strpos($output, 'RECORD VERSION') && strpos($output, 'RECORD VERSION') < strpos($output, 'UNREGISTER'),
+		'CLI upgrade must record the new version after the final audit and before releasing its registration');
 	putenv('SYSLOG_TEST_LOCKED=1');
 	[$status, $output] = run_cli($fixture, ['--upgrade']);
 	check($status === 1 && strpos($output, 'ERROR: Another Syslog schema repair or upgrade is already running. No changes were made.') !== false
@@ -198,16 +203,21 @@ try {
 	putenv('SYSLOG_TEST_CONNECT_FAILURE=1');
 	[$status, $output] = run_cli($fixture, ['--upgrade']);
 	check($status === 1 && strpos($output, 'Unable to connect') !== false && strpos($output, 'UNREGISTER syslog schema_upgrade 1') !== false, 'CLI upgrade kept its registration after a connection failure');
+	check(strpos($output, 'RESULT syslog_schema_upgrade_result failed 5.0 connect') !== false && strpos($output, 'RECORD VERSION') === false, 'CLI upgrade did not record its connection failure');
 	putenv('SYSLOG_TEST_CONNECT_FAILURE');
 	putenv('SYSLOG_TEST_MISSING=syslog_dashboards');
 	[$status, $output] = run_cli($fixture, ['--upgrade']);
 	check($status === 1 && preg_match('/LOG SYSLOG ERROR: The schema upgrade to version 5\.0 found missing tables after \d+\.\ds/', $output) === 1, 'CLI upgrade did not log missing tables');
+	check(strpos($output, 'RECORD VERSION') === false && strpos($output, 'RESULT syslog_schema_upgrade_result failed 5.0 audit') !== false,
+		'A failed final audit must record the failure and leave the old version in place');
 	putenv('SYSLOG_TEST_MISSING');
 	putenv('SYSLOG_TEST_UPGRADE_FAILURE=1');
 	[$status, $output] = run_cli($fixture, ['--upgrade']);
 	check($status === 1 && preg_match('/ERROR: Syslog schema upgrade failed after \d+\.\ds; check the Cacti log\./', $output) === 1
 		&& preg_match('/LOG SYSLOG ERROR: The schema upgrade to version 5\.0 failed after \d+\.\ds/', $output) === 1,
 		'CLI upgrade failure did not report its elapsed time');
+	check(strpos($output, 'RECORD VERSION') === false && strpos($output, 'RESULT syslog_schema_upgrade_result failed 5.0 migrations') !== false,
+		'A failed migration must record the failure and leave the old version in place');
 	putenv('SYSLOG_TEST_UPGRADE_FAILURE');
 	check(run_cli($fixture, ['--repair', '--upgrade'])[0] === 0, 'Combined switches failed');
 	check(run_cli($fixture, [])[0] === 1, 'CLI ran without an explicit action');

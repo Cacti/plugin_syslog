@@ -63,12 +63,14 @@ it('offers no upgrade choice for a new install', function () {
  *                                    upgrade's PID, 0 for none; confirm: whether the
  *                                    request confirms the upgrade; php: the PHP Binary
  *                                    Path setting; registers: whether a launched upgrade
- *                                    registers; recorded: whether the new version is stored.
+ *                                    registers; recorded: whether the new version is stored;
+ *                                    result: the stored CLI upgrade result, null for none;
+ *                                    fails: a launched upgrade records this failure at once.
  */
 function upgrade_gate_output(array $state): string {
 	$installer = dirname(__DIR__, 2) . '/includes/installer.php';
 	$script    = tempnam(sys_get_temp_dir(), 'syslog-advisor-');
-	$state     = array_merge(['rows' => 0, 'pid' => 0, 'confirm' => false, 'php' => PHP_BINARY, 'registers' => true, 'recorded' => false], $state);
+	$state     = array_merge(['rows' => 0, 'pid' => 0, 'confirm' => false, 'php' => PHP_BINARY, 'registers' => true, 'recorded' => false, 'result' => null, 'fails' => ''], $state);
 
 	file_put_contents($script, '<?php
 		$GLOBALS["state"] = ' . var_export($state, true) . ';
@@ -87,7 +89,12 @@ function upgrade_gate_output(array $state): string {
 		function syslog_connect() { return true; }
 		function syslog_db_fetch_cell_prepared($sql, $params = []) { return 1; }
 		function syslog_db_fetch_cell($sql) { print "SQL " . $sql . "\n"; return min($GLOBALS["state"]["rows"], 10001); }
-		function read_config_option($name) { return $name === "path_php_binary" ? $GLOBALS["state"]["php"] : ""; }
+		function read_config_option($name, $force = false) {
+			if ($name === "syslog_schema_upgrade_result") {
+				return $GLOBALS["state"]["result"] === null ? "" : json_encode($GLOBALS["state"]["result"]);
+			}
+			return $name === "path_php_binary" ? $GLOBALS["state"]["php"] : "";
+		}
 		function cacti_log_file() { return "/var/log/cacti/cacti.log"; }
 		function cacti_sizeof($value) { return is_array($value) ? count($value) : 0; }
 		function cacti_escapeshellarg($value) { return escapeshellarg($value); }
@@ -102,6 +109,7 @@ function upgrade_gate_output(array $state): string {
 		function exec_background($file, $args, $redirect) {
 			print "LAUNCH " . $file . " " . $args . " " . $redirect . "\n";
 			if ($GLOBALS["state"]["registers"]) { $GLOBALS["state"]["pid"] = getmypid(); $GLOBALS["state"]["age"] = 0; }
+			if ($GLOBALS["state"]["fails"] !== "") { $GLOBALS["state"]["result"] = ["status" => "failed", "version" => "5.0", "detail" => $GLOBALS["state"]["fails"], "time" => time()]; }
 		}
 		require ' . var_export($installer, true) . ';
 		var_export(syslog_upgrade_confirm("4.9", "5.0"));
@@ -218,3 +226,37 @@ it('reports a background upgrade that never starts', function () {
 		->toEndWith('false');
 });
 
+
+it('keeps a failed final audit visible when the advisor is refreshed', function () {
+	// Refresh re-enables without a confirmation; the version is still the old
+	// one because a failed audit never records the new version.
+	$output = upgrade_gate_output(['rows' => 250000, 'result' => ['status' => 'failed', 'version' => '5.0', 'detail' => 'audit', 'time' => 1765195200]]);
+
+	expect($output)->toContain("<tr><td class='textError'>The last Syslog schema upgrade to 5.0 failed at " . date('Y-m-d H:i:s', 1765195200) . ' because the final table check found missing tables or a database error, so the plugin was not upgraded.')
+		->toContain('Check /var/log/cacti/syslog_schema_upgrade.log and the Cacti log')
+		->toContain('HIDDEN syslog_upgrade_confirm')
+		->not->toMatch("/id='install'[^>]*disabled/");
+});
+
+it('reports an upgrade whose process died while recorded as running as failed', function () {
+	$output = upgrade_gate_output(['result' => ['status' => 'running', 'version' => '5.0', 'detail' => '', 'time' => 1765195200]]);
+
+	expect($output)->toContain('failed at ' . date('Y-m-d H:i:s', 1765195200) . ' because the upgrade process stopped before it finished');
+});
+
+it('shows no failure for a running, completed or older-version upgrade result', function (array $state) {
+	expect(upgrade_gate_output($state))->not->toContain('The last Syslog schema upgrade');
+})->with([
+	'still running' => [['pid' => getmypid(), 'result' => ['status' => 'running', 'version' => '5.0', 'detail' => '', 'time' => 1]]],
+	'completed'     => [['result' => ['status' => 'complete', 'version' => '5.0', 'detail' => '', 'time' => 1]]],
+	'other version' => [['result' => ['status' => 'failed', 'version' => '4.9', 'detail' => 'audit', 'time' => 1]]],
+]);
+
+it('reports a background upgrade that fails before the launch wait ends as failed', function () {
+	$output = upgrade_gate_output(['rows' => 250000, 'confirm' => true, 'registers' => false, 'fails' => 'migrations']);
+
+	expect($output)->toContain('MESSAGE syslog_upgrade_failed: The Syslog schema upgrade failed because a schema migration failed, so the plugin was not upgraded.')
+		->not->toContain('syslog_upgrade_started')
+		->not->toContain('did not start')
+		->toEndWith('false');
+});

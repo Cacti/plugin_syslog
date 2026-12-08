@@ -180,6 +180,47 @@ function syslog_schema_progress_sql(string $sql, callable $work): bool {
 	return $result;
 }
 
+/**
+ * Record the outcome of a CLI schema upgrade, so the Upgrade Advisor can show it.
+ *
+ * The plugin version is only stored once an upgrade passes its final table
+ * audit, so a failed upgrade leaves no other trace a later page load can read.
+ *
+ * @param string $status  'running', 'failed' or 'complete'.
+ * @param string $version The plugin version being upgraded to.
+ * @param string $detail  Why the upgrade failed: 'connect', 'migrations' or 'audit'; empty otherwise.
+ */
+function syslog_schema_upgrade_result_record(string $status, string $version, string $detail = ''): void {
+	set_config_option('syslog_schema_upgrade_result', json_encode(['status' => $status, 'version' => $version, 'detail' => $detail, 'time' => time()]));
+}
+
+/**
+ * The outcome of the last CLI schema upgrade to $version.
+ *
+ * A run still recorded as running whose process is gone, for example one that
+ * hit a fatal error or was killed, is reported as failed with detail 'interrupted'.
+ *
+ * @param string $version The plugin version being upgraded to.
+ * @param bool   $running Whether a schema upgrade process is still registered.
+ *
+ * @return array{status:string,version:string,detail:string,time:int}|null Null when no run to $version is recorded.
+ */
+function syslog_schema_upgrade_result(string $version, bool $running): ?array {
+	$result = json_decode((string) read_config_option('syslog_schema_upgrade_result', true), true);
+
+	if (!is_array($result) || ($result['version'] ?? '') !== $version || !isset($result['status'])) {
+		return null;
+	}
+
+	$result += ['detail' => '', 'time' => 0];
+
+	if ($result['status'] === 'running' && !$running) {
+		$result = array_merge($result, ['status' => 'failed', 'detail' => 'interrupted']);
+	}
+
+	return $result;
+}
+
 /** Warn before a statement rewrites a table holding many rows. */
 function syslog_schema_progress_table_size(string $table): void {
 	global $syslogdb_default;

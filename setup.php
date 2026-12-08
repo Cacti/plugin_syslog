@@ -1042,8 +1042,16 @@ function syslog_upgrade_create_permission_realms(): bool {
 	return true;
 }
 
-/** Upgrade the Syslog schema and permissions at install/upgrade time. */
-function syslog_check_upgrade(bool $force = false): bool {
+/**
+ * Upgrade the Syslog schema and permissions at install/upgrade time.
+ *
+ * @param bool $force          Run the migrations even when the stored version is current.
+ * @param bool $record_version Store the new plugin version once the migrations succeed.
+ *                             cli/syslog_schema.php passes false and stores it only after
+ *                             its final table audit passes, so the Upgrade Advisor never
+ *                             sees a failed or unfinished upgrade as complete.
+ */
+function syslog_check_upgrade(bool $force = false, bool $record_version = true): bool {
 	global $config, $syslogdb_default, $syslog_levels, $syslog_upgrade, $syslog_cnn;
 
 	require_once(__DIR__ . '/includes/schema.php');
@@ -1237,7 +1245,11 @@ function syslog_check_upgrade(bool $force = false): bool {
 	syslog_create_replication_recovery_table();
 	syslog_ensure_message_text();
 	syslog_ensure_replication_history_columns();
-	syslog_refresh_plugin_version();
+
+	if ($record_version) {
+		syslog_refresh_plugin_version();
+	}
+
 	include_once($config['base_path'] . '/lib/poller.php');
 	api_plugin_replicate_config();
 

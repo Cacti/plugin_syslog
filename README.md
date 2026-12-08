@@ -426,7 +426,10 @@ Use one of these methods:
    confirms it started and names its progress file, `syslog_schema_upgrade.log`
    beside the Cacti log. While it runs the advisor cannot start another
    upgrade; once it is complete, click **Refresh** on the advisor to finish
-   enabling the plugin. While the plugin is disabled, new messages wait in
+   enabling the plugin. The new version is recorded only after the upgrade
+   passes its final table check, so if it fails, Refresh shows the advisor
+   again with the reason; correct the cause and click **Upgrade** to retry.
+   While the plugin is disabled, new messages wait in
    `syslog_incoming` and are processed once it is enabled again.
 
 Both methods run the same upgrade and keep existing messages, rules, and

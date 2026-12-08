@@ -9,6 +9,8 @@
 
 // Install and uninstall adviser UI.
 
+require_once(__DIR__ . '/progress.php');
+
 /** Row count above which a browser-confirmed upgrade runs in the background. */
 function syslog_upgrade_cli_row_threshold(): int {
 	return 10000;
@@ -117,6 +119,26 @@ function syslog_upgrade_background_running(): bool {
 	return true;
 }
 
+/**
+ * Describe why a CLI schema upgrade failed, from the code it recorded.
+ *
+ * @param string $detail 'connect', 'migrations', 'audit' or 'interrupted'.
+ */
+function syslog_upgrade_failure_reason(string $detail): string {
+	switch ($detail) {
+		case 'connect':
+			return __('it could not connect to the Syslog database', 'syslog');
+		case 'migrations':
+			return __('a schema migration failed', 'syslog');
+		case 'audit':
+			return __('the final table check found missing tables or a database error', 'syslog');
+		case 'interrupted':
+			return __('the upgrade process stopped before it finished', 'syslog');
+		default:
+			return __('of an unknown error', 'syslog');
+	}
+}
+
 /** Whether the installed plugin version has reached $current, as a finished upgrade records. */
 function syslog_upgrade_recorded(string $current): bool {
 	$installed = db_fetch_cell_prepared('SELECT version
@@ -154,7 +176,8 @@ function syslog_upgrade_launch_background(string $current): bool {
 		return false;
 	}
 
-	$log = syslog_upgrade_background_log();
+	$log      = syslog_upgrade_background_log();
+	$launched = time();
 
 	exec_background($php, '-q ' . cacti_escapeshellarg(syslog_upgrade_cli_script()) . ' --upgrade', '> ' . cacti_escapeshellarg($log) . ' 2>&1');
 
@@ -162,12 +185,21 @@ function syslog_upgrade_launch_background(string $current): bool {
 
 	for ($wait = 0; $wait < 50 && !$started; $wait++) {
 		usleep(100000);
-		$started = syslog_upgrade_background_running() || syslog_upgrade_recorded($current);
+		$running = syslog_upgrade_background_running();
+		$result  = syslog_schema_upgrade_result($current, $running);
+		$started = $running || syslog_upgrade_recorded($current) || ($result !== null && $result['time'] >= $launched);
 	}
 
 	if (!$started) {
 		cacti_log('SYSLOG ERROR: The schema upgrade launched in the background did not start; see ' . $log, false, 'SYSTEM');
 		raise_message('syslog_upgrade_failed', __('The Syslog schema upgrade was launched in the background but did not start. Check %s and the Cacti log, or run %s from a shell.', html_escape($log), html_escape(syslog_upgrade_cli_command()), 'syslog'), MESSAGE_LEVEL_ERROR);
+
+		return false;
+	}
+
+	// A small upgrade can already have finished, and failed, within the wait.
+	if (!$running && ($result['status'] ?? '') === 'failed' && $result['time'] >= $launched) {
+		raise_message('syslog_upgrade_failed', __('The Syslog schema upgrade failed because %s, so the plugin was not upgraded. Check %s and the Cacti log.', syslog_upgrade_failure_reason((string) $result['detail']), html_escape($log), 'syslog'), MESSAGE_LEVEL_ERROR);
 
 		return false;
 	}
@@ -196,7 +228,7 @@ function syslog_upgrade_confirm(string $installed, string $current): bool {
 	$background = $running || syslog_upgrade_requires_cli();
 
 	if (!isset_request_var('syslog_upgrade_confirm')) {
-		syslog_upgrade_advisor($installed, $current, $background, $running);
+		syslog_upgrade_advisor($installed, $current, $background, $running, syslog_schema_upgrade_result($current, $running));
 	}
 
 	if (!$background) {
@@ -216,14 +248,20 @@ function syslog_upgrade_confirm(string $installed, string $current): bool {
  * @param bool   $background Whether a confirmed upgrade runs in the background.
  * @param bool   $running    Whether a background upgrade is already running; the
  *                           Upgrade button is then disabled in favour of Refresh.
+ * @param ?array $result     The last CLI upgrade's outcome from syslog_schema_upgrade_result();
+ *                           a failure stays shown until a later upgrade succeeds.
  */
-function syslog_upgrade_advisor(string $installed, string $current, bool $background = false, bool $running = false): void {
+function syslog_upgrade_advisor(string $installed, string $current, bool $background = false, bool $running = false, ?array $result = null): void {
 	top_header();
 	print "<table align='center' width='80%'><tr><td>";
 	html_start_box(__('Syslog Upgrade Advisor', 'syslog'), '100%', false, 3, 'center', '');
 	print '<tr><td>' . __('Upgrade Syslog from %s to %s? Existing messages and rules will be preserved. Schema changes may take time.', html_escape($installed), html_escape($current), 'syslog') . '</td></tr>';
 
 	$log = html_escape(syslog_upgrade_background_log());
+
+	if (!$running && ($result['status'] ?? '') === 'failed') {
+		print "<tr><td class='textError'>" . __('The last Syslog schema upgrade to %s failed at %s because %s, so the plugin was not upgraded. Check %s and the Cacti log, correct the cause, then click Upgrade to try again.', html_escape($current), date('Y-m-d H:i:s', (int) $result['time']), syslog_upgrade_failure_reason((string) $result['detail']), $log, 'syslog') . '</td></tr>';
+	}
 
 	if ($running) {
 		print "<tr><td class='textError'>" . __('A Syslog schema upgrade is running in the background, so another upgrade cannot be started. Its progress is written to %s. Once it is complete, click Refresh to finish enabling the plugin.', $log, 'syslog') . '</td></tr>';

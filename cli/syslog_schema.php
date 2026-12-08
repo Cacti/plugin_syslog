@@ -99,6 +99,11 @@ if (($repair || $upgrade) && !register_process_start('syslog', 'schema_upgrade',
 if (!syslog_connect()) {
 	fwrite(STDERR, 'ERROR: Unable to connect to the Syslog database.' . PHP_EOL);
 	$exit_code = 1;
+
+	if ($repair || $upgrade) {
+		$version = plugin_syslog_version();
+		syslog_schema_upgrade_result_record('failed', trim($version['version']), 'connect');
+	}
 } elseif ($repair || $upgrade) {
 	$exit_code = syslog_schema_repair_database() ? 0 : 1;
 } else {
@@ -120,13 +125,16 @@ function syslog_schema_repair_database(): bool {
 	global $syslogdb_default;
 
 	$version = plugin_syslog_version();
+	$target  = trim($version['version']);
 	$start   = microtime(true);
+
+	syslog_schema_upgrade_result_record('running', $target);
 
 	// Report every schema statement as it runs, so a long ALTER on a large
 	// table is visibly working rather than appearing to hang.
 	syslog_schema_progress_enable();
 	syslog_schema_progress(sprintf('Upgrading Syslog schema to version %s in database %s.',
-		trim($version['version']), $syslogdb_default));
+		$target, $syslogdb_default));
 
 	syslog_schema_progress('Step 1 of 3: Creating missing tables and updating table structures.');
 	syslog_setup_table_new([
@@ -138,11 +146,13 @@ function syslog_schema_repair_database(): bool {
 
 	syslog_schema_progress('Step 2 of 3: Running schema migrations and permission updates.');
 
-	if (!syslog_check_upgrade(true)) {
+	// The new version is stored only after the final audit below passes.
+	if (!syslog_check_upgrade(true, false)) {
 		syslog_schema_progress_enable(false);
 		$elapsed = syslog_schema_progress_elapsed(microtime(true) - $start);
 		fwrite(STDERR, 'ERROR: Syslog schema upgrade failed after ' . $elapsed . '; check the Cacti log.' . PHP_EOL);
-		cacti_log('SYSLOG ERROR: The schema upgrade to version ' . trim($version['version']) . ' failed after ' . $elapsed, false, 'SYSTEM');
+		cacti_log('SYSLOG ERROR: The schema upgrade to version ' . $target . ' failed after ' . $elapsed, false, 'SYSTEM');
+		syslog_schema_upgrade_result_record('failed', $target, 'migrations');
 
 		return false;
 	}
@@ -152,12 +162,16 @@ function syslog_schema_repair_database(): bool {
 	$elapsed = syslog_schema_progress_elapsed(microtime(true) - $start);
 
 	if ($success) {
+		syslog_refresh_plugin_version();
+		syslog_schema_upgrade_result_record('complete', $target);
 		syslog_schema_progress('Syslog schema upgrade completed in ' . $elapsed . '; all required tables exist.');
+	} else {
+		syslog_schema_upgrade_result_record('failed', $target, 'audit');
 	}
 
 	// A background upgrade has no terminal, so its outcome is also logged.
-	cacti_log(($success ? 'SYSLOG: The schema upgrade to version ' . trim($version['version']) . ' completed in '
-		: 'SYSLOG ERROR: The schema upgrade to version ' . trim($version['version']) . ' found missing tables after ') . $elapsed, false, 'SYSTEM');
+	cacti_log(($success ? 'SYSLOG: The schema upgrade to version ' . $target . ' completed in '
+		: 'SYSLOG ERROR: The schema upgrade to version ' . $target . ' found missing tables after ') . $elapsed, false, 'SYSTEM');
 
 	syslog_schema_progress_enable(false);
 

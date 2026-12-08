@@ -241,3 +241,21 @@ it('reports each CLI upgrade step', function () {
 	expect(plugin_test_read_source('includes/schema.php'))
 		->toContain('syslog_schema_progress_step(syslog_schema_progress_table_label((string) $table, (array) $data, $exists),');
 });
+
+it('stores a CLI upgrade result and reads back only the one for the target version', function () {
+	$output = schema_progress_output('
+		function set_config_option($name, $value) { $GLOBALS["settings"][$name] = $value; }
+		function read_config_option($name, $force = false) { print "FORCE " . var_export($force, true) . "\n"; return $GLOBALS["settings"][$name] ?? ""; }
+		print var_export(syslog_schema_upgrade_result("5.0", false), true) . "\n";
+		syslog_schema_upgrade_result_record("failed", "5.0", "audit");
+		$result = syslog_schema_upgrade_result("5.0", false);
+		print $result["status"] . " " . $result["detail"] . " " . ($result["time"] > 0 ? "timed" : "untimed") . "\n";
+		print var_export(syslog_schema_upgrade_result("5.1", false), true) . "\n";
+		syslog_schema_upgrade_result_record("running", "5.0");
+		print syslog_schema_upgrade_result("5.0", true)["status"] . "\n";
+		$result = syslog_schema_upgrade_result("5.0", false);
+		print $result["status"] . " " . $result["detail"] . "\n";
+	');
+
+	expect($output)->toBe("FORCE true\nNULL\nFORCE true\nfailed audit timed\nFORCE true\nNULL\nFORCE true\nrunning\nFORCE true\nfailed interrupted");
+});
