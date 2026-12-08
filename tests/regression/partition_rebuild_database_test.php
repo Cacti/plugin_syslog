@@ -93,7 +93,8 @@ function syslog_db_table_exists($table, ...$args) {
 function syslog_partition_ahead_days() { return (int) read_config_option('syslog_partition_ahead_days'); }
 // No Cacti poller table here; Cacti's zone comes from PHP alone.
 function db_column_exists(...$args) { return false; }
-function db_fetch_cell_prepared(...$args) { return ''; }
+// The master claim's named lock (Cacti before 1.2.32 path) is always free here.
+function db_fetch_cell_prepared($sql, ...$args) { return strpos($sql, 'GET_LOCK') !== false ? '1' : ''; }
 // No Cacti process table here, so no transfer workers are registered.
 function db_fetch_assoc($sql, ...$args) { return []; }
 // Cacti's process registry: an in-memory stand-in. register_process_start()
@@ -120,7 +121,7 @@ $helper_code = '';
 
 foreach (['syslog_partition_periods', 'syslog_partition_requested_granularity', 'syslog_partition_ahead_days_for',
 	'syslog_partition_server_limit', 'syslog_partition_projected_count', 'syslog_partition_settings_error',
-	'syslog_master_peer_running'] as $helper) {
+	'syslog_master_holder_is_peer', 'syslog_master_peer_running', 'syslog_master_claim', 'syslog_master_release'] as $helper) {
 	if (preg_match('/^function ' . $helper . '\(.*?^\}/ms', $helpers, $match) !== 1) {
 		throw new RuntimeException("Cannot find $helper");
 	}

@@ -90,7 +90,22 @@ if (!syslog_connect()) {
 }
 
 if ($repair || $upgrade) {
-	$exit_code = syslog_schema_repair_database() ? 0 : 1;
+	// Hold the processing master's registration for the whole repair so
+	// syslog_process.php, syslog_batch_transfer.php and a partition rebuild
+	// cannot run while tables are created or migrated.
+	if (!syslog_master_claim((int) $config['poller_id'], 86400)) {
+		fwrite(STDERR, 'ERROR: A Syslog processing run, batch transfer, rebuild or schema repair is still active; wait for it to finish, then retry. No changes were made.' . PHP_EOL);
+		exit(1);
+	}
+
+	$GLOBALS['syslog_master_registered'] = true;
+
+	try {
+		$exit_code = syslog_schema_repair_database() ? 0 : 1;
+	} finally {
+		syslog_master_release((int) $config['poller_id']);
+		unset($GLOBALS['syslog_master_registered']);
+	}
 } else {
 	$exit_code = syslog_schema_report_audit_results() ? 0 : 1;
 }

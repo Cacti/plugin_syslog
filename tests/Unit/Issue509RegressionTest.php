@@ -67,12 +67,12 @@ it('runs batch transfer only when enabled, connected and holding the processing 
 
 	expect($source)->toContain("if (!api_plugin_is_enabled('syslog'))");
 	expect($source)->toContain('if (!syslog_connect())');
-	expect($source)->toContain("register_process_start('syslog', 'master'");
-	expect(strpos($source, "register_process_start('syslog', 'master'"))
+	expect($source)->toContain("syslog_master_claim((int) \$config['poller_id'], 3600)");
+	expect(strpos($source, 'syslog_master_claim('))
 		->toBeLessThan(strpos($source, "syslog_manage_items('syslog', 'syslog_removed')"));
-	expect($source)->toContain("unregister_process('syslog', 'master'");
+	expect($source)->toContain("syslog_master_release((int) \$config['poller_id'])");
 	expect(strpos($source, "\$GLOBALS['syslog_master_registered'] = true;"))
-		->toBeGreaterThan(strpos($source, "register_process_start('syslog', 'master'"))
+		->toBeGreaterThan(strpos($source, 'syslog_master_claim('))
 		->toBeLessThan(strpos($source, 'syslog_ensure_table_structures()'));
 });
 
@@ -104,13 +104,16 @@ it('treats a live Syslog script as the master holder even when it is a different
 	};
 
 	$syslog = $holder('syslog_batch_transfer.php');
+	$schema = $holder('cli/syslog_schema.php');
 	$other  = $holder('unrelated.php');
 
 	try {
 		expect($check($syslog))->toBeTrue();
+		expect($check($schema))->toBeTrue();
 		expect($check($other))->toBeFalse();
 	} finally {
 		proc_terminate($syslog);
+		proc_terminate($schema);
 		proc_terminate($other);
 	}
 
@@ -121,11 +124,151 @@ it('treats a live Syslog script as the master holder even when it is a different
 	expect(syslog_master_peer_running(1))->toBeFalse();
 });
 
-it('checks for a live Syslog master holder before every master registration', function () {
-	foreach (['syslog_process.php', 'syslog_batch_transfer.php', 'cli/upgrade_partitioning.php', 'includes/schema.php'] as $file) {
-		expect(plugin_test_read_source($file))
-			->toMatch("/syslog_master_peer_running\(\(int\) \\\$config\['poller_id'\]\) \|\| !register_process_start\('syslog', 'master'/");
+it('claims the master registration through one atomic call at every entry point and releases only its own row', function () {
+	foreach (['syslog_process.php', 'syslog_batch_transfer.php', 'cli/upgrade_partitioning.php', 'cli/syslog_schema.php', 'includes/schema.php'] as $file) {
+		$source = plugin_test_read_source($file);
+
+		expect($source)->toMatch("/!syslog_master_claim\(\(int\) \\\$config\['poller_id'\], \d+\)/", $file)
+			->and($source)->not->toContain('syslog_master_peer_running', $file)
+			->and($source)->not->toContain("register_process_start('syslog', 'master'", $file)
+			->and($source)->not->toMatch("/unregister_process\('syslog', 'master', (\(int\) )?\\\$config\['poller_id'\]\)/", $file);
 	}
+});
+
+it('admits one claimant through the registry insert and retires only a gone holder\'s exact row', function () {
+	syslog_load_plugin_source('includes/functions.php');
+
+	$state = (object) ['inserts' => 0, 'wins' => [], 'deletes' => []];
+
+	test_override('cacti_process_registry_ensure_table', static fn () => true);
+	test_override('register_process', static function ($type, $name, $id, $pid, $timeout) use ($state) {
+		return array_shift($state->wins) ?? false;
+	});
+	test_override('db_execute_prepared', static function ($sql, $params) use ($state) {
+		$state->deletes[] = $params;
+
+		return true;
+	});
+
+	$holder = static fn (int $pid, int $expired = 0) => test_override('db_fetch_row_prepared',
+		static fn () => ['pid' => $pid, 'started' => '2026-12-08 07:00:00', 'timeout' => 1200, 'expired' => $expired]);
+
+	$state->wins = [true];
+	expect(syslog_master_claim(1, 1200))->toBeTrue()
+		->and($state->deletes)->toBe([]);
+
+	// A holder whose process is gone: its row alone is retired, then the insert decides.
+	$holder(2147483646);
+	$state->wins = [false, true];
+	expect(syslog_master_claim(1, 1200))->toBeTrue()
+		->and($state->deletes)->toBe([['syslog', 'master', 1, 2147483646, '2026-12-08 07:00:00']]);
+
+	// Another claimant retired the same row and won the insert first.
+	$state->deletes = [];
+	$state->wins    = [false, false];
+	expect(syslog_master_claim(1, 1200))->toBeFalse()
+		->and($state->deletes)->toHaveCount(2);
+
+	// A row naming this process means it already holds the claim.
+	$state->deletes = [];
+	$holder(getmypid());
+	$state->wins = [false];
+	expect(syslog_master_claim(1, 1200))->toBeFalse()
+		->and($state->deletes)->toBe([]);
+
+	// The holder released between the failed insert and the read.
+	test_override('db_fetch_row_prepared', static fn () => []);
+	$state->wins = [false, true];
+	expect(syslog_master_claim(1, 1200))->toBeTrue()
+		->and($state->deletes)->toBe([]);
+
+	$released = [];
+	test_override('unregister_process', static function (...$args) use (&$released) {
+		$released[] = $args;
+	});
+	syslog_master_release(1);
+	expect($released)->toBe([['syslog', 'master', 1, getmypid()]]);
+});
+
+it('keeps a live Syslog holder and ends only an expired run of the same script', function () {
+	if (!function_exists('posix_kill') || !is_dir('/proc/self')) {
+		$this->markTestSkipped('Needs posix and /proc.');
+	}
+
+	syslog_load_plugin_source('includes/functions.php');
+
+	$process = proc_open([PHP_BINARY, '-r', 'sleep(10);', 'cli/syslog_schema.php'], [], $pipes);
+	usleep(200000);
+	$pid     = proc_get_status($process)['pid'];
+	$deletes = 0;
+
+	test_override('cacti_process_registry_ensure_table', static fn () => true);
+	test_override('register_process', static fn () => false);
+	test_override('db_execute_prepared', static function () use (&$deletes) {
+		$deletes++;
+
+		return true;
+	});
+
+	try {
+		foreach ([[0, true], [1, false]] as [$expired, $same_script]) {
+			test_override('db_fetch_row_prepared', static fn () => ['pid' => $pid, 'started' => '2026-12-08 07:00:00', 'timeout' => 1200, 'expired' => $expired]);
+			test_override('cacti_process_still_running', static fn () => $same_script);
+
+			expect(syslog_master_claim(1, 1200))->toBeFalse();
+		}
+
+		expect($deletes)->toBe(0)
+			->and(proc_get_status($process)['running'])->toBeTrue();
+
+		// An expired run of the same script is signalled, its connection ended and its row retired.
+		$connections = [];
+		test_override('cacti_process_kill_db_connection', static function ($row) use (&$connections) {
+			$connections[] = (int) $row['pid'];
+		});
+		test_override('cacti_process_still_running', static fn () => true);
+		syslog_master_claim(1, 1200);
+
+		for ($wait = 0; $wait < 50 && proc_get_status($process)['running']; $wait++) {
+			usleep(20000);
+		}
+
+		expect(proc_get_status($process)['running'])->toBeFalse()
+			->and($connections)->toContain($pid)
+			->and($deletes)->toBeGreaterThan(0);
+	} finally {
+		proc_terminate($process);
+	}
+});
+
+it('serializes the claim under a named lock when Cacti has no unique registry key', function () {
+	syslog_load_plugin_source('includes/functions.php');
+
+	$sql   = [];
+	$lock  = '0';
+	$start = 0;
+
+	test_override('cacti_process_registry_ensure_table', static fn () => false);
+	test_override('db_fetch_cell_prepared', static function ($query) use (&$sql, &$lock) {
+		$sql[] = $query;
+
+		return strpos($query, 'GET_LOCK') !== false ? $lock : '';
+	});
+	test_override('register_process_start', static function () use (&$start) {
+		$start++;
+
+		return true;
+	});
+
+	expect(syslog_master_claim(1, 1200))->toBeFalse()
+		->and($start)->toBe(0);
+
+	$sql  = [];
+	$lock = '1';
+	expect(syslog_master_claim(1, 1200))->toBeTrue()
+		->and($start)->toBe(1)
+		->and($sql[0])->toContain('GET_LOCK')
+		->and(end($sql))->toContain('RELEASE_LOCK');
 });
 
 it('moves removal-rule matches in 10,000-seq transactions and counts only committed chunks', function () {

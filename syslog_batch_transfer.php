@@ -99,7 +99,7 @@ if (read_config_option('syslog_enabled') == '') {
 }
 
 // Share the processing master's lock so this never runs beside syslog_process.php.
-if (syslog_master_peer_running((int) $config['poller_id']) || !register_process_start('syslog', 'master', $config['poller_id'], 3600)) {
+if (!syslog_master_claim((int) $config['poller_id'], 3600)) {
 	print "NOTE: Syslog processing is already running.  Exiting\n";
 	exit(0);
 }
@@ -111,7 +111,7 @@ require_once(__DIR__ . '/includes/schema.php');
 
 if (!syslog_ensure_table_structures()) {
 	cacti_log('ERROR: Syslog schema is unavailable; skipping batch transfer.', false, 'SYSLOG');
-	unregister_process('syslog', 'master', $config['poller_id']);
+	syslog_master_release((int) $config['poller_id']);
 	exit(1);
 }
 
@@ -130,7 +130,7 @@ syslog_status_set('last_end_time', time());
 syslog_status_set('last_record_count', $syslog_removed + $syslog_xferred);
 syslog_status_record_runtime(microtime(true) - $start_time);
 
-unregister_process('syslog', 'master', $config['poller_id']);
+syslog_master_release((int) $config['poller_id']);
 
 /**
  * display_version - displays version information

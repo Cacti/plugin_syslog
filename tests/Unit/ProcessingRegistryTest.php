@@ -50,16 +50,16 @@ it('no longer uses a session-bound lock in the processing path', function () {
 		->and($process)->not->toContain('--lock-owner')
 		->and($process)->toContain('--master-pid')
 		->and($process)->toContain('syslog_processing_master_alive')
-		->and($process)->toContain("register_process_start('syslog', 'master'");
+		->and($process)->toContain("syslog_master_claim((int) \$config['poller_id']");
 });
 
 it('coordinates rebuilds and on-demand table repair through the registry', function () {
 	$upart  = plugin_test_read_source('cli/upgrade_partitioning.php');
 	$schema = plugin_test_read_source('includes/schema.php');
 
-	expect($upart)->toContain("register_process_start('syslog', 'master'")
+	expect($upart)->toContain("syslog_master_claim((int) \$config['poller_id']")
 		->and($upart)->not->toContain('syslog_processing_lock_name')
-		->and($schema)->toContain("register_process_start('syslog', 'master'")
+		->and($schema)->toContain("syslog_master_claim((int) \$config['poller_id']")
 		->and($schema)->not->toContain('syslog_processing_lock_acquire');
 });
 

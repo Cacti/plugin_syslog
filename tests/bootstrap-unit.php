@@ -494,6 +494,18 @@ if (!function_exists('unregister_process')) {
 	}
 }
 
+if (!function_exists('register_process_start')) {
+	function register_process_start($tasktype, $taskname, $taskid = 0, $timeout = 300) {
+		return test_call_override('register_process_start', [$tasktype, $taskname, $taskid, $timeout], true);
+	}
+}
+
+if (!function_exists('cacti_process_kill_db_connection')) {
+	function cacti_process_kill_db_connection($process) {
+		return test_call_override('cacti_process_kill_db_connection', [$process], null);
+	}
+}
+
 if (!function_exists('is_realm_allowed')) {
 	function is_realm_allowed($realm) {
 		return test_call_override('is_realm_allowed', [$realm], true);

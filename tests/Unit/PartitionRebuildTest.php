@@ -17,8 +17,8 @@ function partition_rebuild_runner(): string {
 			function syslog_upart_source_zone_error(...$args): string { return \test_call_override("syslog_upart_source_zone_error", $args, ""); }
 			function posix_kill($pid, $signal) { return \test_call_override("posix_kill", [$pid, $signal], false); }
 			function posix_get_last_error() { return \test_call_override("posix_get_last_error", [], 3); }
-			function register_process_start(...$args) { return \test_call_override("register_process_start", $args, true); }
-			function unregister_process(...$args) { return \test_call_override("unregister_process", $args, true); }
+			function syslog_master_claim(...$args) { return \test_call_override("syslog_master_claim", $args, true); }
+			function syslog_master_release(...$args) { return \test_call_override("syslog_master_release", $args, null); }
 			' . $run[0] . "\n" . $locked[0] . "\n" . $workers[0] . "\n" . $widen[0] . "\n" . $type[0]);
 
 		try {
@@ -77,17 +77,15 @@ function partition_rebuild_setup(): stdClass {
 	test_override('set_config_option', static function ($key, $value) use ($state) {
 		$state->settings[$key] = $value;
 	});
-	// The rebuild coordinates through Cacti's process registry; $state->lock
+	// The rebuild claims the ('syslog', 'master') registration; $state->lock
 	// doubles as "the registry is free" (1) or "already taken" (0).
-	test_override('register_process_start', static function (...$args) use ($state) {
-		$state->registry[] = ['start', $args];
+	test_override('syslog_master_claim', static function ($poller_id, $timeout) use ($state) {
+		$state->registry[] = ['start', ['syslog', 'master', $poller_id, $timeout]];
 
 		return $state->lock === 1;
 	});
-	test_override('unregister_process', static function (...$args) use ($state) {
-		$state->registry[] = ['stop', $args];
-
-		return true;
+	test_override('syslog_master_release', static function ($poller_id) use ($state) {
+		$state->registry[] = ['stop', ['syslog', 'master', $poller_id]];
 	});
 	test_override('syslog_db_execute_prepared', static function ($sql, $params) use ($state) {
 		$state->executions[] = [$sql, $params];

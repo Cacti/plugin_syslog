@@ -2874,27 +2874,18 @@ function syslog_processing_master_alive(int $pid): bool {
 }
 
 /**
- * Whether another Syslog entry point holds the unexpired ('syslog', 'master')
- * registration. Cacti's cacti_process_still_running() only recognises a holder
- * that runs the same script, so without this check syslog_batch_transfer.php,
- * cli/upgrade_partitioning.php or an on-demand web repair would take the lock
- * from a live syslog_process.php (and the reverse). Call it before
- * register_process_start('syslog', 'master', ...).
+ * Whether $pid is a live Syslog entry point that may hold the ('syslog',
+ * 'master') registration: syslog_process.php, syslog_batch_transfer.php,
+ * cli/upgrade_partitioning.php, cli/syslog_schema.php, or a web request's
+ * on-demand table repair. Cacti's cacti_process_still_running() only
+ * recognises a holder that runs the same script, so it cannot tell these
+ * apart from a recycled pid.
  *
- * @param int $poller_id The poller whose master registration to check.
+ * @param int $pid The registered holder's process id.
  *
- * @return bool True when a live Syslog process holds the registration.
+ * @return bool True when the pid is a live Syslog process other than this one.
  */
-function syslog_master_peer_running(int $poller_id): bool {
-	// shortcut: check-then-register is not atomic; two entry points starting within the same few ms can both run. Needs an atomic claim in Cacti's process registry to close.
-	$pid = (int) db_fetch_cell_prepared('SELECT pid
-		FROM processes
-		WHERE tasktype = ?
-		AND taskname = ?
-		AND taskid = ?
-		AND UNIX_TIMESTAMP(started) + timeout >= UNIX_TIMESTAMP()',
-		['syslog', 'master', $poller_id]);
-
+function syslog_master_holder_is_peer(int $pid): bool {
 	// EPERM (1) means the process exists under another user.
 	if ($pid <= 0 || $pid === getmypid() || !function_exists('posix_kill') || (!posix_kill($pid, 0) && posix_get_last_error() !== 1)) {
 		return false;
@@ -2904,7 +2895,129 @@ function syslog_master_peer_running(int $poller_id): bool {
 
 	// shortcut: without /proc (non-Linux) any live pid counts as a holder; a recycled pid then blocks until the row expires.
 	// A web request's on-demand table repair runs inside the web server.
-	return $cmdline === false || $cmdline === '' || preg_match('#syslog_process\.php|syslog_batch_transfer\.php|upgrade_partitioning\.php|php-fpm|apache|httpd#', $cmdline) === 1;
+	return $cmdline === false || $cmdline === '' || preg_match('#syslog_process\.php|syslog_batch_transfer\.php|upgrade_partitioning\.php|syslog_schema\.php|php-fpm|apache|httpd#', $cmdline) === 1;
+}
+
+/**
+ * Whether another Syslog entry point holds the unexpired ('syslog', 'master')
+ * registration.
+ *
+ * @param int $poller_id The poller whose master registration to check.
+ *
+ * @return bool True when a live Syslog process holds the registration.
+ */
+function syslog_master_peer_running(int $poller_id): bool {
+	$pid = (int) db_fetch_cell_prepared('SELECT pid
+		FROM processes
+		WHERE tasktype = ?
+		AND taskname = ?
+		AND taskid = ?
+		AND UNIX_TIMESTAMP(started) + timeout >= UNIX_TIMESTAMP()',
+		['syslog', 'master', $poller_id]);
+
+	return syslog_master_holder_is_peer($pid);
+}
+
+/**
+ * Claim the ('syslog', 'master') registration that serializes
+ * syslog_process.php, syslog_batch_transfer.php, cli/upgrade_partitioning.php,
+ * cli/syslog_schema.php and on-demand table repair for one poller.
+ *
+ * From Cacti 1.2.32 the registry has a unique task key and register_process()
+ * reports whether its insert won, so the claim itself is the atomic step. A
+ * losing caller only ever retires the exact row (pid and start time) of a
+ * holder that is no longer a live Syslog process, then retries the insert, so
+ * two callers that both find a stale holder still admit only one. A live
+ * Syslog holder is kept; one that outlived its timeout while running the same
+ * script is ended, as register_process_start() would. Older Cacti has no
+ * unique key, so the check and registration run under a named lock instead.
+ *
+ * Release with syslog_master_release(), which removes only this process's row.
+ *
+ * @param int $poller_id The poller whose master registration to claim.
+ * @param int $timeout   Seconds after which the registration counts as expired.
+ *
+ * @return bool True when this process now holds the registration.
+ */
+function syslog_master_claim(int $poller_id, int $timeout): bool {
+	if (!function_exists('cacti_process_registry_ensure_table') || !cacti_process_registry_ensure_table()) {
+		$lock = (int) db_fetch_cell_prepared("SELECT GET_LOCK(CONCAT('syslog-master:', SHA1(CONCAT(DATABASE(), ':', ?))), 5)", [$poller_id]);
+
+		if ($lock !== 1) {
+			return false;
+		}
+
+		try {
+			return !syslog_master_peer_running($poller_id) && register_process_start('syslog', 'master', $poller_id, $timeout);
+		} finally {
+			db_fetch_cell_prepared("SELECT RELEASE_LOCK(CONCAT('syslog-master:', SHA1(CONCAT(DATABASE(), ':', ?))))", [$poller_id]);
+		}
+	}
+
+	$pid = (int) getmypid();
+
+	// The second attempt follows retiring a holder that is gone.
+	for ($attempt = 0; $attempt < 2; $attempt++) {
+		if (register_process('syslog', 'master', $poller_id, $pid, $timeout)) {
+			return true;
+		}
+
+		$holder = db_fetch_row_prepared('SELECT *,
+			UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP() AS expired
+			FROM processes
+			WHERE tasktype = ?
+			AND taskname = ?
+			AND taskid = ?',
+			['syslog', 'master', $poller_id]);
+
+		// Released between the insert and this read.
+		if (!cacti_sizeof($holder)) {
+			continue;
+		}
+
+		$holder_pid = (int) $holder['pid'];
+
+		if ($holder_pid === $pid) {
+			return false;
+		}
+
+		if (syslog_master_holder_is_peer($holder_pid)) {
+			if (!$holder['expired'] || !cacti_process_still_running($holder_pid)) {
+				return false;
+			}
+
+			cacti_log(sprintf('ERROR: Syslog master process %d exceeded its %d second timeout and is being ended.', $holder_pid, (int) $holder['timeout']), false, 'SYSLOG');
+
+			cacti_process_kill($holder_pid, defined('SIGTERM') ? SIGTERM : 15);
+
+			if (function_exists('cacti_process_kill_db_connection')) {
+				cacti_process_kill_db_connection($holder);
+			}
+		}
+
+		// Matching pid and start time never removes a row another caller just inserted.
+		db_execute_prepared('DELETE FROM processes
+			WHERE tasktype = ?
+			AND taskname = ?
+			AND taskid = ?
+			AND pid = ?
+			AND started = ?',
+			['syslog', 'master', $poller_id, $holder_pid, $holder['started']]);
+	}
+
+	return false;
+}
+
+/**
+ * Release a registration taken by syslog_master_claim(). Only this process's
+ * row is removed, so a run whose row was retired cannot release its successor.
+ *
+ * @param int $poller_id The poller whose master registration to release.
+ *
+ * @return void
+ */
+function syslog_master_release(int $poller_id): void {
+	unregister_process('syslog', 'master', $poller_id, (int) getmypid());
 }
 
 /**

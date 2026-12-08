@@ -67,9 +67,9 @@ function syslog_status_set($name, $value) { return true; }
 // Repair of a missing table runs under the process registry.
 $lock_calls = [];
 $lock_free  = true;
-function register_process_start($tasktype, $taskname, $taskid = 0, $timeout = 300) { $GLOBALS['lock_calls'][] = 'acquire'; return $GLOBALS['lock_free']; }
-function unregister_process($tasktype, $taskname, $taskid = 0, $pid = -1) { $GLOBALS['lock_calls'][] = 'release'; }
-function syslog_master_peer_running($poller_id) { return false; }
+function syslog_master_claim($poller_id, $timeout) { $GLOBALS['lock_calls'][] = 'acquire'; return $GLOBALS['lock_free']; }
+function syslog_master_release($poller_id) { $GLOBALS['lock_calls'][] = 'release'; }
+function unregister_process($tasktype, $taskname, $taskid = 0, $pid = -1) {}
 function cacti_log(...$args) {}
 function db_update_table($table, $definition, $create, $upgrade, $connection) { return true; }
 // syslog_setup_table_new() routes table creation through this wrapper; forward
@@ -124,8 +124,17 @@ function plugin_syslog_version() { return ['version' => '5.0']; }
 function syslog_determine_config() { define('SYSLOG_CONFIG', __FILE__); }
 function syslog_connect() { return true; }
 function read_config_option($name) { return $name === 'syslog_install_days' ? '0' : ''; }
+function syslog_master_claim($poller_id, $timeout) {
+	if (getenv('SYSLOG_TEST_AUDIT')) { throw new Exception('Audit claimed the master registration'); }
+	if (getenv('SYSLOG_TEST_MASTER_BUSY')) { return false; }
+	return $GLOBALS['syslog_test_claimed'] = true;
+}
+function syslog_master_release($poller_id) {
+	if (empty($GLOBALS['syslog_test_claimed'])) { throw new Exception('Released a master registration it did not claim'); }
+}
 function syslog_setup_table_new($options, $repair) {
 	if (getenv('SYSLOG_TEST_AUDIT')) { throw new Exception('Audit attempted table repair'); }
+	if (empty($GLOBALS['syslog_master_registered'])) { throw new Exception('Repair ran without the master registration'); }
 	if (!$repair || $options['upgrade_type'] !== 'upgrade' || $options['days'] !== '0') {
 		throw new Exception('Unsafe repair options');
 	}
@@ -177,6 +186,10 @@ try {
 	putenv('SYSLOG_TEST_REMOTE');
 	putenv('SYSLOG_TEST_AUDIT');
 	check(run_cli($fixture)[0] === 0, 'CLI repair failed');
+	putenv('SYSLOG_TEST_MASTER_BUSY=1');
+	[$status, $output] = run_cli($fixture);
+	check($status === 1 && strpos($output, 'still active') !== false, 'CLI repair must not run while another Syslog entry point holds the master registration');
+	putenv('SYSLOG_TEST_MASTER_BUSY');
 	check(run_cli($fixture, ['--upgrade'])[0] === 0, 'CLI upgrade failed');
 	check(run_cli($fixture, ['--repair', '--upgrade'])[0] === 0, 'Combined switches failed');
 	check(run_cli($fixture, [])[0] === 1, 'CLI ran without an explicit action');
