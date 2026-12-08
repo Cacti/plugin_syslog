@@ -288,7 +288,7 @@ it('never probes or signals a holder another host registered, and keeps it until
 	$row     = static fn (int $holder, int $expired) => test_override('db_fetch_row_prepared',
 		static fn () => ['pid' => $holder, 'hostname' => 'other-host', 'started' => '2026-12-08 07:00:00', 'timeout' => 1200, 'expired' => $expired]);
 
-	test_override('cacti_process_registry_row_is_local', static fn ($r) => $r['hostname'] !== 'other-host');
+	test_override('cacti_process_registry_row_is_local', static fn ($r) => ($r['hostname'] ?? '') !== 'other-host');
 	test_override('cacti_process_registry_ensure_table', static fn () => true);
 	test_override('register_process', static fn () => false);
 	test_override('db_execute_prepared', static function () use (&$deletes) {
