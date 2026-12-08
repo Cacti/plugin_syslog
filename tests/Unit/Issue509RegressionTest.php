@@ -209,7 +209,7 @@ it('admits one claimant through the registry insert and retires only a gone hold
 	$state->deletes = [];
 	$state->wins    = [false, true];
 	test_override('cacti_process_kill_db_connection', static function ($row) use (&$ended) {
-		$ended[] = $row['id'];
+		$ended[] = $row['id'] ?? null;
 	});
 	test_override('db_fetch_row_prepared', static fn () => ['id' => 7, 'pid' => 2147483646, 'started' => '2026-12-08 07:00:00', 'timeout' => 1200, 'expired' => 0]);
 	expect(syslog_master_claim(1, 1200))->toBeTrue()
