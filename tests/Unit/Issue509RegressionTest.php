@@ -70,6 +70,7 @@ it('runs batch transfer only when enabled, connected and holding the processing 
 
 	expect($source)->toContain("if (!api_plugin_is_enabled('syslog'))");
 	expect($source)->toContain('if (!syslog_connect())');
+	expect($source)->not->toContain('chdir(');
 	expect($source)->toContain("syslog_master_claim((int) \$config['poller_id'], 3600)");
 	expect(strpos($source, 'syslog_master_claim('))
 		->toBeLessThan(strpos($source, "syslog_manage_items('syslog', 'syslog_removed')"));
@@ -268,6 +269,53 @@ it('keeps a live holder, retires a reused pid, and only signals an expired run o
 		$_SERVER['SCRIPT_FILENAME'] = $script;
 		proc_terminate($process);
 		proc_terminate($other);
+	}
+});
+
+it('never probes or signals a holder another host registered, and keeps it until it expires', function () {
+	if (!function_exists('posix_kill') || !is_dir('/proc/self')) {
+		$this->markTestSkipped('Needs posix and /proc.');
+	}
+
+	syslog_load_plugin_source('includes/functions.php');
+
+	$abs     = dirname(__DIR__, 2) . '/cli/syslog_schema.php';
+	$process = proc_open([PHP_BINARY, '-r', 'sleep(10);', $abs], [], $pipes);
+	usleep(200000);
+	$script  = $_SERVER['SCRIPT_FILENAME'] ?? null;
+	$deletes = 0;
+	$killed  = [];
+	$row     = static fn (int $holder, int $expired) => test_override('db_fetch_row_prepared',
+		static fn () => ['pid' => $holder, 'hostname' => 'other-host', 'started' => '2026-12-08 07:00:00', 'timeout' => 1200, 'expired' => $expired]);
+
+	test_override('cacti_process_registry_row_is_local', static fn ($r) => $r['hostname'] !== 'other-host');
+	test_override('cacti_process_registry_ensure_table', static fn () => true);
+	test_override('register_process', static fn () => false);
+	test_override('db_execute_prepared', static function () use (&$deletes) {
+		$deletes++;
+
+		return true;
+	});
+	test_override('cacti_process_kill_db_connection', static function ($holder) use (&$killed) {
+		$killed[] = (int) $holder['pid'];
+	});
+
+	try {
+		// No such pid here, but the remote holder's unexpired row is kept.
+		$row(2147483646, 0);
+		expect(syslog_master_claim(1, 1200))->toBeFalse()
+			->and($deletes)->toBe(0);
+
+		// Expired: retired on age alone, even when the pid here runs our script.
+		$_SERVER['SCRIPT_FILENAME'] = $abs;
+		$row(proc_get_status($process)['pid'], 1);
+		syslog_master_claim(1, 1200);
+		expect($deletes)->toBe(2)
+			->and($killed)->toBe([])
+			->and(proc_get_status($process)['running'])->toBeTrue();
+	} finally {
+		$_SERVER['SCRIPT_FILENAME'] = $script;
+		proc_terminate($process);
 	}
 });
 

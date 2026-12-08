@@ -506,6 +506,12 @@ if (!function_exists('cacti_process_kill_db_connection')) {
 	}
 }
 
+if (!function_exists('cacti_process_registry_row_is_local')) {
+	function cacti_process_registry_row_is_local(array $r) {
+		return test_call_override('cacti_process_registry_row_is_local', [$r], true);
+	}
+}
+
 if (!function_exists('is_realm_allowed')) {
 	function is_realm_allowed($realm) {
 		return test_call_override('is_realm_allowed', [$realm], true);

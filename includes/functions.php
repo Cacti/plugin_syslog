@@ -2935,12 +2935,13 @@ function syslog_master_holder_same_script(int $pid): bool {
  * another process can claim it.
  *
  * A holder within its timeout is kept for as long as its process exists,
- * whatever it runs. Without posix_kill() liveness cannot be tested, so only an
- * expired entry is retired. An expired holder that /proc shows to run this
- * same script is signalled, as register_process_start() would, but its entry
- * is kept until it has exited; an expired holder that is another PHP or web
- * server process is kept; only an exited holder or an unrelated program that
- * reused the pid is retired.
+ * whatever it runs. When liveness cannot be tested here, because posix_kill()
+ * is unavailable or another host registered the entry, only an expired entry
+ * is retired, and it is never signalled. An expired holder that /proc shows to
+ * run this same script is signalled, as register_process_start() would, but
+ * its entry is kept until it has exited; an expired holder that is another PHP
+ * or web server process is kept; only an exited holder or an unrelated program
+ * that reused the pid is retired.
  *
  * @param array $holder The processes row, with an 'expired' column.
  *
@@ -2950,8 +2951,12 @@ function syslog_master_holder_retirable(array $holder): bool {
 	$pid     = (int) $holder['pid'];
 	$expired = (bool) $holder['expired'];
 
-	// Null when posix_kill() is unavailable; EPERM (1) means the process exists under another user.
-	$alive = function_exists('posix_kill') ? $pid > 0 && (posix_kill($pid, 0) || posix_get_last_error() === 1) : null;
+	// Cacti records the registering host from 1.2.32's process registry on; a
+	// pid another host registered cannot be probed or signalled here.
+	$local = !function_exists('cacti_process_registry_row_is_local') || cacti_process_registry_row_is_local($holder);
+
+	// Null when liveness cannot be tested here; EPERM (1) means the process exists under another user.
+	$alive = $local && function_exists('posix_kill') ? $pid > 0 && (posix_kill($pid, 0) || posix_get_last_error() === 1) : null;
 
 	// An exited holder is retired; one whose liveness is unknown only once expired.
 	if ($alive !== true) {

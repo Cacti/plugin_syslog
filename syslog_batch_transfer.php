@@ -22,9 +22,10 @@
  +-------------------------------------------------------------------------+
 */
 
-chdir('../../');
-include('./include/cli_check.php');
-include_once('./lib/poller.php');
+// Run from any directory, as the other command line scripts do; a changed
+// working directory would also hide this run's script from the master claim.
+include(__DIR__ . '/../../include/cli_check.php');
+include_once(__DIR__ . '/../../lib/poller.php');
 include_once(__DIR__ . '/setup.php');
 
 if (!api_plugin_is_enabled('syslog')) {
