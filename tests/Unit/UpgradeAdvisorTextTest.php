@@ -309,7 +309,7 @@ it('refuses to launch when the web server user cannot write the progress log', f
 		$dir = sys_get_temp_dir() . '/syslog-advisor-ro-' . bin2hex(random_bytes(4));
 		mkdir($dir);
 		touch($dir . '/syslog_schema_upgrade.log');
-		chmod($dir . '/syslog_schema_upgrade.log', 0444);
+		chmod($dir . '/syslog_schema_upgrade.log', 0400);
 	}
 
 	try {
