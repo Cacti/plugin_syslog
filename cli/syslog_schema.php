@@ -25,6 +25,7 @@
 include(__DIR__ . '/../../../include/cli_check.php');
 require_once(dirname(__DIR__) . '/setup.php');
 require_once(dirname(__DIR__) . '/includes/schema.php');
+require_once(dirname(__DIR__) . '/includes/progress.php');
 require_once(dirname(__DIR__) . '/includes/settings.php');
 
 // process calling arguments
@@ -84,30 +85,50 @@ if (!defined('SYSLOG_CONFIG')) {
 
 $database_last_error = '';
 
-if (!syslog_connect()) {
-	fwrite(STDERR, 'ERROR: Unable to connect to the Syslog database.' . PHP_EOL);
+// Report repair and upgrade work from the first connection on: connecting can
+// already repair the schema of an enabled install. An audit stays silent.
+syslog_schema_progress_enable($repair || $upgrade);
+
+// Registering refuses a second concurrent repair or upgrade and lets the
+// Upgrade Advisor show a background upgrade as running.
+if (($repair || $upgrade) && !register_process_start('syslog', 'schema_upgrade', 1, 86400)) {
+	fwrite(STDERR, 'ERROR: Another Syslog schema repair or upgrade is already running. No changes were made.' . PHP_EOL);
 	exit(1);
 }
 
-if ($repair || $upgrade) {
+if (!syslog_connect()) {
+	fwrite(STDERR, 'ERROR: Unable to connect to the Syslog database.' . PHP_EOL);
+	$exit_code = 1;
+
+	if ($repair || $upgrade) {
+		$version = plugin_syslog_version();
+		syslog_schema_upgrade_result_record('failed', trim($version['version']), 'connect');
+	}
+} elseif ($repair || $upgrade) {
 	// Hold the processing master's registration for the whole repair so
 	// syslog_process.php, syslog_batch_transfer.php and a partition rebuild
 	// cannot run while tables are created or migrated.
 	if (!syslog_master_claim((int) $config['poller_id'], 86400)) {
-		fwrite(STDERR, 'ERROR: A Syslog processing run, batch transfer, rebuild or schema repair is still active; wait for it to finish, then retry. No changes were made.' . PHP_EOL);
-		exit(1);
-	}
+		fwrite(STDERR, 'ERROR: A Syslog processing run, batch transfer or partition rebuild is still active; wait for it to finish, then retry. No changes were made.' . PHP_EOL);
+		$exit_code = 1;
+		$version   = plugin_syslog_version();
+		syslog_schema_upgrade_result_record('failed', trim($version['version']), 'busy');
+	} else {
+		$GLOBALS['syslog_master_registered'] = true;
 
-	$GLOBALS['syslog_master_registered'] = true;
-
-	try {
-		$exit_code = syslog_schema_repair_database() ? 0 : 1;
-	} finally {
-		syslog_master_release((int) $config['poller_id']);
-		unset($GLOBALS['syslog_master_registered']);
+		try {
+			$exit_code = syslog_schema_repair_database() ? 0 : 1;
+		} finally {
+			syslog_master_release((int) $config['poller_id']);
+			unset($GLOBALS['syslog_master_registered']);
+		}
 	}
 } else {
 	$exit_code = syslog_schema_report_audit_results() ? 0 : 1;
+}
+
+if ($repair || $upgrade) {
+	unregister_process('syslog', 'schema_upgrade', 1);
 }
 
 exit($exit_code);
@@ -118,7 +139,21 @@ exit($exit_code);
  * @return bool Whether the migrations and final table audit succeeded.
  */
 function syslog_schema_repair_database(): bool {
-	print 'Upgrading Syslog schema and repairing missing tables...' . PHP_EOL;
+	global $syslogdb_default;
+
+	$version = plugin_syslog_version();
+	$target  = trim($version['version']);
+	$start   = microtime(true);
+
+	syslog_schema_upgrade_result_record('running', $target);
+
+	// Report every schema statement as it runs, so a long ALTER on a large
+	// table is visibly working rather than appearing to hang.
+	syslog_schema_progress_enable();
+	syslog_schema_progress(sprintf('Upgrading Syslog schema to version %s in database %s.',
+		$target, $syslogdb_default));
+
+	syslog_schema_progress('Step 1 of 3: Creating missing tables and updating table structures.');
 	syslog_setup_table_new([
 		'upgrade_type' => 'upgrade',
 		'engine'       => read_config_option('syslog_install_engine') ?: 'InnoDB',
@@ -126,17 +161,36 @@ function syslog_schema_repair_database(): bool {
 		'days'         => read_config_option('syslog_install_days')
 	], true);
 
-	if (!syslog_check_upgrade(true)) {
-		fwrite(STDERR, 'ERROR: Syslog schema upgrade failed; check the Cacti log.' . PHP_EOL);
+	syslog_schema_progress('Step 2 of 3: Running schema migrations and permission updates.');
+
+	// The new version is stored only after the final audit below passes.
+	if (!syslog_check_upgrade(true, false)) {
+		syslog_schema_progress_enable(false);
+		$elapsed = syslog_schema_progress_elapsed(microtime(true) - $start);
+		fwrite(STDERR, 'ERROR: Syslog schema upgrade failed after ' . $elapsed . '; check the Cacti log.' . PHP_EOL);
+		cacti_log('SYSLOG ERROR: The schema upgrade to version ' . $target . ' failed after ' . $elapsed, false, 'SYSTEM');
+		syslog_schema_upgrade_result_record('failed', $target, 'migrations');
 
 		return false;
 	}
 
+	syslog_schema_progress('Step 3 of 3: Checking that all required tables exist.');
 	$success = syslog_schema_report_audit_results(false);
+	$elapsed = syslog_schema_progress_elapsed(microtime(true) - $start);
 
 	if ($success) {
-		print 'Syslog schema upgrade completed; all required tables exist.' . PHP_EOL;
+		syslog_refresh_plugin_version();
+		syslog_schema_upgrade_result_record('complete', $target);
+		syslog_schema_progress('Syslog schema upgrade completed in ' . $elapsed . '; all required tables exist.');
+	} else {
+		syslog_schema_upgrade_result_record('failed', $target, 'audit');
 	}
+
+	// A background upgrade has no terminal, so its outcome is also logged.
+	cacti_log(($success ? 'SYSLOG: The schema upgrade to version ' . $target . ' completed in '
+		: 'SYSLOG ERROR: The schema upgrade to version ' . $target . ' found missing tables after ') . $elapsed, false, 'SYSTEM');
+
+	syslog_schema_progress_enable(false);
 
 	return $success;
 }
@@ -211,7 +265,13 @@ function syslog_schema_display_help(): void {
 
 	print PHP_EOL . 'usage: syslog_schema.php --audit | --repair | --upgrade' . PHP_EOL . PHP_EOL;
 	print 'Cacti utility for auditing and repairing the Syslog database schema.' . PHP_EOL;
-	print 'Repair and upgrade preserve existing data and preferences.' . PHP_EOL . PHP_EOL;
+	print 'Repair and upgrade preserve existing data and preferences, and print each' . PHP_EOL;
+	print 'schema step as it runs with its elapsed time.' . PHP_EOL . PHP_EOL;
+	print 'Run it as the web server user, who can write to the Cacti log, for example' . PHP_EOL;
+	print '    sudo -u <web server user> ' . PHP_BINARY . ' ' . __FILE__ . ' --upgrade' . PHP_EOL;
+	print 'When the Cacti log is not writable, Cacti can stop with a log-permission' . PHP_EOL;
+	print 'error before the upgrade starts and still exit with status 0, so check that' . PHP_EOL;
+	print 'the output ends with "Syslog schema upgrade completed".' . PHP_EOL . PHP_EOL;
 	print 'Options:' . PHP_EOL;
 	print '    --audit   - Report missing tables without changing the schema.' . PHP_EOL;
 	print '    --repair  - Repair missing tables and rerun schema migrations.' . PHP_EOL;
