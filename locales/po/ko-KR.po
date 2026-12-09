@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-08 07:36-0500\n"
+"POT-Creation-Date: 2026-12-08 12:10-0800\n"
 "PO-Revision-Date: 2026-11-26 10:50+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Korean <https://translate.cacti.net/projects/cacti/syslog/ko/>\n"
@@ -602,7 +602,17 @@ msgstr ""
 
 #: includes/installer.php
 #, php-format
+msgid "The Syslog schema upgrade could not start in the background because the web server user cannot create or write its progress log %s. Make that file, or its directory, writable by the web server user, or run %s from a shell instead."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
 msgid "The Syslog schema upgrade was launched in the background but did not start. Check %s and the Cacti log, or run %s from a shell."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
+msgid "The Syslog schema upgrade was launched in the background but did not start, and no progress log was created. Check the Cacti log, or run %s from a shell."
 msgstr ""
 
 #: includes/installer.php
@@ -627,6 +637,11 @@ msgstr "Syslog를 %s에서 %s(으)로 업그레이드하시겠습니까? 기존 
 #: includes/installer.php
 #, php-format
 msgid "The last Syslog schema upgrade to %s failed at %s because %s, so the plugin was not upgraded. Check %s and the Cacti log, correct the cause, then click Upgrade to try again."
+msgstr ""
+
+#: includes/installer.php
+#, php-format
+msgid "A Syslog schema upgrade is registered as process %s, but the PHP serving this page has neither posix_kill() nor a readable /proc, so it cannot tell whether that process is still running, and another upgrade cannot be started here. If it is running, wait for it to finish, then click Refresh. If no such process is running, the upgrade was interrupted: run %s from a shell, with a PHP that has the posix extension, which replaces the stale registration and upgrades the schema, then click Refresh."
 msgstr ""
 
 #: includes/installer.php
