@@ -287,7 +287,8 @@ function syslogDashboardRenderChart(panel, data) {
 		config = {
 			bindto: '#syslog_chart_' + panel.id,
 			data: { columns: slices, type: 'donut' },
-			donut: { title: panel.title, label: { show: false } },
+			// No centre title: the card header names the panel, and the hole clips it when the donut is small.
+			donut: { label: { show: false } },
 			// A long right-hand legend wraps into columns in a narrow panel and squeezes the donut.
 			legend: { position: slices.length > 6 ? 'bottom' : 'right' },
 			padding: { right: 16 }
