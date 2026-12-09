@@ -288,11 +288,21 @@ function syslogDashboardRenderChart(panel, data) {
 			bindto: '#syslog_chart_' + panel.id,
 			data: { columns: slices, type: 'donut' },
 			donut: { title: panel.title, label: { show: false } },
-			legend: { position: 'right' },
+			// A long right-hand legend wraps into columns in a narrow panel and squeezes the donut.
+			legend: { position: slices.length > 6 ? 'bottom' : 'right' },
 			padding: { right: 16 }
 		};
 	} else {
 		var columns = [['x'].concat(data.labels), ['records'].concat(data.series[0])];
+		var first   = String(data.labels[0] || '');
+		var last    = String(data.labels[data.labels.length - 1] || '');
+		// Full "YYYY-MM-DD HH:MM" ticks overlap in a panel; drop the date when the range is one day.
+		var sameDay = first.length > 10 && first.slice(0, 10) === last.slice(0, 10);
+		var xTick   = { culling: { max: sameDay ? 8 : 4 }, multiline: false };
+
+		if (sameDay) {
+			xTick.format = function(index, name) { return String(name).slice(11); };
+		}
 
 		config = {
 			bindto: '#syslog_chart_' + panel.id,
@@ -304,7 +314,7 @@ function syslogDashboardRenderChart(panel, data) {
 			},
 			legend: { show: false },
 			axis: {
-				x: { type: 'category', tick: { culling: { max: 8 }, multiline: false } },
+				x: { type: 'category', tick: xTick },
 				y: { tick: { culling: { max: 5 } }, min: 0, padding: { bottom: 0 } }
 			},
 			padding: { right: 16 }
