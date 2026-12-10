@@ -2951,7 +2951,7 @@ function syslog_master_holder_same_script(int $pid): bool {
 	$self    = $script === '' ? false : realpath($script);
 	$proc    = '/proc/' . $pid;
 
-	if ($self === false || !is_dir($proc)) {
+	if ($self === false || !@is_dir($proc)) {
 		return false;
 	}
 
@@ -2991,10 +2991,10 @@ function syslog_master_holder_is_local(array $holder): bool {
  * is retired, and it is never signalled. An expired holder that /proc shows to
  * run this same script is signalled, as register_process_start() would, but
  * its entry is kept until it has exited; an expired holder that is another PHP
- * or web server process is kept; only an exited holder or an unrelated program
- * that reused the pid is retired.
+ * or web server process is kept, and logged as an error so the stall is seen;
+ * only an exited holder or an unrelated program that reused the pid is retired.
  *
- * @param array $holder The processes row, with an 'expired' column.
+ * @param array $holder The processes row, with 'expired' and 'overdue' columns.
  *
  * @return bool Whether the registration may be retired.
  */
@@ -3030,7 +3030,38 @@ function syslog_master_holder_retirable(array $holder): bool {
 		return false;
 	}
 
-	return !syslog_master_holder_is_peer($pid);
+	if (!syslog_master_holder_is_peer($pid)) {
+		return true;
+	}
+
+	syslog_master_holder_report_kept($holder);
+
+	return false;
+}
+
+/**
+ * Log that an expired, live ('syslog', 'master') holder is kept because it
+ * cannot be shown to run this script, as on a host without /proc or when the
+ * holder belongs to another user. Its registration is not retired: the holder
+ * may still be working, and removing the row would let a second master run
+ * beside it. Logged once per holder in each run.
+ *
+ * @param array $holder The processes row, with 'overdue' seconds past its timeout.
+ *
+ * @return void
+ */
+function syslog_master_holder_report_kept(array $holder): void {
+	static $reported = [];
+
+	$key = $holder['pid'] . ':' . $holder['started'];
+
+	if (isset($reported[$key])) {
+		return;
+	}
+
+	$reported[$key] = true;
+
+	cacti_log(sprintf('ERROR: Syslog master process %d is %d seconds past its %d second timeout and still running, but it cannot be confirmed to run this script, so it is not ended and Syslog processing waits for it. If it is hung, end process %d (as root if another user started it); the next run then takes over.', (int) $holder['pid'], (int) $holder['overdue'], (int) $holder['timeout'], (int) $holder['pid']), false, 'SYSLOG');
 }
 
 /**
@@ -3105,8 +3136,11 @@ function syslog_master_claim_attempt(int $poller_id, int $timeout, bool $unique)
 			return true;
 		}
 
+		// timeout is unsigned, so overdue is computed signed: an unexpired
+		// holder's negative value would otherwise be an out-of-range error.
 		$holder = db_fetch_row_prepared('SELECT *,
-			UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP() AS expired
+			UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP() AS expired,
+			CAST(UNIX_TIMESTAMP() AS SIGNED) - CAST(UNIX_TIMESTAMP(started) AS SIGNED) - CAST(timeout AS SIGNED) AS overdue
 			FROM processes
 			WHERE tasktype = ?
 			AND taskname = ?

@@ -92,11 +92,19 @@ function syslog_upgrade_cli_command(): string {
  *
  * A registration older than its timeout, or whose process has exited, is
  * stale. EPERM means the process is alive under another user, as when an
- * administrator started the upgrade from a shell as root.
+ * administrator started the upgrade from a shell as root. Without posix_kill()
+ * the process's /proc entry is checked instead; where /proc cannot be read
+ * either, or hides other users' processes, the registration counts as running and its pid is returned in
+ * $unknown_pid, so the advisor can say that it cannot tell.
  *
- * @return bool True while a live schema upgrade is registered.
+ * @param int $unknown_pid Set to the registered pid when its liveness cannot
+ *                         be determined, otherwise 0.
+ *
+ * @return bool True while a live schema upgrade, or one that cannot be checked, is registered.
  */
-function syslog_upgrade_background_running(): bool {
+function syslog_upgrade_background_running(int &$unknown_pid = 0): bool {
+	$unknown_pid = 0;
+
 	if (!db_table_exists('processes')) {
 		return false;
 	}
@@ -112,9 +120,19 @@ function syslog_upgrade_background_running(): bool {
 		return false;
 	}
 
-	if (function_exists('posix_kill') && !posix_kill((int) $process['pid'], 0)) {
-		return posix_get_last_error() === 1;
+	$pid = (int) $process['pid'];
+
+	if (function_exists('posix_kill')) {
+		return posix_kill($pid, 0) || posix_get_last_error() === 1;
 	}
+
+	// /proc lists every user's processes where init's entry is visible; with
+	// hidepid, or no /proc, another user's upgrade would look like it had exited.
+	if (@is_dir('/proc/1')) {
+		return @is_dir('/proc/' . $pid);
+	}
+
+	$unknown_pid = $pid;
 
 	return true;
 }
@@ -178,7 +196,16 @@ function syslog_upgrade_launch_background(string $current): bool {
 		return false;
 	}
 
-	$log      = syslog_upgrade_background_log();
+	$log = syslog_upgrade_background_log();
+
+	// The shell opens the log before it starts PHP, and runs nothing when it cannot.
+	if (file_exists($log) ? !is_writable($log) : !is_writable(dirname($log))) {
+		cacti_log('SYSLOG ERROR: The schema upgrade was not started in the background because the web server user cannot write ' . $log, false, 'SYSTEM');
+		raise_message('syslog_upgrade_log', __('The Syslog schema upgrade could not start in the background because the web server user cannot create or write its progress log %s. Make that file, or its directory, writable by the web server user, or run %s from a shell instead.', html_escape($log), html_escape(syslog_upgrade_cli_command()), 'syslog'), MESSAGE_LEVEL_ERROR);
+
+		return false;
+	}
+
 	$launched = time();
 
 	exec_background($php, '-q ' . cacti_escapeshellarg(syslog_upgrade_cli_script()) . ' --upgrade', '> ' . cacti_escapeshellarg($log) . ' 2>&1');
@@ -193,8 +220,14 @@ function syslog_upgrade_launch_background(string $current): bool {
 	}
 
 	if (!$started) {
-		cacti_log('SYSLOG ERROR: The schema upgrade launched in the background did not start; see ' . $log, false, 'SYSTEM');
-		raise_message('syslog_upgrade_failed', __('The Syslog schema upgrade was launched in the background but did not start. Check %s and the Cacti log, or run %s from a shell.', html_escape($log), html_escape(syslog_upgrade_cli_command()), 'syslog'), MESSAGE_LEVEL_ERROR);
+		// Name the progress log only when the launch created it.
+		if (file_exists($log)) {
+			cacti_log('SYSLOG ERROR: The schema upgrade launched in the background did not start; see ' . $log, false, 'SYSTEM');
+			raise_message('syslog_upgrade_failed', __('The Syslog schema upgrade was launched in the background but did not start. Check %s and the Cacti log, or run %s from a shell.', html_escape($log), html_escape(syslog_upgrade_cli_command()), 'syslog'), MESSAGE_LEVEL_ERROR);
+		} else {
+			cacti_log('SYSLOG ERROR: The schema upgrade launched in the background did not start and created no progress log', false, 'SYSTEM');
+			raise_message('syslog_upgrade_failed', __('The Syslog schema upgrade was launched in the background but did not start, and no progress log was created. Check the Cacti log, or run %s from a shell.', html_escape(syslog_upgrade_cli_command()), 'syslog'), MESSAGE_LEVEL_ERROR);
+		}
 
 		return false;
 	}
@@ -226,11 +259,12 @@ function syslog_upgrade_launch_background(string $current): bool {
  * @return bool True when the caller may run the upgrade in this request.
  */
 function syslog_upgrade_confirm(string $installed, string $current): bool {
-	$running    = syslog_upgrade_background_running();
-	$background = $running || syslog_upgrade_requires_cli();
+	$unknown_pid = 0;
+	$running     = syslog_upgrade_background_running($unknown_pid);
+	$background  = $running || syslog_upgrade_requires_cli();
 
 	if (!isset_request_var('syslog_upgrade_confirm')) {
-		syslog_upgrade_advisor($installed, $current, $background, $running, syslog_schema_upgrade_result($current, $running));
+		syslog_upgrade_advisor($installed, $current, $background, $running, syslog_schema_upgrade_result($current, $running), $unknown_pid);
 	}
 
 	if (!$background) {
@@ -245,15 +279,17 @@ function syslog_upgrade_confirm(string $installed, string $current): bool {
 /**
  * Confirm an existing plugin upgrade without sending it through Cacti's install action.
  *
- * @param string $installed  The installed plugin version.
- * @param string $current    The plugin version being upgraded to.
- * @param bool   $background Whether a confirmed upgrade runs in the background.
- * @param bool   $running    Whether a background upgrade is already running; the
- *                           Upgrade button is then disabled in favour of Refresh.
- * @param ?array $result     The last CLI upgrade's outcome from syslog_schema_upgrade_result();
- *                           a failure stays shown until a later upgrade succeeds.
+ * @param string $installed   The installed plugin version.
+ * @param string $current     The plugin version being upgraded to.
+ * @param bool   $background  Whether a confirmed upgrade runs in the background.
+ * @param bool   $running     Whether a background upgrade is already running; the
+ *                            Upgrade button is then disabled in favour of Refresh.
+ * @param ?array $result      The last CLI upgrade's outcome from syslog_schema_upgrade_result();
+ *                            a failure stays shown until a later upgrade succeeds.
+ * @param int    $unknown_pid The registered upgrade's pid when this PHP cannot tell
+ *                            whether it is still running, otherwise 0.
  */
-function syslog_upgrade_advisor(string $installed, string $current, bool $background = false, bool $running = false, ?array $result = null): void {
+function syslog_upgrade_advisor(string $installed, string $current, bool $background = false, bool $running = false, ?array $result = null, int $unknown_pid = 0): void {
 	top_header();
 	print "<table align='center' width='80%'><tr><td>";
 	html_start_box(__('Syslog Upgrade Advisor', 'syslog'), '100%', false, 3, 'center', '');
@@ -265,7 +301,9 @@ function syslog_upgrade_advisor(string $installed, string $current, bool $backgr
 		print "<tr><td class='textError'>" . __('The last Syslog schema upgrade to %s failed at %s because %s, so the plugin was not upgraded. Check %s and the Cacti log, correct the cause, then click Upgrade to try again.', html_escape($current), date('Y-m-d H:i:s', (int) $result['time']), syslog_upgrade_failure_reason((string) $result['detail']), $log, 'syslog') . '</td></tr>';
 	}
 
-	if ($running) {
+	if ($unknown_pid > 0) {
+		print "<tr><td class='textError'>" . __('A Syslog schema upgrade is registered as process %s, but the PHP serving this page has neither posix_kill() nor a readable /proc, so it cannot tell whether that process is still running, and another upgrade cannot be started here. If it is running, wait for it to finish, then click Refresh. If no such process is running, the upgrade was interrupted: run %s from a shell, with a PHP that has the posix extension, which replaces the stale registration and upgrades the schema, then click Refresh.', $unknown_pid, '<code>' . html_escape(syslog_upgrade_cli_command()) . '</code>', 'syslog') . '</td></tr>';
+	} elseif ($running) {
 		print "<tr><td class='textError'>" . __('A Syslog schema upgrade is running in the background, so another upgrade cannot be started. Its progress is written to %s. Once it is complete, click Refresh to finish enabling the plugin.', $log, 'syslog') . '</td></tr>';
 	} elseif ($background) {
 		print "<tr><td class='textWarning'>" . __('The syslog table holds more than %s records, so clicking Upgrade runs the upgrade in the background, where web server and PHP time limits cannot interrupt it. Its progress is written to %s, and no other upgrade can be started while it runs. Once it is complete, click Refresh to finish enabling the plugin.', number_format(syslog_upgrade_cli_row_threshold()), $log, 'syslog') . '</td></tr>';

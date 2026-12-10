@@ -241,6 +241,15 @@ if ($config['poller_id'] > 1) {
  * running exit until such time as the syslog process times out.
  */
 if (!syslog_master_claim((int) $config['poller_id'], 1200)) {
+	$holder = (int) db_fetch_cell_prepared('SELECT pid
+		FROM processes
+		WHERE tasktype = ?
+		AND taskname = ?
+		AND taskid = ?',
+		['syslog', 'master', (int) $config['poller_id']]);
+
+	cacti_log(sprintf('NOTE: Syslog processing skipped this poll because process %d holds the Syslog master registration (syslog_batch_transfer.php, a partition rebuild, a schema repair or the previous processing run)', $holder), false, 'SYSLOG', ($debug ? POLLER_VERBOSITY_NONE : POLLER_VERBOSITY_MEDIUM));
+
 	exit(0);
 }
 

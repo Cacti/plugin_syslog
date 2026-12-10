@@ -65,12 +65,25 @@ it('offers no upgrade choice for a new install', function () {
  *                                    Path setting; registers: whether a launched upgrade
  *                                    registers; recorded: whether the new version is stored;
  *                                    result: the stored CLI upgrade result, null for none;
- *                                    fails: a launched upgrade records this failure at once.
+ *                                    fails: a launched upgrade records this failure at once;
+ *                                    log_dir: the Cacti log directory; creates_log: whether a
+ *                                    launch creates the progress log, as the shell redirect does;
+ *                                    posix: whether posix_kill() exists; proc: whether /proc can
+ *                                    be read, hidden otherwise through open_basedir.
  */
 function upgrade_gate_output(array $state): string {
 	$installer = dirname(__DIR__, 2) . '/includes/installer.php';
 	$script    = tempnam(sys_get_temp_dir(), 'syslog-advisor-');
-	$state     = array_merge(['rows' => 0, 'pid' => 0, 'confirm' => false, 'php' => PHP_BINARY, 'registers' => true, 'recorded' => false, 'result' => null, 'fails' => ''], $state);
+	$state     = array_merge(['rows' => 0, 'pid' => 0, 'confirm' => false, 'php' => PHP_BINARY, 'registers' => true, 'recorded' => false, 'result' => null, 'fails' => '', 'log_dir' => dirname(upgrade_gate_log()), 'creates_log' => true, 'posix' => true, 'proc' => true], $state);
+	$options   = $state['posix'] ? [] : ['-d', 'disable_functions=posix_kill'];
+
+	if (!$state['proc']) {
+		$options = [...$options, '-d', 'open_basedir=' . implode(PATH_SEPARATOR, [dirname(__DIR__, 2), sys_get_temp_dir(), dirname(PHP_BINARY)])];
+	}
+
+	if (file_exists(upgrade_gate_log())) {
+		unlink(upgrade_gate_log());
+	}
 
 	file_put_contents($script, '<?php
 		$GLOBALS["state"] = ' . var_export($state, true) . ';
@@ -95,7 +108,7 @@ function upgrade_gate_output(array $state): string {
 			}
 			return $name === "path_php_binary" ? $GLOBALS["state"]["php"] : "";
 		}
-		function cacti_log_file() { return "/var/log/cacti/cacti.log"; }
+		function cacti_log_file() { return $GLOBALS["state"]["log_dir"] . "/cacti.log"; }
 		function cacti_sizeof($value) { return is_array($value) ? count($value) : 0; }
 		function cacti_escapeshellarg($value) { return escapeshellarg($value); }
 		function cacti_log($text) { print "LOG " . $text . "\n"; }
@@ -108,6 +121,7 @@ function upgrade_gate_output(array $state): string {
 		function raise_message($id, $text, $level) { print "MESSAGE " . $id . ": " . $text . "\n"; }
 		function exec_background($file, $args, $redirect) {
 			print "LAUNCH " . $file . " " . $args . " " . $redirect . "\n";
+			if ($GLOBALS["state"]["creates_log"]) { touch($GLOBALS["state"]["log_dir"] . "/syslog_schema_upgrade.log"); }
 			if ($GLOBALS["state"]["registers"]) { $GLOBALS["state"]["pid"] = getmypid(); $GLOBALS["state"]["age"] = 0; }
 			if ($GLOBALS["state"]["fails"] !== "") { $GLOBALS["state"]["result"] = ["status" => "failed", "version" => "5.0", "detail" => $GLOBALS["state"]["fails"], "time" => time()]; }
 		}
@@ -116,12 +130,34 @@ function upgrade_gate_output(array $state): string {
 	');
 
 	try {
-		exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script) . ' 2>&1', $output);
+		exec(implode(' ', array_map('escapeshellarg', [PHP_BINARY, ...$options, $script])) . ' 2>&1', $output);
 
 		return implode("\n", $output);
 	} finally {
 		unlink($script);
 	}
+}
+
+/**
+ * The progress log path the stubbed Cacti log directory gives, in a directory this test can write.
+ *
+ * @return string The progress log path.
+ */
+function upgrade_gate_log(): string {
+	$dir = sys_get_temp_dir() . '/syslog-advisor-log-' . getmypid();
+
+	if (!is_dir($dir)) {
+		mkdir($dir);
+		register_shutdown_function(static function () use ($dir) {
+			if (file_exists($dir . '/syslog_schema_upgrade.log')) {
+				unlink($dir . '/syslog_schema_upgrade.log');
+			}
+
+			rmdir($dir);
+		});
+	}
+
+	return $dir . '/syslog_schema_upgrade.log';
 }
 
 function upgrade_gate_command(): string {
@@ -150,7 +186,7 @@ it('tells the admin a large syslog table upgrades in the background', function (
 	$output = upgrade_gate_output(['rows' => 250000]);
 
 	expect($output)->toContain("<tr><td class='textWarning'>The syslog table holds more than 10,000 records, so clicking Upgrade runs the upgrade in the background")
-		->toContain('Its progress is written to /var/log/cacti/syslog_schema_upgrade.log')
+		->toContain('Its progress is written to ' . upgrade_gate_log())
 		->toContain('HIDDEN syslog_upgrade_confirm')
 		->not->toMatch("/id='install'[^>]*disabled/")
 		->not->toContain('LAUNCH');
@@ -159,7 +195,7 @@ it('tells the admin a large syslog table upgrades in the background', function (
 it('launches a confirmed large-table upgrade in the background and reports that it started', function () {
 	$output = upgrade_gate_output(['rows' => 250000, 'confirm' => true]);
 
-	expect($output)->toContain('LAUNCH ' . PHP_BINARY . " -q '" . dirname(__DIR__, 2) . "/cli/syslog_schema.php' --upgrade > '/var/log/cacti/syslog_schema_upgrade.log' 2>&1")
+	expect($output)->toContain('LAUNCH ' . PHP_BINARY . " -q '" . dirname(__DIR__, 2) . "/cli/syslog_schema.php' --upgrade > '" . upgrade_gate_log() . "' 2>&1")
 		->toContain('LOG SYSLOG: The schema upgrade to version 5.0 was started in the background')
 		->toContain('MESSAGE syslog_upgrade_started: The Syslog schema upgrade was started successfully in the background.')
 		->toEndWith('false')
@@ -200,6 +236,34 @@ it('treats an upgrade running as another user as running', function () {
 		->toContain('MESSAGE syslog_upgrade_running:');
 });
 
+it('checks an upgrade registration through /proc when the web server has no posix_kill()', function () {
+	if (!is_dir('/proc/1')) {
+		$this->markTestSkipped('Needs /proc listing every process.');
+	}
+
+	expect(upgrade_gate_output(['rows' => 250000, 'confirm' => true, 'posix' => false, 'pid' => 2147483000]))->toContain('LAUNCH')
+		->toContain('MESSAGE syslog_upgrade_started:');
+
+	expect(upgrade_gate_output(['posix' => false, 'pid' => getmypid()]))->toContain('A Syslog schema upgrade is running in the background')
+		->toMatch("/id='install'[^>]*disabled/");
+});
+
+it('says when it cannot tell whether a registered upgrade still runs, and how to clear it', function () {
+	$output = upgrade_gate_output(['posix' => false, 'proc' => false, 'pid' => 2147483000, 'result' => ['status' => 'running', 'version' => '5.0', 'detail' => '', 'time' => 1]]);
+
+	expect($output)->toContain("<tr><td class='textError'>A Syslog schema upgrade is registered as process 2147483000, but the PHP serving this page has neither posix_kill() nor a readable /proc, so it cannot tell whether that process is still running")
+		->toContain('If no such process is running, the upgrade was interrupted: run <code>' . upgrade_gate_command() . '</code> from a shell, with a PHP that has the posix extension, which replaces the stale registration and upgrades the schema, then click Refresh.')
+		->not->toContain('A Syslog schema upgrade is running in the background')
+		->not->toContain('The last Syslog schema upgrade')
+		->not->toContain('HIDDEN syslog_upgrade_confirm')
+		->toMatch("/id='install'[^>]*disabled/")
+		->toContain("<input id='refresh' type='button' value='Refresh'");
+
+	// A posted confirmation still starts nothing beside it.
+	expect(upgrade_gate_output(['posix' => false, 'proc' => false, 'pid' => 2147483000, 'confirm' => true]))->not->toContain('LAUNCH')
+		->toContain('MESSAGE syslog_upgrade_running:');
+});
+
 it('ignores a stale upgrade registration', function (array $state) {
 	expect(upgrade_gate_output(array_merge(['rows' => 250000, 'confirm' => true], $state)))->toContain('LAUNCH')
 		->toContain('MESSAGE syslog_upgrade_started:');
@@ -220,12 +284,52 @@ it('reports a background upgrade that never starts', function () {
 	$output = upgrade_gate_output(['rows' => 250000, 'confirm' => true, 'registers' => false]);
 
 	expect($output)->toContain('LAUNCH')
-		->toContain('LOG SYSLOG ERROR: The schema upgrade launched in the background did not start; see /var/log/cacti/syslog_schema_upgrade.log')
+		->toContain('LOG SYSLOG ERROR: The schema upgrade launched in the background did not start; see ' . upgrade_gate_log())
 		->toContain('MESSAGE syslog_upgrade_failed: The Syslog schema upgrade was launched in the background but did not start.')
 		->not->toContain('syslog_upgrade_started')
 		->toEndWith('false');
 });
 
+it('names no progress log when a launch that never starts created none', function () {
+	$output = upgrade_gate_output(['rows' => 250000, 'confirm' => true, 'registers' => false, 'creates_log' => false]);
+
+	expect($output)->toContain('LOG SYSLOG ERROR: The schema upgrade launched in the background did not start and created no progress log')
+		->toContain('MESSAGE syslog_upgrade_failed: The Syslog schema upgrade was launched in the background but did not start, and no progress log was created. Check the Cacti log, or run ' . upgrade_gate_command() . ' from a shell.')
+		->not->toContain('see ' . upgrade_gate_log())
+		->not->toContain('Check ' . upgrade_gate_log())
+		->toEndWith('false');
+});
+
+it('refuses to launch when the web server user cannot write the progress log', function (string $dir, bool $file) {
+	if ($file) {
+		if (posix_geteuid() === 0) {
+			$this->markTestSkipped('root can write a read-only file');
+		}
+
+		$dir = sys_get_temp_dir() . '/syslog-advisor-ro-' . bin2hex(random_bytes(4));
+		mkdir($dir);
+		touch($dir . '/syslog_schema_upgrade.log');
+		chmod($dir . '/syslog_schema_upgrade.log', 0400);
+	}
+
+	try {
+		$output = upgrade_gate_output(['rows' => 250000, 'confirm' => true, 'log_dir' => $dir]);
+	} finally {
+		if ($file) {
+			unlink($dir . '/syslog_schema_upgrade.log');
+			rmdir($dir);
+		}
+	}
+
+	expect($output)->not->toContain('LAUNCH')
+		->toContain('LOG SYSLOG ERROR: The schema upgrade was not started in the background because the web server user cannot write ' . $dir . '/syslog_schema_upgrade.log')
+		->toContain('MESSAGE syslog_upgrade_log: The Syslog schema upgrade could not start in the background because the web server user cannot create or write its progress log ' . $dir . '/syslog_schema_upgrade.log. Make that file, or its directory, writable by the web server user, or run ' . upgrade_gate_command() . ' from a shell instead.')
+		->not->toContain('syslog_upgrade_started')
+		->toEndWith('false');
+})->with([
+	'missing directory' => ['/nonexistent-syslog-log-dir', false],
+	'read-only file'    => ['', true],
+]);
 
 it('keeps a failed final audit visible when the advisor is refreshed', function () {
 	// Refresh re-enables without a confirmation; the version is still the old
@@ -233,7 +337,7 @@ it('keeps a failed final audit visible when the advisor is refreshed', function 
 	$output = upgrade_gate_output(['rows' => 250000, 'result' => ['status' => 'failed', 'version' => '5.0', 'detail' => 'audit', 'time' => 1765195200]]);
 
 	expect($output)->toContain("<tr><td class='textError'>The last Syslog schema upgrade to 5.0 failed at " . date('Y-m-d H:i:s', 1765195200) . ' because the final table check found missing tables or a database error, so the plugin was not upgraded.')
-		->toContain('Check /var/log/cacti/syslog_schema_upgrade.log and the Cacti log')
+		->toContain('Check ' . upgrade_gate_log() . ' and the Cacti log')
 		->toContain('HIDDEN syslog_upgrade_confirm')
 		->not->toMatch("/id='install'[^>]*disabled/");
 });

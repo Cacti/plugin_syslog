@@ -260,7 +260,7 @@ it('keeps a live holder, retires a reused pid, and only signals an expired run o
 	$connections = [];
 	$script      = $_SERVER['SCRIPT_FILENAME'] ?? null;
 	$row         = static fn (int $holder, int $expired) => test_override('db_fetch_row_prepared',
-		static fn () => ['pid' => $holder, 'started' => '2026-12-08 07:00:00', 'timeout' => 1200, 'expired' => $expired]);
+		static fn () => ['pid' => $holder, 'started' => '2026-12-08 07:00:00', 'timeout' => 1200, 'expired' => $expired, 'overdue' => $expired ? 60 : -60]);
 
 	test_override('cacti_process_registry_ensure_table', static fn () => true);
 	test_override('register_process', static fn () => false);
@@ -367,6 +367,124 @@ it('never probes or signals a holder another host registered, and keeps it until
 	} finally {
 		$_SERVER['SCRIPT_FILENAME'] = $script;
 		proc_terminate($process);
+	}
+});
+
+it('logs an expired, live holder it cannot identify once per run, and keeps it unsignalled', function () {
+	if (!function_exists('posix_kill')) {
+		$this->markTestSkipped('Needs posix.');
+	}
+
+	syslog_load_plugin_source('includes/functions.php');
+
+	$process = proc_open([PHP_BINARY, issue509_sleeper()], [], $pipes);
+	usleep(200000);
+	$pid     = proc_get_status($process)['pid'];
+	$script  = $_SERVER['SCRIPT_FILENAME'] ?? null;
+	$deletes = 0;
+	$logged  = [];
+
+	test_override('cacti_process_registry_ensure_table', static fn () => true);
+	test_override('register_process', static fn () => false);
+	test_override('db_fetch_row_prepared', static fn () => ['pid' => $pid, 'started' => '2026-12-08 07:00:00', 'timeout' => 1200, 'expired' => 1, 'overdue' => 1300]);
+	test_override('db_execute_prepared', static function () use (&$deletes) {
+		$deletes++;
+
+		return true;
+	});
+	test_override('cacti_log', static function ($message) use (&$logged) {
+		$logged[] = $message;
+	});
+
+	try {
+		// The holder runs another script, or one /proc cannot show.
+		$_SERVER['SCRIPT_FILENAME'] = dirname(__DIR__, 2) . '/syslog_process.php';
+
+		expect(syslog_master_claim(1, 1200))->toBeFalse()
+			->and(syslog_master_claim(1, 1200))->toBeFalse()
+			->and($deletes)->toBe(0)
+			->and(proc_get_status($process)['running'])->toBeTrue()
+			->and($logged)->toBe([sprintf('ERROR: Syslog master process %d is 1300 seconds past its 1200 second timeout and still running, but it cannot be confirmed to run this script, so it is not ended and Syslog processing waits for it. If it is hung, end process %d (as root if another user started it); the next run then takes over.', $pid, $pid)]);
+	} finally {
+		$_SERVER['SCRIPT_FILENAME'] = $script;
+		proc_terminate($process);
+	}
+});
+
+/**
+ * Claim the registration in a child process from an expired holder that runs
+ * the child's own script, and return what the child printed and logged.
+ *
+ * @param bool $hide_proc Run the claimant with open_basedir excluding /proc, so
+ *                        it cannot read the holder's entry, as on a host
+ *                        without /proc or when the holder belongs to another user.
+ *
+ * @return array{0: string, 1: bool} The child's output, and whether the holder still runs.
+ */
+function issue517_claim_from_same_script(bool $hide_proc): array {
+	$functions = dirname(__DIR__, 2) . '/includes/functions.php';
+	$dir       = sys_get_temp_dir() . '/syslog-517-' . bin2hex(random_bytes(4));
+	$child     = $dir . '/syslog_process.php';
+
+	mkdir($dir);
+	file_put_contents($child, '<?php
+		if ($argv[1] === "hold") { sleep(10); exit(0); }
+		$GLOBALS["config"] = ["base_path" => ' . var_export($dir, true) . '];
+		function cacti_process_registry_ensure_table() { return true; }
+		function register_process(...$args) { return false; }
+		function db_fetch_row_prepared($sql, $params) { return ["pid" => (int) $GLOBALS["argv"][1], "started" => "2026-12-08 07:00:00", "timeout" => 1200, "expired" => 1, "overdue" => 2400]; }
+		function db_execute_prepared($sql, $params) { print "DELETE\n"; return true; }
+		function cacti_log($message) { print "LOG " . $message . "\n"; }
+		function cacti_sizeof($value) { return is_array($value) ? count($value) : 0; }
+		require ' . var_export($functions, true) . ';
+		var_export([syslog_master_claim(1, 1200), syslog_master_claim(1, 1200)]);
+	');
+
+	$holder = proc_open([PHP_BINARY, $child, 'hold'], [], $pipes);
+	usleep(200000);
+	$pid  = proc_get_status($holder)['pid'];
+	$args = [PHP_BINARY, '-d', 'display_errors=0', '-d', 'log_errors=0'];
+
+	if ($hide_proc) {
+		$args = [...$args, '-d', 'open_basedir=' . implode(PATH_SEPARATOR, [dirname(__DIR__, 2), $dir])];
+	}
+
+	try {
+		exec(implode(' ', array_map('escapeshellarg', [...$args, $child, (string) $pid])), $output);
+
+		// Give a signalled holder time to exit.
+		for ($wait = 0; !$hide_proc && $wait < 50 && proc_get_status($holder)['running']; $wait++) {
+			usleep(20000);
+		}
+
+		return [implode("\n", $output), proc_get_status($holder)['running']];
+	} finally {
+		proc_terminate($holder);
+		@unlink($child);
+		@rmdir($dir);
+	}
+}
+
+it('keeps and reports an expired run of the same script when its /proc entry cannot be read', function () {
+	if (!function_exists('posix_kill')) {
+		$this->markTestSkipped('Needs posix.');
+	}
+
+	[$output, $running] = issue517_claim_from_same_script(true);
+
+	expect($running)->toBeTrue()
+		->and($output)->not->toContain('DELETE')
+		->and($output)->not->toContain('is being ended')
+		->and(substr_count($output, 'LOG ERROR: Syslog master process '))->toBe(1)
+		->and($output)->toContain(' is 2400 seconds past its 1200 second timeout and still running, but it cannot be confirmed to run this script')
+		->and($output)->toEndWith("array (\n  0 => false,\n  1 => false,\n)");
+
+	// Where /proc can be read, the same holder is identified and ended instead.
+	if (is_dir('/proc/self')) {
+		[$output, $running] = issue517_claim_from_same_script(false);
+
+		expect($running)->toBeFalse()
+			->and($output)->toContain('exceeded its 1200 second timeout and is being ended');
 	}
 });
 
