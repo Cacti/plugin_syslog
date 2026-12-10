@@ -1318,6 +1318,51 @@ function syslog_json_safe($value) {
 }
 
 /**
+ * Raise a plain-text message, escaping it only on cores whose raise_message() does not.
+ *
+ * Cores that ship raise_message_html() escape raise_message() text themselves.
+ *
+ * @param string $id    The message id.
+ * @param string $text  The plain-text message.
+ * @param int    $level The MESSAGE_LEVEL_* constant.
+ *
+ * @return void
+ */
+function syslog_raise_text_message(string $id, string $text, int $level): void {
+	raise_message($id, function_exists('raise_message_html') ? $text : html_escape($text), $level);
+}
+
+/**
+ * Whether a stored alert notification was generated as HTML.
+ *
+ * HTML notifications always end with the generated `</html>` envelope, while
+ * plain-text notifications always end with their generated separator line, so
+ * markup inside device-supplied message text never decides the format.
+ *
+ * @param string $html The stored notification text.
+ *
+ * @return bool True if the notification is an HTML document.
+ */
+function syslog_alert_is_html(string $html): bool {
+	return preg_match('~</html>\s*$~i', $html) === 1;
+}
+
+/**
+ * Whether the main syslog table exists in the Syslog database.
+ *
+ * @return bool True when the syslog table exists, false otherwise.
+ */
+function syslog_main_table_exists(): bool {
+	global $syslogdb_default;
+
+	return (int) syslog_db_fetch_cell_prepared('SELECT COUNT(*)
+		FROM information_schema.TABLES
+		WHERE TABLE_SCHEMA = ?
+		AND TABLE_NAME = ?',
+		[$syslogdb_default, 'syslog']) > 0;
+}
+
+/**
  * Check if edits are allowed based on remote sync configuration.
  *
  * @return bool True if edits are allowed, false otherwise.
@@ -1335,6 +1380,64 @@ function syslog_allow_edits(): bool {
 }
 
 /**
+ * Whether the request is a POST that carries a valid CSRF token.
+ *
+ * Cacti's csrf-magic validates POST requests only, so a state-changing action
+ * reached through GET would bypass the token check.
+ *
+ * @return bool True for a POST with a valid CSRF token, false otherwise.
+ */
+function syslog_request_is_post(): bool {
+	return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && function_exists('csrf_check') && csrf_check(false);
+}
+
+/**
+ * Refuse a state-changing request that is not a CSRF-checked POST.
+ *
+ * Logs the refusal, raises an error message and redirects to $redirect; the
+ * caller must stop when this returns true.
+ *
+ * @param string $redirect The page to return to when the request is refused.
+ *
+ * @return bool True if the request was refused, false for a CSRF-checked POST.
+ */
+function syslog_refuse_non_post(string $redirect): bool {
+	if (syslog_request_is_post()) {
+		return false;
+	}
+
+	cacti_log('WARNING: syslog request blocked -- state-changing action ' . basename(strtok($redirect, '?')) . ' was not a CSRF-checked POST', false, 'SYSLOG');
+	raise_message('syslog_method_error', __('Invalid request. Please try again.', 'syslog'), MESSAGE_LEVEL_ERROR);
+	header('Location: ' . $redirect);
+
+	return true;
+}
+
+/**
+ * Reset a sort column or direction outside the page's allowlist to its default.
+ *
+ * Runs before get_order_string(), which places both values in ORDER BY.
+ *
+ * @param array<int, string> $columns           The sortable column names.
+ * @param string             $default_column    The column used when the request names another.
+ * @param string             $default_direction The direction used when the request is not ASC or DESC.
+ *
+ * @return void
+ */
+function syslog_validate_sort(array $columns, string $default_column, string $default_direction = 'ASC'): void {
+	$column = get_request_var('sort_column');
+
+	if (!is_string($column) || !in_array($column, $columns, true)) {
+		set_request_var('sort_column', $default_column);
+	}
+
+	$direction = get_request_var('sort_direction');
+	$direction = is_string($direction) ? strtoupper($direction) : '';
+
+	set_request_var('sort_direction', in_array($direction, ['ASC', 'DESC'], true) ? $direction : $default_direction);
+}
+
+/**
  * Whether the current user can change Syslog alarm, removal, or report rules.
  *
  * Rule Administrators are intentionally distinct from Rule Viewers.  Cacti
@@ -1345,6 +1448,153 @@ function syslog_allow_edits(): bool {
  */
 function syslog_allow_rule_edits(): bool {
 	return syslog_allow_edits() && syslog_realm_allowed('Rule Administrator');
+}
+
+/**
+ * Whether the current user may write SQL Expression rules and alert commands.
+ *
+ * Both run with the Syslog database user's rights or as the poller's shell, so
+ * they need Syslog Administration and Cacti Settings access, not only the Rule
+ * Administrator realm.
+ *
+ * @return bool True if the user may write SQL Expression rules and commands.
+ */
+function syslog_allow_privileged_rules(): bool {
+	return syslog_allow_rule_edits() && syslog_realm_allowed('Syslog Administration') && is_realm_allowed(15);
+}
+
+/**
+ * Whether the current user may save a rule with this type and these commands.
+ *
+ * Users without syslog_allow_privileged_rules() may not save an SQL Expression
+ * rule, and may not change an alert's command or recovery command.
+ *
+ * @param string               $table The rule table: syslog_alert, syslog_remove or syslog_reports.
+ * @param mixed                $id    The rule id, or empty for a new rule.
+ * @param array<string, mixed> $save  The rule columns about to be saved.
+ *
+ * @return bool True if the save is allowed.
+ */
+function syslog_rule_change_allowed(string $table, $id, array $save): bool {
+	global $syslogdb_default;
+
+	if (syslog_allow_privileged_rules()) {
+		return true;
+	}
+
+	if (!in_array($table, ['syslog_alert', 'syslog_remove', 'syslog_reports'], true)) {
+		return false;
+	}
+
+	$stored = [];
+
+	// An update may omit columns it keeps, such as an import that leaves out
+	// the type, so authorize against the stored rule as well.
+	if ((int) $id > 0) {
+		$stored = syslog_db_fetch_row_prepared('SELECT *
+			FROM `' . $syslogdb_default . '`.`' . $table . '`
+			WHERE id = ?',
+			[(int) $id]);
+
+		if (!is_array($stored)) {
+			return false;
+		}
+	}
+
+	if (($save['type'] ?? $stored['type'] ?? '') === 'sql') {
+		return false;
+	}
+
+	foreach (array_intersect_key($save, ['command' => true, 'recovery_command' => true]) as $column => $value) {
+		if (trim((string) $value) !== trim((string) ($stored[$column] ?? ''))) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+/**
+ * Refuse a rule save the current user may not make, raising the reason.
+ *
+ * @param string               $table The rule table: syslog_alert, syslog_remove or syslog_reports.
+ * @param mixed                $id    The rule id, or empty for a new rule.
+ * @param array<string, mixed> $save  The rule columns about to be saved.
+ *
+ * @return bool True if the save must not proceed.
+ */
+function syslog_rule_save_refused(string $table, $id, array $save): bool {
+	if (!syslog_rule_change_allowed($table, $id, $save)) {
+		syslog_raise_text_message('syslog_rule_privileged', __('Only users with both the Syslog Administration and Cacti Settings permissions can save SQL Expression rules or change alert commands.', 'syslog'), MESSAGE_LEVEL_ERROR);
+
+		return true;
+	}
+
+	foreach (['command', 'recovery_command'] as $column) {
+		if (syslog_command_has_quoted_token((string) ($save[$column] ?? ''))) {
+			syslog_raise_text_message('syslog_command_quotes', __('Place substitution tokens such as <MESSAGE> outside quotes and backticks, after a space, =, comma or colon, and never after a backslash. A command with tokens may not use $( ), ${ }, backticks, here-documents or line breaks. Each value is quoted automatically.', 'syslog'), MESSAGE_LEVEL_ERROR);
+
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Whether a command template places a substitution token where its quoting fails.
+ *
+ * Tokens are replaced with single-quoted shell arguments, which only protect
+ * the value when the token stands alone: inside "...", '...' or `...`, after a
+ * backslash, or glued to shell syntax such as $( the quoting inverts or is
+ * consumed, and message text sent by a device reaches the shell. A token is
+ * therefore safe only outside quotes and right after the start of the
+ * command, whitespace, '=', ',' or ':'. Quote tracking cannot follow nested
+ * command substitutions or here-documents, so a template with a token may not
+ * use $(, ${, backticks, << or line breaks at all.
+ *
+ * @param string $template The alert or recovery command template.
+ *
+ * @return bool True if any token stands in an unsafe position.
+ */
+function syslog_command_has_quoted_token(string $template): bool {
+	if (!preg_match_all('/<(?:ALERTID|HOSTNAME|PRIORITY|FACILITY|MESSAGE|SEVERITY)>/', $template, $matches, PREG_OFFSET_CAPTURE)) {
+		return false;
+	}
+
+	if (preg_match('/\$[({]|`|<<|[\r\n]/', $template)) {
+		return true;
+	}
+
+	$quoted = [];
+	$quote  = '';
+	$length = strlen($template);
+
+	for ($i = 0; $i < $length; $i++) {
+		$char       = $template[$i];
+		$quoted[$i] = $quote !== '';
+
+		if ($char === '\\' && $quote !== "'") {
+			$i++;
+
+			// An escaped character is never a safe token start.
+			$quoted[$i] = true;
+		} elseif ($quote === '' && ($char === '"' || $char === "'" || $char === '`')) {
+			$quote = $char;
+		} elseif ($char === $quote) {
+			$quote = '';
+		}
+	}
+
+	foreach ($matches[0] as $match) {
+		$offset = $match[1];
+
+		if ($quoted[$offset] || ($offset > 0 && strpos(" \t=,:", $template[$offset - 1]) === false)) {
+			return true;
+		}
+	}
+
+	return false;
 }
 
 /**
@@ -4539,12 +4789,19 @@ function syslog_removal_filter_normalize($json, $table) {
 				return null;
 		}
 
-		$ids = [];
-
-		foreach (syslog_db_fetch_assoc_prepared("SELECT {$map['id']} AS id
+		$ids     = [];
+		$records = syslog_db_fetch_assoc_prepared("SELECT {$map['id']} AS id
 			FROM `{$map['table']}`
 			WHERE `{$map['name']}` LIKE ? ESCAPE '!'",
-			[$pattern]) as $record) {
+			[$pattern]);
+
+		// A failed lookup must abort the rule: falling back to id 0 would turn
+		// a negated condition such as "host != router01" into a match-all.
+		if (!is_array($records)) {
+			throw new RuntimeException("The {$field} lookup failed.");
+		}
+
+		foreach ($records as $record) {
 			$ids[] = (string) $record['id'];
 		}
 
@@ -4605,7 +4862,14 @@ function syslog_removal_filter_normalize($json, $table) {
 		}
 	};
 
-	$walk($document['conditions']);
+	try {
+		$walk($document['conditions']);
+	} catch (RuntimeException $error) {
+		cacti_log('SYSLOG ERROR: Removal rule skipped -- ' . $error->getMessage(), false, 'SYSLOG');
+		$GLOBALS['syslog_rule_filter_error'] = $error->getMessage();
+
+		return [];
+	}
 
 	return $document;
 }
@@ -4985,6 +5249,12 @@ function syslog_rule_test_action(string $rule_type): string {
 
 	$type = (string) get_nfilter_request_var('type');
 	$name = trim((string) get_nfilter_request_var('name'));
+
+	if ($type === 'sql' && !syslog_allow_privileged_rules()) {
+		cacti_log('WARNING: syslog rule preview blocked -- SQL Expression rules need Syslog Administration and Settings permission', false, 'SYSLOG');
+
+		return (string) json_encode(['error' => __('Only users with both the Syslog Administration and Cacti Settings permissions can test SQL Expression rules.', 'syslog')]);
+	}
 
 	// The filter builder syncs its conditions into the message textarea
 	// before the form posts; SQL expressions arrive in the same field.
@@ -6185,13 +6455,21 @@ function syslog_execute_alert_command($alert, $results, $hostname, string $event
 	 * cacti_escapeshellarg(). The command template itself comes from admin
 	 * configuration ($alert['command']) and is trusted at that boundary.
 	 * Do not introduce additional substitution paths that bypass this escaping. */
+	$label = $event === 'clear' ? 'Recovery' : 'Alert';
+
+	// That escaping is inverted inside quotes, so never run such a template.
+	if (syslog_command_has_quoted_token((string) $alert['command'])) {
+		cacti_log("SYSLOG ERROR: $label command for Alert '" . $alert['name'] . "' not run: a substitution token such as <MESSAGE> is inside quotes or backticks, after a backslash, joined to other shell syntax, or in a command that uses $( ), \${ }, here-documents or line breaks. Place it after a space, =, comma or colon in a simple command; its value is quoted automatically", false, 'SYSLOG');
+
+		return false;
+	}
+
 	$command = alert_replace_variables($alert, $results, $hostname);
 
 	// trim surrounding quotes so paths like "/usr/bin/cmd" resolve correctly
 	$cparts     = preg_split('/\s+/', trim($command)) ?: [''];
 	$executable = trim($cparts[0], '"\'');
 
-	$label  = $event === 'clear' ? 'Recovery' : 'Alert';
 	$output = [];
 	$return = 0;
 
@@ -7096,7 +7374,7 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 							$message .= '<h1>' . __esc('Cacti Syslog Threshold Alert \'%s\'', $alert['name'], 'syslog') . '</h1>';
 						}
 					} else {
-						$message .= '<table class="cactiTable"><tr><td>' . $alert['body'] . '</td></td></table>';
+						$message .= '<table class="cactiTable"><tr><td>' . nl2br(html_escape($alert['body'])) . '</td></tr></table>';
 					}
 
 					$message .= '<table class="cactiTable">';
@@ -7121,7 +7399,7 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 							$message .= '<h1>' . __esc('Cacti Syslog Alert \'%s\'', $alert['name'], 'syslog') . '</h1>';
 						}
 					} else {
-						$message .= '<table class="cactiTable"><tr><td>' . $alert['body'] . '</td></td></table>';
+						$message .= '<table class="cactiTable"><tr><td>' . nl2br(html_escape($alert['body'])) . '</td></tr></table>';
 					}
 				}
 
@@ -7270,6 +7548,11 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 					}
 				} else {
 					$message = '<html><body>' . $message . '</body></html>';
+				}
+
+				// The Alert Log viewer identifies HTML alerts by this closing envelope.
+				if (!syslog_alert_is_html($message)) {
+					$message .= '</html>';
 				}
 			}
 
@@ -9088,11 +9371,6 @@ function syslog_process_reports() {
 			$time_till_next_run = $next_run_time - $current_time;
 
 			if ($time_till_next_run < 0 || $forcer) {
-				syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_reports`
-					SET lastsent = ?
-					WHERE id = ?",
-					[time(), $report['id']]);
-
 				syslog_debug('Next Send     - Now');
 				syslog_debug('Creating Report...');
 
@@ -9139,7 +9417,7 @@ function syslog_process_reports() {
 
 						$message .= '<h1>Cacti Syslog Report - ' . html_escape($report['name']) . '</h1>';
 						$message .= '<hr>';
-						$message .= '<p>' . $report['body'] . '</p>';
+						$message .= '<p>' . nl2br(html_escape($report['body'])) . '</p>';
 						$message .= '<hr>';
 
 						$message .= '<table class="cactiTable">';
@@ -9171,6 +9449,25 @@ function syslog_process_reports() {
 						}
 
 						syslog_sendemail($report['email'], $from, __esc('Event Report - %s', $report['name'], 'syslog'), $message, $smsalert);
+					}
+
+					// Record the run only once its query has succeeded, so a failure retries next poll.
+					if ($items !== false) {
+						syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_reports`
+							SET lastsent = ?
+							WHERE id = ?",
+							[$current_time, $report['id']]);
+					} else {
+						cacti_log("SYSLOG ERROR: Report '" . $report['name'] . "' query failed; it will be retried on the next poll", false, 'SYSLOG');
+
+						// A first run has no earlier send to schedule from, so date it
+						// one period back; the next poll then finds it due again.
+						if (empty($last_run_time)) {
+							syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_reports`
+								SET lastsent = ?
+								WHERE id = ?",
+								[$current_time - $time_span, $report['id']]);
+						}
 					}
 				}
 			} else {

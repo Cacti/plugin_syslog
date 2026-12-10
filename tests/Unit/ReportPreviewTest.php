@@ -191,3 +191,80 @@ it('reports report-preview failures without guessing at results', function (arra
 	'count failure'   => [['type' => 'messagec', 'message' => 'x'], ['count' => false], 'The preview query could not be evaluated.', 0, 1],
 	'sample failure'  => [['type' => 'messagec', 'message' => 'x'], ['count' => '3', 'sample' => false], 'The preview sample could not be read.', 3, 2]
 ]);
+
+it('escapes the report Email Body Text and records the run after its query succeeds', function () {
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['forcer']              = true;
+
+	test_override('read_config_option', static fn ($key) => $key === 'syslog_html' ? 'on' : '');
+	test_override('syslog_db_fetch_assoc', static fn () => [[
+		'id' => 8, 'name' => 'Daily', 'type' => 'messageb', 'message' => 'core', 'timepart' => 0, 'lastsent' => 0,
+		'timespan' => 3600, 'email' => 'ops@example.com', 'body' => "<b>x</b>\nnext", 'notify' => 0
+	]]);
+	test_override('syslog_db_fetch_assoc_prepared', static fn () => [['host' => 'sw1', 'logtime' => '2026-01-01 00:00:00', 'message' => 'core down']]);
+
+	$updates = [];
+	test_override('syslog_db_execute_prepared', function ($sql, $params = []) use (&$updates) {
+		$updates[] = $sql;
+
+		return true;
+	});
+
+	$mail = [];
+	test_override('mailer', function (...$args) use (&$mail) {
+		$mail[] = implode('|', array_map('strval', array_filter($args, 'is_scalar')));
+
+		return '';
+	});
+
+	expect(syslog_process_reports())->toBe(['total_reports' => 1, 'sent_reports' => 1])
+		->and(implode("\n", $mail))->toContain('&lt;b&gt;x&lt;/b&gt;<br />')
+		->and(implode("\n", $updates))->toContain('SET lastsent = ?');
+});
+
+it('retries a failed first report run on the next unforced poll', function () {
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['forcer']              = false;
+
+	$lastsent = 0;
+	$timepart = max(0, time() - strtotime(date('Y-m-d 00:00')) - 10);
+
+	test_override('read_config_option', static fn ($key) => $key === 'cron_interval' ? '300' : '');
+	test_override('syslog_db_fetch_assoc', function () use (&$lastsent, &$timepart) {
+		return [[
+			'id' => 9, 'name' => 'Broken', 'type' => 'messageb', 'message' => 'core', 'timepart' => $timepart, 'lastsent' => $lastsent,
+			'timespan' => 86400, 'email' => 'ops@example.com', 'body' => '', 'notify' => 0
+		]];
+	});
+
+	$queries = 0;
+	test_override('syslog_db_fetch_assoc_prepared', function () use (&$queries) {
+		$queries++;
+
+		return false;
+	});
+	test_override('syslog_db_execute_prepared', function ($sql, $params = []) use (&$lastsent) {
+		if (str_contains($sql, 'SET lastsent')) {
+			$lastsent = $params[0];
+		}
+
+		return true;
+	});
+
+	$logged = [];
+	test_override('cacti_log', function ($message) use (&$logged) {
+		$logged[] = $message;
+	});
+
+	syslog_process_reports();
+	$first = $lastsent;
+
+	// The next poll comes after the 300 second cron interval has passed the send time.
+	$timepart = max(0, $timepart - 390);
+	syslog_process_reports();
+
+	expect($queries)->toBe(2)
+		->and($first)->toBeLessThanOrEqual(time() - 86400)
+		->and($lastsent)->toBe($first)
+		->and(implode("\n", $logged))->toContain("Report 'Broken' query failed");
+});

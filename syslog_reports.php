@@ -43,6 +43,11 @@ if (isset_request_var('import') && syslog_allow_rule_edits()) {
 	set_request_var('action', 'import');
 }
 
+// Cacti validates the CSRF token on POST only, so refuse saves and bulk actions through GET.
+if (in_array(get_request_var('action'), ['save', 'actions'], true) && syslog_refuse_non_post('syslog_reports.php')) {
+	exit;
+}
+
 switch (get_request_var('action')) {
 	case 'save':
 		if (isset_request_var('save_component_import')) {
@@ -334,6 +339,10 @@ function api_syslog_report_save($id, string $name, string $type, string $message
 
 	$id = 0;
 
+	if (syslog_rule_save_refused('syslog_reports', $id, $save)) {
+		return false;
+	}
+
 	if (!is_error_message()) {
 		$sql = syslog_get_alert_sql($save, 100);
 
@@ -346,8 +355,8 @@ function api_syslog_report_save($id, string $name, string $type, string $message
 			$results = syslog_db_fetch_assoc_prepared($sql_sql, $sql_params, false);
 
 			if ($results === false) {
-				raise_message('sql_error', __('The SQL Syntax Entered is invalid.  Please correct your SQL.<br>', 'syslog'), MESSAGE_LEVEL_ERROR);
-				raise_message('sql_detail', __('The Pre-processed SQL is:<br><br> %s', $approx_sql, 'syslog'), MESSAGE_LEVEL_INFO);
+				syslog_raise_text_message('sql_error', __('The SQL Syntax Entered is invalid.  Please correct your SQL.', 'syslog'), MESSAGE_LEVEL_ERROR);
+				syslog_raise_text_message('sql_detail', __('The Pre-processed SQL is: %s', $approx_sql, 'syslog'), MESSAGE_LEVEL_INFO);
 
 				return false;
 			} else {
@@ -438,6 +447,7 @@ function syslog_get_report_records(&$sql_where, &$sql_params, int $rows): array 
 		}
 	}
 
+	syslog_validate_sort(['name', 'enabled', 'type', 'message', 'timespan', 'timepart', 'lastsent', 'date', 'user'], 'name');
 	$sql_order = get_order_string();
 	$sql_limit = ' LIMIT ' . ($rows * (get_request_var('page') - 1)) . ',' . $rows;
 
@@ -923,7 +933,7 @@ function syslog_report(): void {
 			form_selectable_cell($syslog_times[$report['timepart']], $report['id']);
 			form_selectable_cell(($report['lastsent'] == 0 ? __('Never', 'syslog') : date('Y-m-d H:i:s', $report['lastsent'])), $report['id']);
 			form_selectable_cell(date('Y-m-d H:i:s', $report['date']), $report['id']);
-			form_selectable_cell($report['user'], $report['id']);
+			form_selectable_cell(html_escape($report['user']), $report['id']);
 			form_checkbox_cell($report['name'], $report['id']);
 			form_end_row();
 		}
@@ -1045,6 +1055,10 @@ function report_import(): void {
 							break;
 					}
 				}
+			}
+
+			if (syslog_rule_save_refused('syslog_reports', $save['id'] ?? 0, $save)) {
+				continue;
 			}
 
 			$id = syslog_sql_save($save, 'syslog_reports');

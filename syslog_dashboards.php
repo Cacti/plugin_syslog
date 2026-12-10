@@ -17,7 +17,12 @@ $db    = $syslogdb_default;
 $error = '';
 $edit  = get_filter_request_var('edit', FILTER_VALIDATE_INT);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset_request_var('save_dashboard')) {
+if (isset_request_var('save_dashboard')) {
+	if (syslog_refuse_non_post('syslog_dashboards.php') || !syslog_allow_edits()) {
+		header('Location: syslog_dashboards.php');
+		exit;
+	}
+
 	$id    = get_filter_request_var('id', FILTER_VALIDATE_INT);
 	$name  = trim((string) get_nfilter_request_var('name'));
 	$owner = trim((string) get_nfilter_request_var('owner'));
@@ -56,6 +61,11 @@ $row = $edit > 0 ? syslog_db_fetch_row_prepared("SELECT id, name, `user`, is_glo
 
 if ($row && $error !== '') {
 	$row['name'] = $name;
+}
+
+// Cacti validates the CSRF token on POST only, so refuse bulk actions and imports through GET.
+if ((get_request_var('action') === 'actions' || isset_request_var('save_component_import')) && syslog_refuse_non_post('syslog_dashboards.php')) {
+	exit;
 }
 
 switch (get_request_var('action')) {
@@ -153,6 +163,7 @@ function syslog_dashboards() {
 		$sql_params = [$filter, $filter];
 	}
 
+	syslog_validate_sort(['name', 'user', 'is_global', 'panels', 'updated'], 'name');
 	$sql_order = get_order_string();
 	$sql_limit = ' LIMIT ' . ($rows * (get_request_var('page') - 1)) . ',' . $rows;
 
@@ -352,7 +363,7 @@ function syslog_dashboard_actions() {
 			exit;
 		}
 
-		$action_map = ['1' => 'api_syslog_dashboard_remove'];
+		$action_map = syslog_allow_edits() ? ['1' => 'api_syslog_dashboard_remove'] : [];
 
 		syslog_apply_selected_items_action($selected_items, (string) get_request_var('drp_action'), $action_map);
 

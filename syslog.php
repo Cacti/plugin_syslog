@@ -42,6 +42,14 @@ syslog_connect();
 
 set_default_action();
 
+// Cacti validates the CSRF token on POST only, so refuse these state-changing actions through GET.
+if (in_array(get_request_var('action'), ['save', 'saved_search_save', 'saved_search_delete', 'saved_search_global', 'dashboard_save', 'dashboard_panel_save', 'dashboard_global', 'dashboard_copy'], true) && !syslog_request_is_post()) {
+	cacti_log('WARNING: syslog request blocked -- state-changing action ' . get_request_var('action') . ' was not a CSRF-checked POST', false, 'SYSLOG');
+	header('Content-Type: application/json; charset=UTF-8');
+	print json_encode(['error' => __('Invalid request. Please try again.', 'syslog')]);
+	exit;
+}
+
 if (get_request_var('action') === 'ajax_search_values') {
 	header('Content-Type: application/json; charset=UTF-8');
 	print json_encode(syslog_search_suggestions(
@@ -1398,12 +1406,18 @@ function syslog_view_alarm(): void {
 	print "<tr class='tableHeader'><td class='textHeaderDark'>" . __('Syslog Alert View', 'syslog') . '</td></tr>';
 	print "<tr><td class='odd'>";
 
-	$html = syslog_db_fetch_cell_prepared("SELECT html
+	$html = trim((string) syslog_db_fetch_cell_prepared("SELECT html
 		FROM `$syslogdb_default`.`syslog_logs`
 		WHERE seq = ?",
-		[get_request_var('id')]);
+		[get_filter_request_var('id')]), "' ");
 
-	print trim($html, "' ");
+	// Stored alerts carry syslog message text from the network: show plain-text
+	// alerts escaped, and HTML alerts in a sandboxed frame that cannot run script.
+	if (!syslog_alert_is_html($html)) {
+		print "<pre class='syslogAlertText' style='white-space:pre-wrap'>" . html_escape($html) . '</pre>';
+	} else {
+		print "<iframe class='syslogAlertView' sandbox='' referrerpolicy='no-referrer' title='" . __esc('Syslog Alert View', 'syslog') . "' style='width:100%;height:70vh;border:0' srcdoc='" . html_escape($html) . "'></iframe>";
+	}
 
 	print '</td></tr></table>';
 
@@ -1595,6 +1609,19 @@ function syslog_request_validation(string $current_tab, bool $force = false): vo
 	if (!array_key_exists((int) get_request_var('trimval'), syslog_trim_options())) {
 		set_request_var('trimval', '0');
 		$_SESSION['sess_sl_' . $current_tab . '_trimval'] = '0';
+	}
+
+	// The dates reach SQL and the search expression, so keep only parseable timestamps.
+	foreach (['date1', 'date2'] as $date_var) {
+		$date_value = (string) get_request_var($date_var);
+		$date_time  = $date_value === '' ? false : strtotime($date_value);
+		$date_value = $date_time === false ? '' : date('Y-m-d H:i:s', $date_time);
+
+		set_request_var($date_var, $date_value);
+
+		if (isset($_SESSION['sess_sl_' . $current_tab . '_' . $date_var])) {
+			$_SESSION['sess_sl_' . $current_tab . '_' . $date_var] = $date_value;
+		}
 	}
 
 	// Preserve literal text, including Cacti's special 'undefined' sentinel.
@@ -2074,13 +2101,13 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 
 	if (get_request_var('search_mode') !== 'logical') {
 		$sql_where .= ($sql_where == '' ? 'WHERE ' : ' AND ') .
-			"logtime BETWEEN '" . get_request_var('date1') . "'
-				AND '" . get_request_var('date2') . "'";
+			'logtime BETWEEN ' . db_qstr(get_request_var('date1')) . '
+				AND ' . db_qstr(get_request_var('date2'));
 	}
 
-	if (isset_request_var('id') && $current_tab == 'current') {
+	if (!isempty_request_var('id') && $current_tab == 'current') {
 		$sql_where .= ($sql_where == '' ? 'WHERE ' : ' AND ') .
-			'sa.id=' . get_request_var('id');
+			'sa.id=' . (int) get_request_var('id');
 	}
 
 	if (get_request_var('search_mode') === 'logical') {
@@ -2174,6 +2201,10 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 	}
 
 	$sql_where = api_plugin_hook_function('syslog_sqlwhere', $sql_where);
+
+	syslog_validate_sort($tab == 'syslog' ?
+		['logtime', 'host_id', 'program', 'message', 'facility_id', 'priority_id', 'threshold_breached', 'occurrence_count'] :
+		['logtime', 'host', 'severity', 'name', 'logmsg', 'count', 'facility_id', 'priority_id'], 'logtime', 'DESC');
 
 	$sql_order = get_order_string();
 
@@ -2900,7 +2931,7 @@ function syslog_messages(string $tab = 'syslog'): void {
 				form_selectable_cell(syslog_message_button($log['logmsg'], $log['host'], $log['program'] ?? '', $log['facility'], $log['priority'], $log['logtime'], $log['seq'], 'alert', $trim), $log['seq'], '', 'syslogMessage left');
 
 				form_selectable_cell($log['count'], $log['seq'], '', 'right');
-				form_selectable_cell(ucfirst($log['facility']), $log['seq'], '', 'left');
+				form_selectable_cell(html_escape(ucfirst($log['facility'])), $log['seq'], '', 'left');
 				print "<td class='nowrap left'>" . syslog_value_filter_button(ucfirst($log['priority']), 'priority') . '</td>';
 
 				form_end_row();

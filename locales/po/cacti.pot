@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-08 12:10-0800\n"
+"POT-Creation-Date: 2026-12-10 18:05-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>>\n"
 "Language-Team: Cacti Developers <developers@cacti.net>\n"
@@ -154,6 +154,18 @@ msgstr ""
 
 #: includes/functions.php includes/recommendations.php
 msgid "Informational"
+msgstr ""
+
+#: includes/functions.php includes/utilities.php syslog.php
+msgid "Invalid request. Please try again."
+msgstr ""
+
+#: includes/functions.php
+msgid "Only users with both the Syslog Administration and Cacti Settings permissions can save SQL Expression rules or change alert commands."
+msgstr ""
+
+#: includes/functions.php
+msgid "Place substitution tokens such as <MESSAGE> outside quotes and backticks, after a space, =, comma or colon, and never after a backslash. A command with tokens may not use $( ), ${ }, backticks, here-documents or line breaks. Each value is quoted automatically."
 msgstr ""
 
 #: includes/functions.php
@@ -374,8 +386,8 @@ msgstr ""
 msgid "Permission denied."
 msgstr ""
 
-#: includes/functions.php includes/utilities.php syslog.php
-msgid "Invalid request. Please try again."
+#: includes/functions.php
+msgid "Only users with both the Syslog Administration and Cacti Settings permissions can test SQL Expression rules."
 msgstr ""
 
 #: includes/functions.php
@@ -2853,12 +2865,12 @@ msgid "Enter a positive whole number of minutes, hours, or days for threshold re
 msgstr ""
 
 #: syslog_alerts.php syslog_reports.php
-msgid "The SQL Syntax Entered is invalid.  Please correct your SQL.<br>"
+msgid "The SQL Syntax Entered is invalid.  Please correct your SQL."
 msgstr ""
 
 #: syslog_alerts.php syslog_reports.php
 #, php-format
-msgid "The Pre-processed SQL is:<br><br> %s"
+msgid "The Pre-processed SQL is: %s"
 msgstr ""
 
 #: syslog_alerts.php syslog_removal.php

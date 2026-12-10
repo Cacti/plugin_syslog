@@ -29,6 +29,11 @@ if (get_request_var('action') === 'ajax_hosts') {
 	exit;
 }
 
+// Cacti validates the CSRF token on POST only, so refuse saves and bulk actions through GET.
+if (in_array(get_request_var('action'), ['save', 'actions'], true) && syslog_refuse_non_post('syslog_device_rules.php')) {
+	exit;
+}
+
 switch (get_request_var('action')) {
 	case 'save':
 		device_rule_save();
