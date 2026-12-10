@@ -679,6 +679,26 @@
 	font-weight: inherit;
 	color: inherit;
 }
+/* Paper Plane paints every .ui-button with !important fills, turning the message
+   and the row pills into grey blocks; restore the plugin's own look. */
+.syslogMessageOpen.ui-button, .syslogMessageOpen.ui-button:hover, .syslogMessageOpen.ui-button:focus {
+	background: transparent !important;
+	border: 0 !important;
+	color: inherit !important;
+}
+.syslogHostLabel.ui-button, .syslogProgramLabel.ui-button, .syslogSeverity.ui-button {
+	background: color-mix(in srgb, var(--pill-hue) 20%, transparent) !important;
+	border: 1px solid color-mix(in srgb, var(--pill-hue) 48%, transparent) !important;
+	color: var(--search-text, currentColor) !important;
+}
+.syslogValueFilter.ui-button:hover, .syslogValueFilter.ui-button:focus-visible {
+	background: color-mix(in srgb, currentColor 10%, transparent) !important;
+	border-color: color-mix(in srgb, currentColor 32%, transparent) !important;
+}
+.syslogValueFilter.syslogValueFilterActive.ui-button {
+	border-width: 2px !important;
+	border-color: color-mix(in srgb, var(--pill-hue, currentColor) 85%, transparent) !important;
+}
 .syslogMessageOpen:focus-visible, #syslog_message_details button:focus-visible, .syslogMenu > summary:focus-visible { outline: 2px solid #276448; outline-offset: 2px; }
 .syslogSeverity, .syslogFacility { --pill-hue: #8b9690; display: inline-block; border: 1px solid color-mix(in srgb, var(--pill-hue) 48%, transparent); border-radius: 4px; padding: 3px 8px; color: var(--search-text, currentColor); background: color-mix(in srgb, var(--pill-hue) 20%, transparent); font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
 .syslogSeverity-err, .syslogSeverity-error, .syslogSeverity-emerg, .syslogSeverity-alert, .syslogSeverity-crit { --pill-hue: #e5484d; }
@@ -854,7 +874,9 @@
 .syslogStatusKv th.syslogStatusKvLabel {
 	width: 45%;
 	font-weight: normal;
-	color: color-mix(in srgb, currentColor 72%, transparent);
+	/* opacity, not color-mix(currentColor): Chrome keeps the stale mix when JS later re-themes the parent. */
+	color: inherit;
+	opacity: 0.72;
 }
 
 .syslogStatusKv td {
@@ -862,11 +884,13 @@
 }
 
 .syslogStatusRuleDetail {
-	color: color-mix(in srgb, currentColor 78%, transparent);
+	color: inherit;
+	opacity: 0.78;
 }
 
 .syslogStatusEmpty {
-	color: color-mix(in srgb, currentColor 65%, transparent);
+	color: inherit;
+	opacity: 0.65;
 	font-style: italic;
 }
 

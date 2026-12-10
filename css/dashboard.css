@@ -41,6 +41,11 @@
 	--cc-header-bg: color-mix(in srgb, currentColor 9%, transparent);
 }
 
+/* SVG text defaults to a black fill; follow the themed text color instead. */
+.syslogChart text {
+	fill: currentColor;
+}
+
 /* Dashboard bar header: heading on the left, Time Range/Refresh on the right. */
 #syslog_dashboard_form .syslogSearchHeader {
 	display: flex;
@@ -163,7 +168,9 @@
 .syslogDashboardCardStatus {
 	margin: 8px 0;
 	font-size: 12px;
-	color: var(--search-muted, #596d64);
+	/* Sits on the transparent card, so follow its text rather than the widget token. */
+	color: inherit;
+	opacity: 0.75;
 }
 
 .syslogDashboardEmpty {

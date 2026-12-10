@@ -176,7 +176,8 @@ function initSyslogStatus() {
 			// properties bound in css/search.css.
 			applyTheme: function(gridEl) {
 				if (typeof applySyslogTheme === 'function') {
-					applySyslogTheme(gridEl);
+					// Theme the whole panel so the toolbar shares the grid's tokens.
+					applySyslogTheme($('#syslog_status_panel')[0] || gridEl);
 				}
 			},
 

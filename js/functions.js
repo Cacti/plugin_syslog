@@ -667,6 +667,12 @@ function applySyslogTheme(el) {
 	var tokens = syslogThemeTokens();
 	Object.keys(tokens).forEach(function(key) { el.style.setProperty('--search-' + key, tokens[key]); });
 	el.setAttribute('data-mode', syslogSurfaceIsDark(tokens.surface) ? 'dark' : 'light');
+
+	// Sunrise leaves the page text black on its black page; use the theme's widget text instead.
+	var pageBg = $('body').css('background-color');
+	if (syslogColorContrast($(el).css('color'), pageBg) < 3 && syslogColorContrast(tokens.text, pageBg) >= 3) {
+		$(el).css('color', tokens.text);
+	}
 }
 
 /** Shared-template administration uses the same builder as the log view. */
