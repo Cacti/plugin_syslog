@@ -414,6 +414,10 @@ function api_syslog_alert_save($id, $name, $method, $level, $num, $type, $messag
 	$save['user']                       = $username;
 	$save['date']                       = time();
 
+	if (syslog_rule_save_refused('syslog_alert', $id, $save)) {
+		return false;
+	}
+
 	if (!is_error_message()) {
 		$sql = syslog_get_alert_sql($save, 100);
 
@@ -1447,6 +1451,10 @@ function alert_import(): void {
 				raise_message('alarm_destination', __('Import rejected: invalid alarm destination.', 'syslog'), MESSAGE_LEVEL_ERROR);
 				continue;
 			}
+			if (syslog_rule_save_refused('syslog_alert', $save['id'] ?? 0, $save)) {
+				continue;
+			}
+
 			$id    = false;
 			$check = isset($save['type'], $save['message']) ? syslog_get_alert_sql($save, 100) : [];
 

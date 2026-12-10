@@ -130,3 +130,53 @@ it('never prints a stored alert as live markup', function () {
 		->and($match[0])->toContain('html_escape($html)')
 		->and($match[0])->not->toContain('print trim($html');
 });
+
+it('finds substitution tokens placed inside quotes', function (string $template, bool $expected) {
+	syslog_load_plugin_source('includes/functions.php');
+
+	expect(syslog_command_has_quoted_token($template))->toBe($expected);
+})->with([
+	'bare token'                  => ['/usr/local/bin/notify <MESSAGE> <HOSTNAME>', false],
+	'option value'                => ['/usr/local/bin/notify --text=<MESSAGE>', false],
+	'quoted executable'           => ['"/opt/my tools/notify" <MESSAGE>', false],
+	'double-quoted token'         => ['/usr/local/bin/notify "<MESSAGE>"', true],
+	'single-quoted token'         => ["/usr/local/bin/notify '<HOSTNAME>'", true],
+	'token inside a longer quote' => ['/usr/local/bin/notify "host <HOSTNAME> down"', true],
+	'escaped quote outside'       => ['/usr/local/bin/notify \\"<MESSAGE>', false]
+]);
+
+it('never runs a command whose token is inside quotes', function () {
+	syslog_load_plugin_source('includes/functions.php');
+
+	$logged = [];
+	test_override('cacti_log', function ($message) use (&$logged) {
+		$logged[] = $message;
+	});
+
+	$alert = ['id' => 1, 'name' => 'Link down', 'severity' => 0, 'alarm_destination' => 'syslog', 'command' => '/bin/echo "<MESSAGE>"'];
+
+	expect(syslog_execute_alert_command($alert, ['message' => '$(id)', 'priority_id' => 0, 'facility_id' => 0], 'router01'))->toBeFalse()
+		->and(implode("\n", $logged))->toContain('inside quotes');
+});
+
+it('limits SQL Expression rules and command changes to Syslog and Settings administrators', function (bool $privileged, array $save, array $stored, bool $expected) {
+	syslog_load_plugin_source('includes/functions.php');
+
+	$GLOBALS['syslogdb_default'] = 'syslog';
+
+	test_override('db_fetch_assoc_prepared', function ($sql, $params) {
+		$id = ['Rule Administrator' => 2, 'Syslog Administration' => 3][$params[1] ?? ''] ?? 0;
+
+		return $id ? [['id' => $id]] : [];
+	});
+	test_override('is_realm_allowed', fn ($realm) => $realm !== 15 || $privileged);
+	test_override('syslog_db_fetch_row_prepared', fn () => $stored);
+
+	expect(syslog_rule_change_allowed('syslog_alert', 7, $save))->toBe($expected);
+})->with([
+	'admin saves an SQL rule'               => [true, ['type' => 'sql', 'command' => '/bin/true'], [], true],
+	'rule admin saves an SQL rule'          => [false, ['type' => 'sql'], [], false],
+	'rule admin keeps the stored command'   => [false, ['type' => 'messageb', 'command' => '/bin/true ', 'recovery_command' => ''], ['command' => '/bin/true', 'recovery_command' => ''], true],
+	'rule admin changes the command'        => [false, ['type' => 'messageb', 'command' => '/bin/sh -c id', 'recovery_command' => ''], ['command' => '/bin/true', 'recovery_command' => ''], false],
+	'rule admin adds a recovery command'    => [false, ['type' => 'messageb', 'recovery_command' => '/bin/true'], ['command' => '', 'recovery_command' => ''], false]
+]);

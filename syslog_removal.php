@@ -124,7 +124,7 @@ function form_save(): void {
 			get_nfilter_request_var('type'), get_nfilter_request_var('message'),
 			get_nfilter_request_var('rmethod'), get_nfilter_request_var('notes'), get_nfilter_request_var('enabled'));
 
-		if ((is_error_message()) || (get_filter_request_var('id') != get_filter_request_var('_id'))) {
+		if ((is_error_message()) || (get_filter_request_var('id') != get_filter_request_var('_id')) || $removalid === false) {
 			header('Location: syslog_removal.php?header=false&action=edit&id=' . (empty($removalid) ? get_request_var('id') : $removalid));
 		} else {
 			header('Location: syslog_removal.php?header=false');
@@ -366,6 +366,10 @@ function api_syslog_removal_save($id, string $name, string $type, string $messag
 	}
 
 	$id = 0;
+
+	if (syslog_rule_save_refused('syslog_remove', $id, $save)) {
+		return false;
+	}
 
 	if (!is_error_message()) {
 		// syslog_sync_save() does not return the saved id, so look it up
@@ -1120,6 +1124,10 @@ function removal_import(): void {
 							break;
 					}
 				}
+			}
+
+			if (syslog_rule_save_refused('syslog_remove', $save['id'] ?? 0, $save)) {
+				continue;
 			}
 
 			$id = syslog_sql_save($save, 'syslog_remove');

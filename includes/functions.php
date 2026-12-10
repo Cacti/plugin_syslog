@@ -1435,6 +1435,139 @@ function syslog_allow_rule_edits(): bool {
 }
 
 /**
+ * Whether the current user may write SQL Expression rules and alert commands.
+ *
+ * Both run with the Syslog database user's rights or as the poller's shell, so
+ * they need Syslog Administration and Cacti Settings access, not only the Rule
+ * Administrator realm.
+ *
+ * @return bool True if the user may write SQL Expression rules and commands.
+ */
+function syslog_allow_privileged_rules(): bool {
+	return syslog_allow_rule_edits() && syslog_realm_allowed('Syslog Administration') && is_realm_allowed(15);
+}
+
+/**
+ * Whether the current user may save a rule with this type and these commands.
+ *
+ * Users without syslog_allow_privileged_rules() may not save an SQL Expression
+ * rule, and may not change an alert's command or recovery command.
+ *
+ * @param string               $table The rule table: syslog_alert, syslog_remove or syslog_reports.
+ * @param mixed                $id    The rule id, or empty for a new rule.
+ * @param array<string, mixed> $save  The rule columns about to be saved.
+ *
+ * @return bool True if the save is allowed.
+ */
+function syslog_rule_change_allowed(string $table, $id, array $save): bool {
+	global $syslogdb_default;
+
+	if (syslog_allow_privileged_rules()) {
+		return true;
+	}
+
+	if (($save['type'] ?? '') === 'sql') {
+		return false;
+	}
+
+	$commands = array_intersect_key($save, ['command' => true, 'recovery_command' => true]);
+
+	if ($table !== 'syslog_alert' || !cacti_sizeof($commands)) {
+		return true;
+	}
+
+	$stored = (int) $id > 0 ? syslog_db_fetch_row_prepared("SELECT command, recovery_command
+		FROM `$syslogdb_default`.`syslog_alert`
+		WHERE id = ?",
+		[(int) $id]) : [];
+
+	$stored = is_array($stored) ? $stored : [];
+
+	foreach ($commands as $column => $value) {
+		if (trim((string) $value) !== trim((string) ($stored[$column] ?? ''))) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+/**
+ * Refuse a rule save the current user may not make, raising the reason.
+ *
+ * @param string               $table The rule table: syslog_alert, syslog_remove or syslog_reports.
+ * @param mixed                $id    The rule id, or empty for a new rule.
+ * @param array<string, mixed> $save  The rule columns about to be saved.
+ *
+ * @return bool True if the save must not proceed.
+ */
+function syslog_rule_save_refused(string $table, $id, array $save): bool {
+	if (!syslog_rule_change_allowed($table, $id, $save)) {
+		syslog_raise_text_message('syslog_rule_privileged', __('Only users with both the Syslog Administration and Cacti Settings permissions can save SQL Expression rules or change alert commands.', 'syslog'), MESSAGE_LEVEL_ERROR);
+
+		return true;
+	}
+
+	foreach (['command', 'recovery_command'] as $column) {
+		if (syslog_command_has_quoted_token((string) ($save[$column] ?? ''))) {
+			syslog_raise_text_message('syslog_command_quotes', __('Remove the quotes around substitution tokens such as <MESSAGE> in the command. Each value is quoted automatically.', 'syslog'), MESSAGE_LEVEL_ERROR);
+
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Whether a command template places a substitution token inside quotes.
+ *
+ * Tokens are replaced with single-quoted shell arguments, which only protect
+ * the value when the token stands outside quotes: inside "..." or '...' the
+ * quoting inverts and message text sent by a device reaches the shell.
+ *
+ * @param string $template The alert or recovery command template.
+ *
+ * @return bool True if a token appears inside single or double quotes.
+ */
+function syslog_command_has_quoted_token(string $template): bool {
+	$quote  = '';
+	$length = strlen($template);
+
+	for ($i = 0; $i < $length; $i++) {
+		$char = $template[$i];
+
+		if ($quote === '') {
+			if ($char === '\\') {
+				$i++;
+
+				continue;
+			}
+
+			if ($char === '"' || $char === "'") {
+				$quote = $char;
+
+				continue;
+			}
+		} elseif ($char === $quote) {
+			$quote = '';
+
+			continue;
+		} elseif ($quote === '"' && $char === '\\') {
+			$i++;
+
+			continue;
+		}
+
+		if ($quote !== '' && $char === '<' && preg_match('/\G<(ALERTID|HOSTNAME|PRIORITY|FACILITY|MESSAGE|SEVERITY)>/', $template, $match, 0, $i) === 1) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
  * Save Syslog data locally; Cacti owns remote collector replication.
  *
  * @param array<string, mixed> $data    The data to save.
@@ -5087,6 +5220,12 @@ function syslog_rule_test_action(string $rule_type): string {
 	$type = (string) get_nfilter_request_var('type');
 	$name = trim((string) get_nfilter_request_var('name'));
 
+	if ($type === 'sql' && !syslog_allow_privileged_rules()) {
+		cacti_log('WARNING: syslog rule preview blocked -- SQL Expression rules need Syslog Administration and Settings permission', false, 'SYSLOG');
+
+		return (string) json_encode(['error' => __('Only users with both the Syslog Administration and Cacti Settings permissions can test SQL Expression rules.', 'syslog')]);
+	}
+
 	// The filter builder syncs its conditions into the message textarea
 	// before the form posts; SQL expressions arrive in the same field.
 	$message = (string) get_nfilter_request_var('message');
@@ -6286,13 +6425,21 @@ function syslog_execute_alert_command($alert, $results, $hostname, string $event
 	 * cacti_escapeshellarg(). The command template itself comes from admin
 	 * configuration ($alert['command']) and is trusted at that boundary.
 	 * Do not introduce additional substitution paths that bypass this escaping. */
+	$label = $event === 'clear' ? 'Recovery' : 'Alert';
+
+	// That escaping is inverted inside quotes, so never run such a template.
+	if (syslog_command_has_quoted_token((string) $alert['command'])) {
+		cacti_log("SYSLOG ERROR: $label command for Alert '" . $alert['name'] . "' not run: a substitution token such as <MESSAGE> is inside quotes. Remove the quotes around the token; its value is quoted automatically", false, 'SYSLOG');
+
+		return false;
+	}
+
 	$command = alert_replace_variables($alert, $results, $hostname);
 
 	// trim surrounding quotes so paths like "/usr/bin/cmd" resolve correctly
 	$cparts     = preg_split('/\s+/', trim($command)) ?: [''];
 	$executable = trim($cparts[0], '"\'');
 
-	$label  = $event === 'clear' ? 'Recovery' : 'Alert';
 	$output = [];
 	$return = 0;
 

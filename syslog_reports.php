@@ -337,6 +337,10 @@ function api_syslog_report_save($id, string $name, string $type, string $message
 
 	$id = 0;
 
+	if (syslog_rule_save_refused('syslog_reports', $id, $save)) {
+		return false;
+	}
+
 	if (!is_error_message()) {
 		$sql = syslog_get_alert_sql($save, 100);
 
@@ -1049,6 +1053,10 @@ function report_import(): void {
 							break;
 					}
 				}
+			}
+
+			if (syslog_rule_save_refused('syslog_reports', $save['id'] ?? 0, $save)) {
+				continue;
 			}
 
 			$id = syslog_sql_save($save, 'syslog_reports');
