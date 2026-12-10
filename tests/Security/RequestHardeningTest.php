@@ -253,7 +253,12 @@ it('finds substitution tokens placed inside quotes', function (string $template,
 	'backtick substitution'       => ['/bin/echo `<MESSAGE>`', true],
 	'dollar substitution'         => ['/bin/echo $(<MESSAGE>)', true],
 	'joined to a word'            => ['/bin/echo pre<MESSAGE>', true],
-	'after a colon and comma'     => ['/usr/local/bin/notify host:<HOSTNAME>,<SEVERITY>', false]
+	'after a colon and comma'     => ['/usr/local/bin/notify host:<HOSTNAME>,<SEVERITY>', false],
+	'nested substitution'         => ['/bin/echo "$(printf "%s <MESSAGE>")"', true],
+	'here-document'               => ["/bin/cat <<EOF\n <MESSAGE>\nEOF", true],
+	'parameter expansion'         => ['/bin/echo ${X:-<MESSAGE>}', true],
+	'substitution elsewhere'      => ['/usr/local/bin/notify $(hostname) <MESSAGE>', true],
+	'no token with substitution'  => ['/usr/local/bin/notify $(hostname)', false]
 ]);
 
 it('never runs a command whose token is inside quotes', function () {

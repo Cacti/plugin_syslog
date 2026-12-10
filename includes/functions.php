@@ -1532,7 +1532,7 @@ function syslog_rule_save_refused(string $table, $id, array $save): bool {
 
 	foreach (['command', 'recovery_command'] as $column) {
 		if (syslog_command_has_quoted_token((string) ($save[$column] ?? ''))) {
-			syslog_raise_text_message('syslog_command_quotes', __('Place substitution tokens such as <MESSAGE> outside quotes and backticks, after a space, =, comma or colon, and never after a backslash. Each value is quoted automatically.', 'syslog'), MESSAGE_LEVEL_ERROR);
+			syslog_raise_text_message('syslog_command_quotes', __('Place substitution tokens such as <MESSAGE> outside quotes and backticks, after a space, =, comma or colon, and never after a backslash. A command with tokens may not use $( ), ${ }, backticks, here-documents or line breaks. Each value is quoted automatically.', 'syslog'), MESSAGE_LEVEL_ERROR);
 
 			return true;
 		}
@@ -1549,7 +1549,9 @@ function syslog_rule_save_refused(string $table, $id, array $save): bool {
  * backslash, or glued to shell syntax such as $( the quoting inverts or is
  * consumed, and message text sent by a device reaches the shell. A token is
  * therefore safe only outside quotes and right after the start of the
- * command, whitespace, '=', ',' or ':'.
+ * command, whitespace, '=', ',' or ':'. Quote tracking cannot follow nested
+ * command substitutions or here-documents, so a template with a token may not
+ * use $(, ${, backticks, << or line breaks at all.
  *
  * @param string $template The alert or recovery command template.
  *
@@ -1558,6 +1560,10 @@ function syslog_rule_save_refused(string $table, $id, array $save): bool {
 function syslog_command_has_quoted_token(string $template): bool {
 	if (!preg_match_all('/<(?:ALERTID|HOSTNAME|PRIORITY|FACILITY|MESSAGE|SEVERITY)>/', $template, $matches, PREG_OFFSET_CAPTURE)) {
 		return false;
+	}
+
+	if (preg_match('/\$[({]|`|<<|[\r\n]/', $template)) {
+		return true;
 	}
 
 	$quoted = [];
@@ -6453,7 +6459,7 @@ function syslog_execute_alert_command($alert, $results, $hostname, string $event
 
 	// That escaping is inverted inside quotes, so never run such a template.
 	if (syslog_command_has_quoted_token((string) $alert['command'])) {
-		cacti_log("SYSLOG ERROR: $label command for Alert '" . $alert['name'] . "' not run: a substitution token such as <MESSAGE> is inside quotes or backticks, after a backslash, or joined to other shell syntax. Place it after a space, =, comma or colon; its value is quoted automatically", false, 'SYSLOG');
+		cacti_log("SYSLOG ERROR: $label command for Alert '" . $alert['name'] . "' not run: a substitution token such as <MESSAGE> is inside quotes or backticks, after a backslash, joined to other shell syntax, or in a command that uses $( ), \${ }, here-documents or line breaks. Place it after a space, =, comma or colon in a simple command; its value is quoted automatically", false, 'SYSLOG');
 
 		return false;
 	}
