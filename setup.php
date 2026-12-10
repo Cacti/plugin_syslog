@@ -66,7 +66,7 @@ function plugin_syslog_install() {
 	syslog_connect();
 
 	/** @var string $syslogdb_default The name of the Syslog database, defined in the Syslog config file. */
-	$syslog_exists = cacti_sizeof(syslog_db_fetch_row("SHOW TABLES FROM `$syslogdb_default` LIKE 'syslog'"));
+	$syslog_exists = syslog_main_table_exists();
 
 	// ================= input validation =================
 	get_filter_request_var('days');
@@ -448,6 +448,13 @@ function syslog_connect(): bool {
 	require_once(__DIR__ . '/includes/functions.php');
 	require_once(__DIR__ . '/includes/database.php');
 	require_once(__DIR__ . '/includes/recommendations.php');
+
+	// The database name is placed in backticked identifiers throughout the plugin.
+	if (isset($syslogdb_default) && (!is_string($syslogdb_default) || preg_match('/^[a-zA-Z0-9_$-]{1,64}$/D', $syslogdb_default) !== 1)) {
+		cacti_log('SYSLOG ERROR: The Syslog database name in the Syslog config file may contain only letters, digits, underscores, dollar signs and hyphens', false, 'SYSLOG');
+
+		return false;
+	}
 
 	$cacti_local_cnn = $local_db_cnn_id
 		?? ($database_sessions["$database_hostname:$database_port:$database_default"] ?? false);

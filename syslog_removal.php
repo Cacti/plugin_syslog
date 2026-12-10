@@ -55,6 +55,8 @@ if (isset_request_var('import') && syslog_allow_rule_edits()) {
 
 switch (get_request_var('action')) {
 	case 'save':
+		syslog_require_post('syslog_removal.php');
+
 		if (isset_request_var('save_component_import')) {
 			removal_import();
 		} else {
@@ -63,6 +65,7 @@ switch (get_request_var('action')) {
 
 		break;
 	case 'actions':
+		syslog_require_post('syslog_removal.php');
 		form_actions();
 
 		break;
@@ -356,7 +359,7 @@ function api_syslog_removal_save($id, string $name, string $type, string $messag
 		$probe = ['message' => $message, 'max_seq' => 0];
 
 		if (!cacti_sizeof(syslog_get_removal_rule_sql($probe, 'syslog_incoming'))) {
-			raise_message('filter_error', __('The filter is invalid: %s', ($GLOBALS['syslog_rule_filter_error'] ?? 'unknown error'), 'syslog'), MESSAGE_LEVEL_ERROR);
+			syslog_raise_text_message('filter_error', __('The filter is invalid: %s', ($GLOBALS['syslog_rule_filter_error'] ?? 'unknown error'), 'syslog'), MESSAGE_LEVEL_ERROR);
 
 			return false;
 		}
@@ -467,6 +470,7 @@ function syslog_get_removal_records(&$sql_where, &$sql_params, int $rows): array
 		}
 	}
 
+	syslog_validate_sort(['name', 'enabled', 'type', 'message', 'method', 'date', 'user'], 'name');
 	$sql_order = get_order_string();
 	$sql_limit = ' LIMIT ' . ($rows * (get_request_var('page') - 1)) . ',' . $rows;
 
@@ -987,7 +991,7 @@ function syslog_removal(): void {
 			form_selectable_ecell(($removal['type'] == 'filter' ? syslog_filter_rule_summary($removal['message']) : $removal['message']), $removal['id']);
 			form_selectable_cell((($removal['method'] == 'del') ? __('Deletion', 'syslog') : __('Transfer', 'syslog')), $removal['id']);
 			form_selectable_cell(date('Y-m-d H:i:s', $removal['date']), $removal['id']);
-			form_selectable_cell($removal['user'], $removal['id']);
+			form_selectable_cell(html_escape($removal['user']), $removal['id']);
 			form_checkbox_cell($removal['name'], $removal['id']);
 			form_end_row();
 		}

@@ -31,10 +31,13 @@ if (get_request_var('action') === 'ajax_hosts') {
 
 switch (get_request_var('action')) {
 	case 'save':
+		syslog_require_post('syslog_device_rules.php');
+
 		device_rule_save();
 
 		break;
 	case 'actions':
+		syslog_require_post('syslog_device_rules.php');
 		device_rule_actions();
 
 		break;

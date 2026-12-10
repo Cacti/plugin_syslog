@@ -1318,6 +1318,36 @@ function syslog_json_safe($value) {
 }
 
 /**
+ * Raise a plain-text message, escaping it only on cores whose raise_message() does not.
+ *
+ * Cores that ship raise_message_html() escape raise_message() text themselves.
+ *
+ * @param string $id    The message id.
+ * @param string $text  The plain-text message.
+ * @param int    $level The MESSAGE_LEVEL_* constant.
+ *
+ * @return void
+ */
+function syslog_raise_text_message(string $id, string $text, int $level): void {
+	raise_message($id, function_exists('raise_message_html') ? $text : html_escape($text), $level);
+}
+
+/**
+ * Whether the main syslog table exists in the Syslog database.
+ *
+ * @return bool True when the syslog table exists, false otherwise.
+ */
+function syslog_main_table_exists(): bool {
+	global $syslogdb_default;
+
+	return (int) syslog_db_fetch_cell_prepared('SELECT COUNT(*)
+		FROM information_schema.TABLES
+		WHERE TABLE_SCHEMA = ?
+		AND TABLE_NAME = ?',
+		[$syslogdb_default, 'syslog']) > 0;
+}
+
+/**
  * Check if edits are allowed based on remote sync configuration.
  *
  * @return bool True if edits are allowed, false otherwise.
@@ -1332,6 +1362,63 @@ function syslog_allow_edits(): bool {
 	}
 
 	return true;
+}
+
+/**
+ * Whether the request is a POST that carries a valid CSRF token.
+ *
+ * Cacti's csrf-magic validates POST requests only, so a state-changing action
+ * reached through GET would bypass the token check.
+ *
+ * @return bool True for a POST with a valid CSRF token, false otherwise.
+ */
+function syslog_request_is_post(): bool {
+	return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && function_exists('csrf_check') && csrf_check(false);
+}
+
+/**
+ * Refuse a state-changing request that is not a CSRF-checked POST.
+ *
+ * Logs the refusal, raises an error message and redirects to $redirect.
+ *
+ * @param string $redirect The page to return to when the request is refused.
+ *
+ * @return void
+ */
+function syslog_require_post(string $redirect): void {
+	if (syslog_request_is_post()) {
+		return;
+	}
+
+	cacti_log('WARNING: syslog request blocked -- state-changing action ' . basename(strtok($redirect, '?')) . ' was not a CSRF-checked POST', false, 'SYSLOG');
+	raise_message('syslog_method_error', __('Invalid request. Please try again.', 'syslog'), MESSAGE_LEVEL_ERROR);
+	header('Location: ' . $redirect);
+
+	exit;
+}
+
+/**
+ * Reset a sort column or direction outside the page's allowlist to its default.
+ *
+ * Runs before get_order_string(), which places both values in ORDER BY.
+ *
+ * @param array<int, string> $columns           The sortable column names.
+ * @param string             $default_column    The column used when the request names another.
+ * @param string             $default_direction The direction used when the request is not ASC or DESC.
+ *
+ * @return void
+ */
+function syslog_validate_sort(array $columns, string $default_column, string $default_direction = 'ASC'): void {
+	$column = get_request_var('sort_column');
+
+	if (!is_string($column) || !in_array($column, $columns, true)) {
+		set_request_var('sort_column', $default_column);
+	}
+
+	$direction = get_request_var('sort_direction');
+	$direction = is_string($direction) ? strtoupper($direction) : '';
+
+	set_request_var('sort_direction', in_array($direction, ['ASC', 'DESC'], true) ? $direction : $default_direction);
 }
 
 /**
@@ -4539,12 +4626,19 @@ function syslog_removal_filter_normalize($json, $table) {
 				return null;
 		}
 
-		$ids = [];
-
-		foreach (syslog_db_fetch_assoc_prepared("SELECT {$map['id']} AS id
+		$ids     = [];
+		$records = syslog_db_fetch_assoc_prepared("SELECT {$map['id']} AS id
 			FROM `{$map['table']}`
 			WHERE `{$map['name']}` LIKE ? ESCAPE '!'",
-			[$pattern]) as $record) {
+			[$pattern]);
+
+		// A failed lookup must abort the rule: falling back to id 0 would turn
+		// a negated condition such as "host != router01" into a match-all.
+		if (!is_array($records)) {
+			throw new RuntimeException("The {$field} lookup failed.");
+		}
+
+		foreach ($records as $record) {
 			$ids[] = (string) $record['id'];
 		}
 
@@ -4605,7 +4699,14 @@ function syslog_removal_filter_normalize($json, $table) {
 		}
 	};
 
-	$walk($document['conditions']);
+	try {
+		$walk($document['conditions']);
+	} catch (RuntimeException $error) {
+		cacti_log('SYSLOG ERROR: Removal rule skipped -- ' . $error->getMessage(), false, 'SYSLOG');
+		$GLOBALS['syslog_rule_filter_error'] = $error->getMessage();
+
+		return [];
+	}
 
 	return $document;
 }
@@ -7096,7 +7197,7 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 							$message .= '<h1>' . __esc('Cacti Syslog Threshold Alert \'%s\'', $alert['name'], 'syslog') . '</h1>';
 						}
 					} else {
-						$message .= '<table class="cactiTable"><tr><td>' . $alert['body'] . '</td></td></table>';
+						$message .= '<table class="cactiTable"><tr><td>' . nl2br(html_escape($alert['body'])) . '</td></tr></table>';
 					}
 
 					$message .= '<table class="cactiTable">';
@@ -7121,7 +7222,7 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 							$message .= '<h1>' . __esc('Cacti Syslog Alert \'%s\'', $alert['name'], 'syslog') . '</h1>';
 						}
 					} else {
-						$message .= '<table class="cactiTable"><tr><td>' . $alert['body'] . '</td></td></table>';
+						$message .= '<table class="cactiTable"><tr><td>' . nl2br(html_escape($alert['body'])) . '</td></tr></table>';
 					}
 				}
 
@@ -9088,11 +9189,6 @@ function syslog_process_reports() {
 			$time_till_next_run = $next_run_time - $current_time;
 
 			if ($time_till_next_run < 0 || $forcer) {
-				syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_reports`
-					SET lastsent = ?
-					WHERE id = ?",
-					[time(), $report['id']]);
-
 				syslog_debug('Next Send     - Now');
 				syslog_debug('Creating Report...');
 
@@ -9139,7 +9235,7 @@ function syslog_process_reports() {
 
 						$message .= '<h1>Cacti Syslog Report - ' . html_escape($report['name']) . '</h1>';
 						$message .= '<hr>';
-						$message .= '<p>' . $report['body'] . '</p>';
+						$message .= '<p>' . nl2br(html_escape($report['body'])) . '</p>';
 						$message .= '<hr>';
 
 						$message .= '<table class="cactiTable">';
@@ -9171,6 +9267,16 @@ function syslog_process_reports() {
 						}
 
 						syslog_sendemail($report['email'], $from, __esc('Event Report - %s', $report['name'], 'syslog'), $message, $smsalert);
+					}
+
+					// Record the run only once its query has succeeded, so a failure retries next poll.
+					if ($items !== false) {
+						syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_reports`
+							SET lastsent = ?
+							WHERE id = ?",
+							[$current_time, $report['id']]);
+					} else {
+						cacti_log("SYSLOG ERROR: Report '" . $report['name'] . "' query failed; it will be retried on the next poll", false, 'SYSLOG');
 					}
 				}
 			} else {

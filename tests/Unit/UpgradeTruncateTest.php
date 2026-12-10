@@ -25,6 +25,7 @@ it('keeps rule tables when the truncate upgrade type is chosen', function () {
 		function syslog_connect() { return true; }
 		function syslog_db_execute($sql, $log = true) { $GLOBALS["statements"][] = $sql; return true; }
 		function syslog_db_fetch_row($sql, $log = true) { return []; }
+		function syslog_main_table_exists() { return false; }
 		function syslog_db_fetch_cell_prepared($sql, $params = [], $col = "", $log = true) { return 1; }
 		function syslog_db_table_exists($table, $log = true) { return true; }
 		function syslog_install_storage_engine($engine, $options = []) { return "InnoDB"; }

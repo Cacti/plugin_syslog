@@ -16,7 +16,14 @@ $db    = $syslogdb_default;
 $error = '';
 $edit  = get_filter_request_var('edit', FILTER_VALIDATE_INT);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset_request_var('save_template')) {
+if (isset_request_var('save_template')) {
+	syslog_require_post('syslog_saved_searches.php');
+
+	if (!syslog_allow_edits()) {
+		header('Location: syslog_saved_searches.php');
+		exit;
+	}
+
 	$id     = get_filter_request_var('id', FILTER_VALIDATE_INT);
 	$name   = trim((string) get_nfilter_request_var('name'));
 	$search = (string) get_nfilter_request_var('search');
@@ -67,6 +74,7 @@ if ($row && $error !== '') {
 
 switch (get_request_var('action')) {
 	case 'actions':
+		syslog_require_post('syslog_saved_searches.php');
 		syslog_template_actions();
 
 		exit;
@@ -76,6 +84,7 @@ switch (get_request_var('action')) {
 		exit;
 	case 'import':
 		if (isset_request_var('save_component_import')) {
+			syslog_require_post('syslog_saved_searches.php');
 			syslog_saved_search_import();
 		} else {
 			top_header();
@@ -160,6 +169,7 @@ function syslog_saved_searches() {
 		$sql_params = [$filter, $filter, $filter];
 	}
 
+	syslog_validate_sort(['name', 'user', 'search'], 'name');
 	$sql_order = get_order_string();
 	$sql_limit = ' LIMIT ' . ($rows * (get_request_var('page') - 1)) . ',' . $rows;
 
@@ -314,7 +324,7 @@ function syslog_template_actions() {
 			exit;
 		}
 
-		$action_map = ['1' => 'api_syslog_saved_search_remove'];
+		$action_map = syslog_allow_edits() ? ['1' => 'api_syslog_saved_search_remove'] : [];
 
 		syslog_apply_selected_items_action($selected_items, (string) get_request_var('drp_action'), $action_map);
 

@@ -45,6 +45,8 @@ if (isset_request_var('import') && syslog_allow_rule_edits()) {
 
 switch (get_request_var('action')) {
 	case 'save':
+		syslog_require_post('syslog_alerts.php');
+
 		if (isset_request_var('save_component_import')) {
 			alert_import();
 		} else {
@@ -53,6 +55,7 @@ switch (get_request_var('action')) {
 
 		break;
 	case 'actions':
+		syslog_require_post('syslog_alerts.php');
 		form_actions();
 
 		break;
@@ -420,8 +423,8 @@ function api_syslog_alert_save($id, $name, $method, $level, $num, $type, $messag
 			$results = syslog_db_fetch_assoc_prepared($sql['sql'], $sql['params'], false);
 
 			if ($results === false) {
-				raise_message('sql_error', __('The SQL Syntax Entered is invalid.  Please correct your SQL.<br>', 'syslog'), MESSAGE_LEVEL_ERROR);
-				raise_message('sql_detail', __('The Pre-processed SQL is:<br><br> %s', $approx_sql, 'syslog'), MESSAGE_LEVEL_INFO);
+				syslog_raise_text_message('sql_error', __('The SQL Syntax Entered is invalid.  Please correct your SQL.', 'syslog'), MESSAGE_LEVEL_ERROR);
+				syslog_raise_text_message('sql_detail', __('The Pre-processed SQL is: %s', $approx_sql, 'syslog'), MESSAGE_LEVEL_INFO);
 
 				return false;
 			} else {
@@ -433,7 +436,7 @@ function api_syslog_alert_save($id, $name, $method, $level, $num, $type, $messag
 			}
 		} else {
 			if ($save['type'] === 'filter' && !empty($GLOBALS['syslog_rule_filter_error'])) {
-				raise_message('filter_error', __('The filter is invalid: %s', $GLOBALS['syslog_rule_filter_error'], 'syslog'), MESSAGE_LEVEL_ERROR);
+				syslog_raise_text_message('filter_error', __('The filter is invalid: %s', $GLOBALS['syslog_rule_filter_error'], 'syslog'), MESSAGE_LEVEL_ERROR);
 			} else {
 				raise_message('sql_error', __('The processed SQL was invalid.  Please correct your SQL', 'syslog'), MESSAGE_LEVEL_ERROR);
 			}
@@ -511,6 +514,7 @@ function syslog_get_alert_records(string &$sql_where, array &$sql_params, int $r
 		}
 	}
 
+	syslog_validate_sort(['name', 'severity', 'method', 'num', 'enabled', 'type', 'message', 'email', 'date', 'user'], 'name');
 	$sql_order = get_order_string();
 	$sql_limit = ' LIMIT ' . ($rows * (get_request_var('page') - 1)) . ',' . $rows;
 
@@ -1305,7 +1309,7 @@ function syslog_alerts(): void {
 			$email = (string) ($alert['email'] ?? '');
 			form_selectable_cell((substr_count($email, ',') ? __('Multiple', 'syslog') : html_escape($email)), $alert['id']);
 			form_selectable_cell(date('Y-m-d H:i:s', $alert['date']), $alert['id']);
-			form_selectable_cell($alert['user'], $alert['id']);
+			form_selectable_cell(html_escape($alert['user']), $alert['id']);
 			form_checkbox_cell($alert['name'], $alert['id']);
 			form_end_row();
 		}
