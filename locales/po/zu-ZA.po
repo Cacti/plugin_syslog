@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-08 12:10-0800\n"
+"POT-Creation-Date: 2026-12-10 18:05-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Zulu\n"
@@ -155,6 +155,18 @@ msgstr "Lungisa Iziphazamisi"
 #: includes/functions.php includes/recommendations.php
 msgid "Informational"
 msgstr "Okolwazi"
+
+#: includes/functions.php includes/utilities.php syslog.php
+msgid "Invalid request. Please try again."
+msgstr "Isicelo esingavumelekile. Sicela uzame futhi."
+
+#: includes/functions.php
+msgid "Only users with both the Syslog Administration and Cacti Settings permissions can save SQL Expression rules or change alert commands."
+msgstr ""
+
+#: includes/functions.php
+msgid "Place substitution tokens such as <MESSAGE> outside quotes and backticks, after a space, =, comma or colon, and never after a backslash. A command with tokens may not use $( ), ${ }, backticks, here-documents or line breaks. Each value is quoted automatically."
+msgstr ""
 
 #: includes/functions.php
 msgid "Save Failed.  Remote Data Collectors in Sync Mode are not allowed to Save Rules.  Save from the Main Cacti Server instead."
@@ -374,9 +386,9 @@ msgstr "Ukubuka kuqala kwenkulumo ye-SQL kuhlola kuphela imilayezo engenayo esem
 msgid "Permission denied."
 msgstr "Imvume inqatshiwe."
 
-#: includes/functions.php includes/utilities.php syslog.php
-msgid "Invalid request. Please try again."
-msgstr "Isicelo esingavumelekile. Sicela uzame futhi."
+#: includes/functions.php
+msgid "Only users with both the Syslog Administration and Cacti Settings permissions can test SQL Expression rules."
+msgstr ""
 
 #: includes/functions.php
 msgid "The rule has no match expression to test."
@@ -2860,12 +2872,15 @@ msgid "Enter a positive whole number of minutes, hours, or days for threshold re
 msgstr "Faka inombolo ephelele eyi-positive yamaminithi, amahora, noma izinsuku zokululama komkhawulo."
 
 #: syslog_alerts.php syslog_reports.php
-msgid "The SQL Syntax Entered is invalid.  Please correct your SQL.<br>"
+#, fuzzy
+#| msgid "The SQL Syntax Entered is invalid.  Please correct your SQL.<br>"
+msgid "The SQL Syntax Entered is invalid.  Please correct your SQL."
 msgstr "I-Syntax ye-SQL efakiwe ayivumelekile. Sicela ulungise i-SQL yakho.<br>"
 
 #: syslog_alerts.php syslog_reports.php
-#, php-format
-msgid "The Pre-processed SQL is:<br><br> %s"
+#, fuzzy, php-format
+#| msgid "The Pre-processed SQL is:<br><br> %s"
+msgid "The Pre-processed SQL is: %s"
 msgstr "I-SQL esicutshungulwe ngaphambili ithi:<br><br> %s"
 
 #: syslog_alerts.php syslog_removal.php
