@@ -1333,6 +1333,21 @@ function syslog_raise_text_message(string $id, string $text, int $level): void {
 }
 
 /**
+ * Whether a stored alert notification was generated as HTML.
+ *
+ * HTML notifications always end with the generated `</html>` envelope, while
+ * plain-text notifications always end with their generated separator line, so
+ * markup inside device-supplied message text never decides the format.
+ *
+ * @param string $html The stored notification text.
+ *
+ * @return bool True if the notification is an HTML document.
+ */
+function syslog_alert_is_html(string $html): bool {
+	return preg_match('~</html>\s*$~i', $html) === 1;
+}
+
+/**
  * Whether the main syslog table exists in the Syslog database.
  *
  * @return bool True when the syslog table exists, false otherwise.
@@ -7519,6 +7534,11 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 					}
 				} else {
 					$message = '<html><body>' . $message . '</body></html>';
+				}
+
+				// The Alert Log viewer identifies HTML alerts by this closing envelope.
+				if (!syslog_alert_is_html($message)) {
+					$message .= '</html>';
 				}
 			}
 

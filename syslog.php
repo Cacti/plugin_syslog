@@ -1413,7 +1413,7 @@ function syslog_view_alarm(): void {
 
 	// Stored alerts carry syslog message text from the network: show plain-text
 	// alerts escaped, and HTML alerts in a sandboxed frame that cannot run script.
-	if ($html === strip_tags($html)) {
+	if (!syslog_alert_is_html($html)) {
 		print "<pre class='syslogAlertText' style='white-space:pre-wrap'>" . html_escape($html) . '</pre>';
 	} else {
 		print "<iframe class='syslogAlertView' sandbox='' referrerpolicy='no-referrer' title='" . __esc('Syslog Alert View', 'syslog') . "' style='width:100%;height:70vh;border:0' srcdoc='" . html_escape($html) . "'></iframe>";

@@ -126,6 +126,7 @@ it('never prints a stored alert as live markup', function () {
 	preg_match('/^function syslog_view_alarm\(\): void \{.*?^\}/ms', $source, $match);
 
 	expect($match[0])->toContain("sandbox=''")
+		->and($match[0])->toContain('syslog_alert_is_html($html)')
 		->and($match[0])->toContain('html_escape($html)')
 		->and($match[0])->not->toContain('print trim($html');
 });
@@ -323,4 +324,41 @@ it('escapes the alert Email Body Text in HTML notifications', function (int $met
 })->with([
 	'threshold alert'   => [1],
 	'traditional alert' => [0]
+]);
+it('tells HTML alerts from plain-text alerts by their generated envelope, not device text', function (string $html_setting, int $method, bool $expected) {
+	syslog_load_plugin_source('includes/functions.php');
+
+	$GLOBALS['syslogdb_default']    = 'syslogdb';
+	$GLOBALS['config']['poller_id'] = 1;
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['severities']          = [3 => 'Error'];
+	$GLOBALS['syslog_levels']       = [3 => 'Error'];
+	$GLOBALS['syslog_facilities']   = [1 => 'User'];
+
+	test_override('read_config_option', static fn ($key) => ['syslog_html' => $html_setting, 'syslog_maxrecords' => 10][$key] ?? '');
+	test_override('syslog_db_fetch_assoc_prepared', static fn () => [
+		['seq' => 1, 'host' => 'hosta', 'message' => 'user <admin> login failed </body></html>', 'logtime' => '2026-01-01 00:00:00', 'priority_id' => 3, 'facility_id' => 1]
+	]);
+
+	$saved = [];
+	test_override('sql_save', function ($row) use (&$saved) {
+		$saved[] = $row;
+
+		return 1;
+	});
+
+	$rule = [
+		'id' => 42, 'name' => 'Format', 'type' => 'messageb', 'message' => 'user', 'method' => $method, 'num' => 1, 'level' => 0,
+		'threshold_window' => 0, 'maintenance_mode' => 'disabled', 'email' => '', 'notify' => 0, 'repeat_alert' => 0,
+		'command' => '', 'severity' => 3, 'body' => '', 'ticket' => '', 'open_ticket' => '', 'date' => 1
+	];
+
+	syslog_process_alert($rule, 'SELECT * FROM syslog_incoming', [], 1);
+
+	expect(syslog_alert_is_html(trim($saved[0]['html'], "' ")))->toBe($expected);
+})->with([
+	'HTML threshold alert'          => ['on', 1, true],
+	'HTML traditional alert'        => ['on', 0, true],
+	'plain-text threshold alert'    => ['', 1, false],
+	'plain-text traditional alert'  => ['', 0, false]
 ]);
