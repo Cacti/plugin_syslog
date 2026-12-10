@@ -191,3 +191,61 @@ it('reports report-preview failures without guessing at results', function (arra
 	'count failure'   => [['type' => 'messagec', 'message' => 'x'], ['count' => false], 'The preview query could not be evaluated.', 0, 1],
 	'sample failure'  => [['type' => 'messagec', 'message' => 'x'], ['count' => '3', 'sample' => false], 'The preview sample could not be read.', 3, 2]
 ]);
+
+it('escapes the report Email Body Text and records the run after its query succeeds', function () {
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['forcer']              = true;
+
+	test_override('read_config_option', static fn ($key) => $key === 'syslog_html' ? 'on' : '');
+	test_override('syslog_db_fetch_assoc', static fn () => [[
+		'id' => 8, 'name' => 'Daily', 'type' => 'messageb', 'message' => 'core', 'timepart' => 0, 'lastsent' => 0,
+		'timespan' => 3600, 'email' => 'ops@example.com', 'body' => "<b>x</b>\nnext", 'notify' => 0
+	]]);
+	test_override('syslog_db_fetch_assoc_prepared', static fn () => [['host' => 'sw1', 'logtime' => '2026-01-01 00:00:00', 'message' => 'core down']]);
+
+	$updates = [];
+	test_override('syslog_db_execute_prepared', function ($sql, $params = []) use (&$updates) {
+		$updates[] = $sql;
+
+		return true;
+	});
+
+	$mail = [];
+	test_override('mailer', function (...$args) use (&$mail) {
+		$mail[] = implode('|', array_map('strval', array_filter($args, 'is_scalar')));
+
+		return '';
+	});
+
+	expect(syslog_process_reports())->toBe(['total_reports' => 1, 'sent_reports' => 1])
+		->and(implode("\n", $mail))->toContain('&lt;b&gt;x&lt;/b&gt;<br />')
+		->and(implode("\n", $updates))->toContain('SET lastsent = ?');
+});
+
+it('leaves a report due for the next poll when its query fails', function () {
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['forcer']              = true;
+
+	test_override('read_config_option', static fn () => '');
+	test_override('syslog_db_fetch_assoc', static fn () => [[
+		'id' => 9, 'name' => 'Broken', 'type' => 'messageb', 'message' => 'core', 'timepart' => 0, 'lastsent' => 0,
+		'timespan' => 3600, 'email' => 'ops@example.com', 'body' => '', 'notify' => 0
+	]]);
+	test_override('syslog_db_fetch_assoc_prepared', static fn () => false);
+
+	$updates = [];
+	test_override('syslog_db_execute_prepared', function ($sql) use (&$updates) {
+		$updates[] = $sql;
+
+		return true;
+	});
+
+	$logged = [];
+	test_override('cacti_log', function ($message) use (&$logged) {
+		$logged[] = $message;
+	});
+
+	expect(syslog_process_reports())->toBe(['total_reports' => 1, 'sent_reports' => 0])
+		->and(implode("\n", $updates))->not->toContain('lastsent')
+		->and(implode("\n", $logged))->toContain("Report 'Broken' query failed");
+});

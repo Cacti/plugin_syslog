@@ -45,7 +45,9 @@ if (isset_request_var('import') && syslog_allow_rule_edits()) {
 
 switch (get_request_var('action')) {
 	case 'save':
-		syslog_require_post('syslog_alerts.php');
+		if (syslog_refuse_non_post('syslog_alerts.php')) {
+			exit;
+		}
 
 		if (isset_request_var('save_component_import')) {
 			alert_import();
@@ -55,7 +57,10 @@ switch (get_request_var('action')) {
 
 		break;
 	case 'actions':
-		syslog_require_post('syslog_alerts.php');
+		if (syslog_refuse_non_post('syslog_alerts.php')) {
+			exit;
+		}
+
 		form_actions();
 
 		break;

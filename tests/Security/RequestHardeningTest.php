@@ -52,7 +52,7 @@ it('guards every state-changing dispatcher with a CSRF-checked POST', function (
 		$position = strpos($source, $needle);
 
 		expect($position)->not->toBeFalse("$file has no $needle");
-		expect(substr($source, max(0, $position - 160), 160))->toContain('syslog_require_post(');
+		expect(substr($source, max(0, $position - 160), 160))->toContain('syslog_refuse_non_post(');
 	}
 })->with([
 	'alerts'         => ['syslog_alerts.php', ["\t\tform_actions();", "\t\t\talert_import();"]],
@@ -142,7 +142,8 @@ it('finds substitution tokens placed inside quotes', function (string $template,
 	'double-quoted token'         => ['/usr/local/bin/notify "<MESSAGE>"', true],
 	'single-quoted token'         => ["/usr/local/bin/notify '<HOSTNAME>'", true],
 	'token inside a longer quote' => ['/usr/local/bin/notify "host <HOSTNAME> down"', true],
-	'escaped quote outside'       => ['/usr/local/bin/notify \\"<MESSAGE>', false]
+	'escaped quote outside'       => ['/usr/local/bin/notify \\"<MESSAGE>', false],
+	'escaped quote inside'        => ['/usr/local/bin/notify "a\\" <MESSAGE>"', true]
 ]);
 
 it('never runs a command whose token is inside quotes', function () {
@@ -179,4 +180,148 @@ it('limits SQL Expression rules and command changes to Syslog and Settings admin
 	'rule admin keeps the stored command'   => [false, ['type' => 'messageb', 'command' => '/bin/true ', 'recovery_command' => ''], ['command' => '/bin/true', 'recovery_command' => ''], true],
 	'rule admin changes the command'        => [false, ['type' => 'messageb', 'command' => '/bin/sh -c id', 'recovery_command' => ''], ['command' => '/bin/true', 'recovery_command' => ''], false],
 	'rule admin adds a recovery command'    => [false, ['type' => 'messageb', 'recovery_command' => '/bin/true'], ['command' => '', 'recovery_command' => ''], false]
+]);
+it('refuses a non-POST request with a logged error and a redirect', function () {
+	syslog_load_plugin_source('includes/functions.php');
+
+	$previous = $_SERVER['REQUEST_METHOD'] ?? null;
+	$logged   = [];
+	$raised   = [];
+
+	test_override('csrf_check', fn ($fatal = true) => true);
+	test_override('cacti_log', function ($message) use (&$logged) {
+		$logged[] = $message;
+	});
+	test_override('raise_message', function ($id) use (&$raised) {
+		$raised[] = $id;
+	});
+
+	try {
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+		expect(syslog_refuse_non_post('syslog_alerts.php?header=false'))->toBeTrue()
+			->and($logged[0])->toContain('syslog_alerts.php was not a CSRF-checked POST')
+			->and($raised)->toBe(['syslog_method_error']);
+
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		expect(syslog_refuse_non_post('syslog_alerts.php'))->toBeFalse();
+	} finally {
+		if ($previous === null) {
+			unset($_SERVER['REQUEST_METHOD']);
+		} else {
+			$_SERVER['REQUEST_METHOD'] = $previous;
+		}
+	}
+});
+
+it('looks for the syslog table through a bound information_schema query', function (string $count, bool $expected) {
+	syslog_load_plugin_source('includes/functions.php');
+
+	$GLOBALS['syslogdb_default'] = 'syslog`; DROP TABLE x; --';
+	$calls = [];
+
+	test_override('syslog_db_fetch_cell_prepared', function ($sql, $params) use (&$calls, $count) {
+		$calls[] = [$sql, $params];
+
+		return $count;
+	});
+
+	expect(syslog_main_table_exists())->toBe($expected)
+		->and($calls[0][0])->not->toContain('DROP')
+		->and($calls[0][1])->toBe(['syslog`; DROP TABLE x; --', 'syslog']);
+})->with([
+	'present' => ['1', true],
+	'missing' => ['0', false]
+]);
+
+it('refuses a rule save the user may not make and names the reason', function (bool $privileged, string $table, array $save, ?string $expected) {
+	syslog_load_plugin_source('includes/functions.php');
+
+	$raised = [];
+
+	test_override('db_fetch_assoc_prepared', function ($sql, $params) {
+		$id = ['Rule Administrator' => 2, 'Syslog Administration' => 3][$params[1] ?? ''] ?? 0;
+
+		return $id ? [['id' => $id]] : [];
+	});
+	test_override('is_realm_allowed', fn ($realm) => $realm !== 15 || $privileged);
+	test_override('syslog_db_fetch_row_prepared', fn () => []);
+	test_override('raise_message', function ($id) use (&$raised) {
+		$raised[] = $id;
+	});
+
+	expect(syslog_rule_save_refused($table, 0, $save))->toBe($expected !== null)
+		->and($raised)->toBe($expected === null ? [] : [$expected]);
+})->with([
+	'removal rule by a rule admin'      => [false, 'syslog_remove', ['type' => 'messageb'], null],
+	'SQL removal rule by a rule admin'  => [false, 'syslog_remove', ['type' => 'sql'], 'syslog_rule_privileged'],
+	'quoted token by an administrator'  => [true, 'syslog_alert', ['type' => 'messageb', 'command' => '/bin/notify "<MESSAGE>"'], 'syslog_command_quotes'],
+	'bare token by an administrator'    => [true, 'syslog_alert', ['type' => 'messageb', 'command' => '/bin/notify <MESSAGE>'], null]
+]);
+
+it('refuses to test an SQL Expression rule without Syslog and Settings administration', function () {
+	syslog_load_plugin_source('includes/functions.php');
+
+	$previous = $_SERVER['REQUEST_METHOD'] ?? null;
+
+	$GLOBALS['request'] = ['type' => 'sql', 'name' => 'probe', 'message' => '1=1'];
+
+	test_override('db_fetch_assoc_prepared', function ($sql, $params) {
+		$id = ['Rule Viewer' => 1, 'Rule Administrator' => 2][$params[1] ?? ''] ?? 0;
+
+		return $id ? [['id' => $id]] : [];
+	});
+	test_override('is_realm_allowed', fn ($realm) => $realm !== 15);
+	test_override('csrf_check', fn ($fatal = true) => true);
+	test_override('syslog_db_fetch_assoc_prepared', function () {
+		throw new RuntimeException('The SQL rule must not run.');
+	});
+
+	try {
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+
+		expect(json_decode(syslog_rule_test_action('alert'), true)['error'])->toContain('SQL Expression');
+	} finally {
+		if ($previous === null) {
+			unset($_SERVER['REQUEST_METHOD']);
+		} else {
+			$_SERVER['REQUEST_METHOD'] = $previous;
+		}
+	}
+});
+
+it('escapes the alert Email Body Text in HTML notifications', function (int $method) {
+	syslog_load_plugin_source('includes/functions.php');
+
+	$GLOBALS['syslogdb_default']    = 'syslogdb';
+	$GLOBALS['config']['poller_id'] = 1;
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['severities']          = [3 => 'Error'];
+	$GLOBALS['syslog_levels']       = [3 => 'Error'];
+	$GLOBALS['syslog_facilities']   = [1 => 'User'];
+
+	test_override('read_config_option', static fn ($key) => ['syslog_html' => 'on', 'syslog_maxrecords' => 10][$key] ?? '');
+	test_override('syslog_db_fetch_assoc_prepared', static fn () => [
+		['seq' => 1, 'host' => 'hosta', 'message' => 'error', 'logtime' => '2026-01-01 00:00:00', 'priority_id' => 3, 'facility_id' => 1]
+	]);
+
+	$saved = [];
+	test_override('sql_save', function ($row) use (&$saved) {
+		$saved[] = $row;
+
+		return 1;
+	});
+
+	$rule = [
+		'id' => 41, 'name' => 'Body', 'type' => 'messageb', 'message' => 'error', 'method' => $method, 'num' => 1, 'level' => 0,
+		'threshold_window' => 0, 'maintenance_mode' => 'disabled', 'email' => '', 'notify' => 0, 'repeat_alert' => 0,
+		'command' => '', 'severity' => 3, 'body' => "<script>x</script>\nline two", 'ticket' => '', 'open_ticket' => '', 'date' => 1
+	];
+
+	syslog_process_alert($rule, 'SELECT * FROM syslog_incoming', [], 1);
+
+	expect($saved[0]['html'])->toContain('&lt;script&gt;x&lt;/script&gt;<br />')
+		->not->toContain('<script>x');
+})->with([
+	'threshold alert'   => [1],
+	'traditional alert' => [0]
 ]);

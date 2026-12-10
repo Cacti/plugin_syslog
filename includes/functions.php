@@ -1379,22 +1379,23 @@ function syslog_request_is_post(): bool {
 /**
  * Refuse a state-changing request that is not a CSRF-checked POST.
  *
- * Logs the refusal, raises an error message and redirects to $redirect.
+ * Logs the refusal, raises an error message and redirects to $redirect; the
+ * caller must stop when this returns true.
  *
  * @param string $redirect The page to return to when the request is refused.
  *
- * @return void
+ * @return bool True if the request was refused, false for a CSRF-checked POST.
  */
-function syslog_require_post(string $redirect): void {
+function syslog_refuse_non_post(string $redirect): bool {
 	if (syslog_request_is_post()) {
-		return;
+		return false;
 	}
 
 	cacti_log('WARNING: syslog request blocked -- state-changing action ' . basename(strtok($redirect, '?')) . ' was not a CSRF-checked POST', false, 'SYSLOG');
 	raise_message('syslog_method_error', __('Invalid request. Please try again.', 'syslog'), MESSAGE_LEVEL_ERROR);
 	header('Location: ' . $redirect);
 
-	exit;
+	return true;
 }
 
 /**

@@ -18,7 +18,9 @@ $error = '';
 $edit  = get_filter_request_var('edit', FILTER_VALIDATE_INT);
 
 if (isset_request_var('save_dashboard')) {
-	syslog_require_post('syslog_dashboards.php');
+	if (syslog_refuse_non_post('syslog_dashboards.php')) {
+		exit;
+	}
 
 	if (!syslog_allow_edits()) {
 		header('Location: syslog_dashboards.php');
@@ -67,7 +69,10 @@ if ($row && $error !== '') {
 
 switch (get_request_var('action')) {
 	case 'actions':
-		syslog_require_post('syslog_dashboards.php');
+		if (syslog_refuse_non_post('syslog_dashboards.php')) {
+			exit;
+		}
+
 		syslog_dashboard_actions();
 
 		exit;
@@ -77,7 +82,10 @@ switch (get_request_var('action')) {
 		exit;
 	case 'import':
 		if (isset_request_var('save_component_import')) {
-			syslog_require_post('syslog_dashboards.php');
+			if (syslog_refuse_non_post('syslog_dashboards.php')) {
+				exit;
+			}
+
 			syslog_dashboard_import();
 		} else {
 			top_header();
