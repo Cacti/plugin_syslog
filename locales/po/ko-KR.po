@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-08 12:10-0800\n"
+"POT-Creation-Date: 2026-12-10 18:05-0500\n"
 "PO-Revision-Date: 2026-11-26 10:50+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Korean <https://translate.cacti.net/projects/cacti/syslog/ko/>\n"
@@ -156,6 +156,18 @@ msgstr "디버그"
 #: includes/functions.php includes/recommendations.php
 msgid "Informational"
 msgstr "정보"
+
+#: includes/functions.php includes/utilities.php syslog.php
+msgid "Invalid request. Please try again."
+msgstr "잘못된 요청입니다. 다시 시도해 주세요."
+
+#: includes/functions.php
+msgid "Only users with both the Syslog Administration and Cacti Settings permissions can save SQL Expression rules or change alert commands."
+msgstr ""
+
+#: includes/functions.php
+msgid "Place substitution tokens such as <MESSAGE> outside quotes and backticks, after a space, =, comma or colon, and never after a backslash. A command with tokens may not use $( ), ${ }, backticks, here-documents or line breaks. Each value is quoted automatically."
+msgstr ""
 
 #: includes/functions.php
 msgid "Save Failed.  Remote Data Collectors in Sync Mode are not allowed to Save Rules.  Save from the Main Cacti Server instead."
@@ -375,9 +387,9 @@ msgstr "SQL 표현식 미리보기는 대기열에 있는 수신 메시지만 �
 msgid "Permission denied."
 msgstr "권한이 거부되었습니다."
 
-#: includes/functions.php includes/utilities.php syslog.php
-msgid "Invalid request. Please try again."
-msgstr "잘못된 요청입니다. 다시 시도해 주세요."
+#: includes/functions.php
+msgid "Only users with both the Syslog Administration and Cacti Settings permissions can test SQL Expression rules."
+msgstr ""
 
 #: includes/functions.php
 msgid "The rule has no match expression to test."
@@ -2861,12 +2873,15 @@ msgid "Enter a positive whole number of minutes, hours, or days for threshold re
 msgstr "임계값 복구 시간에 대해 분, 시간 또는 일 단위의 양의 정수를 입력하세요."
 
 #: syslog_alerts.php syslog_reports.php
-msgid "The SQL Syntax Entered is invalid.  Please correct your SQL.<br>"
+#, fuzzy
+#| msgid "The SQL Syntax Entered is invalid.  Please correct your SQL.<br>"
+msgid "The SQL Syntax Entered is invalid.  Please correct your SQL."
 msgstr "입력한 SQL 구문이 유효하지 않습니다.  SQL을 수정하십시오.<br>"
 
 #: syslog_alerts.php syslog_reports.php
-#, php-format
-msgid "The Pre-processed SQL is:<br><br> %s"
+#, fuzzy, php-format
+#| msgid "The Pre-processed SQL is:<br><br> %s"
+msgid "The Pre-processed SQL is: %s"
 msgstr "전처리된 SQL은 다음과 같습니다.<br><br> %s"
 
 #: syslog_alerts.php syslog_removal.php
