@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-08 12:10-0800\n"
+"POT-Creation-Date: 2026-12-10 18:05-0500\n"
 "PO-Revision-Date: 2026-11-25 10:18+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Chinese (Simplified Han script) <https://translate.cacti.net/projects/cacti/syslog/zh_Hans/>\n"
@@ -156,6 +156,18 @@ msgstr "Debug"
 #: includes/functions.php includes/recommendations.php
 msgid "Informational"
 msgstr "信息"
+
+#: includes/functions.php includes/utilities.php syslog.php
+msgid "Invalid request. Please try again."
+msgstr "请求无效，请重试。"
+
+#: includes/functions.php
+msgid "Only users with both the Syslog Administration and Cacti Settings permissions can save SQL Expression rules or change alert commands."
+msgstr ""
+
+#: includes/functions.php
+msgid "Place substitution tokens such as <MESSAGE> outside quotes and backticks, after a space, =, comma or colon, and never after a backslash. A command with tokens may not use $( ), ${ }, backticks, here-documents or line breaks. Each value is quoted automatically."
+msgstr ""
 
 #: includes/functions.php
 msgid "Save Failed.  Remote Data Collectors in Sync Mode are not allowed to Save Rules.  Save from the Main Cacti Server instead."
@@ -375,9 +387,9 @@ msgstr "SQL 表达式预览仅检查排队的传入消息。不会搜索已处�
 msgid "Permission denied."
 msgstr "权限被拒绝。"
 
-#: includes/functions.php includes/utilities.php syslog.php
-msgid "Invalid request. Please try again."
-msgstr "请求无效，请重试。"
+#: includes/functions.php
+msgid "Only users with both the Syslog Administration and Cacti Settings permissions can test SQL Expression rules."
+msgstr ""
 
 #: includes/functions.php
 msgid "The rule has no match expression to test."
@@ -2861,12 +2873,15 @@ msgid "Enter a positive whole number of minutes, hours, or days for threshold re
 msgstr "输入用于阈值恢复的分钟、小时或天数的正整数。"
 
 #: syslog_alerts.php syslog_reports.php
-msgid "The SQL Syntax Entered is invalid.  Please correct your SQL.<br>"
+#, fuzzy
+#| msgid "The SQL Syntax Entered is invalid.  Please correct your SQL.<br>"
+msgid "The SQL Syntax Entered is invalid.  Please correct your SQL."
 msgstr "输入的 SQL 语法无效，请修正您的 SQL。<br>"
 
 #: syslog_alerts.php syslog_reports.php
-#, php-format
-msgid "The Pre-processed SQL is:<br><br> %s"
+#, fuzzy, php-format
+#| msgid "The Pre-processed SQL is:<br><br> %s"
+msgid "The Pre-processed SQL is: %s"
 msgstr "预处理后的 SQL 为：<br><br> %s"
 
 #: syslog_alerts.php syslog_removal.php
