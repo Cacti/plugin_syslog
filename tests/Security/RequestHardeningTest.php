@@ -45,22 +45,21 @@ it('accepts only a POST that carries a valid CSRF token', function (string $meth
 	'POST with a token'    => ['POST', true, true]
 ]);
 
-it('guards every state-changing dispatcher with a CSRF-checked POST', function (string $file, array $needles) {
+it('guards every state-changing dispatcher with a CSRF-checked POST', function (string $file, string $guard) {
 	$source = plugin_test_read_source($file);
+	$guard  = str_replace('FILE', $file, $guard);
 
-	foreach ($needles as $needle) {
-		$position = strpos($source, $needle);
-
-		expect($position)->not->toBeFalse("$file has no $needle");
-		expect(substr($source, max(0, $position - 160), 160))->toContain('syslog_refuse_non_post(');
-	}
+	expect($source)->toContain($guard)
+		->and(strpos($source, $guard))->toBeLessThan(strpos($source, "switch (get_request_var('action'))"));
 })->with([
-	'alerts'         => ['syslog_alerts.php', ["\t\tform_actions();", "\t\t\talert_import();"]],
-	'reports'        => ['syslog_reports.php', ["\t\tform_actions();", "\t\t\treport_import();"]],
-	'removal'        => ['syslog_removal.php', ["\t\tform_actions();", "\t\t\tremoval_import();"]],
-	'device rules'   => ['syslog_device_rules.php', ["\t\tdevice_rule_save();", "\t\tdevice_rule_actions();"]],
-	'saved searches' => ['syslog_saved_searches.php', ["\t\tsyslog_template_actions();", "\t\t\tsyslog_saved_search_import();"]],
-	'dashboards'     => ['syslog_dashboards.php', ["\t\tsyslog_dashboard_actions();", "\t\t\tsyslog_dashboard_import();"]]
+	'alerts'                => ['syslog_alerts.php', "if (in_array(get_request_var('action'), ['save', 'actions'], true) && syslog_refuse_non_post('FILE')) {"],
+	'reports'               => ['syslog_reports.php', "if (in_array(get_request_var('action'), ['save', 'actions'], true) && syslog_refuse_non_post('FILE')) {"],
+	'removal'               => ['syslog_removal.php', "if (in_array(get_request_var('action'), ['save', 'actions'], true) && syslog_refuse_non_post('FILE')) {"],
+	'device rules'          => ['syslog_device_rules.php', "if (in_array(get_request_var('action'), ['save', 'actions'], true) && syslog_refuse_non_post('FILE')) {"],
+	'saved search actions'  => ['syslog_saved_searches.php', "if ((get_request_var('action') === 'actions' || isset_request_var('save_component_import')) && syslog_refuse_non_post('FILE')) {"],
+	'saved search template' => ['syslog_saved_searches.php', "if (syslog_refuse_non_post('FILE') || !syslog_allow_edits()) {"],
+	'dashboard actions'     => ['syslog_dashboards.php', "if ((get_request_var('action') === 'actions' || isset_request_var('save_component_import')) && syslog_refuse_non_post('FILE')) {"],
+	'dashboard save'        => ['syslog_dashboards.php', "if (syslog_refuse_non_post('FILE') || !syslog_allow_edits()) {"]
 ]);
 
 it('refuses the syslog.php saved search, dashboard and settings actions through GET', function () {

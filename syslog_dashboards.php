@@ -18,11 +18,7 @@ $error = '';
 $edit  = get_filter_request_var('edit', FILTER_VALIDATE_INT);
 
 if (isset_request_var('save_dashboard')) {
-	if (syslog_refuse_non_post('syslog_dashboards.php')) {
-		exit;
-	}
-
-	if (!syslog_allow_edits()) {
+	if (syslog_refuse_non_post('syslog_dashboards.php') || !syslog_allow_edits()) {
 		header('Location: syslog_dashboards.php');
 		exit;
 	}
@@ -67,12 +63,13 @@ if ($row && $error !== '') {
 	$row['name'] = $name;
 }
 
+// Cacti validates the CSRF token on POST only, so refuse bulk actions and imports through GET.
+if ((get_request_var('action') === 'actions' || isset_request_var('save_component_import')) && syslog_refuse_non_post('syslog_dashboards.php')) {
+	exit;
+}
+
 switch (get_request_var('action')) {
 	case 'actions':
-		if (syslog_refuse_non_post('syslog_dashboards.php')) {
-			exit;
-		}
-
 		syslog_dashboard_actions();
 
 		exit;
@@ -82,10 +79,6 @@ switch (get_request_var('action')) {
 		exit;
 	case 'import':
 		if (isset_request_var('save_component_import')) {
-			if (syslog_refuse_non_post('syslog_dashboards.php')) {
-				exit;
-			}
-
 			syslog_dashboard_import();
 		} else {
 			top_header();

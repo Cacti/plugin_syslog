@@ -17,11 +17,7 @@ $error = '';
 $edit  = get_filter_request_var('edit', FILTER_VALIDATE_INT);
 
 if (isset_request_var('save_template')) {
-	if (syslog_refuse_non_post('syslog_saved_searches.php')) {
-		exit;
-	}
-
-	if (!syslog_allow_edits()) {
+	if (syslog_refuse_non_post('syslog_saved_searches.php') || !syslog_allow_edits()) {
 		header('Location: syslog_saved_searches.php');
 		exit;
 	}
@@ -74,12 +70,13 @@ if ($row && $error !== '') {
 	$row['search'] = $search;
 }
 
+// Cacti validates the CSRF token on POST only, so refuse bulk actions and imports through GET.
+if ((get_request_var('action') === 'actions' || isset_request_var('save_component_import')) && syslog_refuse_non_post('syslog_saved_searches.php')) {
+	exit;
+}
+
 switch (get_request_var('action')) {
 	case 'actions':
-		if (syslog_refuse_non_post('syslog_saved_searches.php')) {
-			exit;
-		}
-
 		syslog_template_actions();
 
 		exit;
@@ -89,10 +86,6 @@ switch (get_request_var('action')) {
 		exit;
 	case 'import':
 		if (isset_request_var('save_component_import')) {
-			if (syslog_refuse_non_post('syslog_saved_searches.php')) {
-				exit;
-			}
-
 			syslog_saved_search_import();
 		} else {
 			top_header();

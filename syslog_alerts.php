@@ -43,12 +43,13 @@ if (isset_request_var('import') && syslog_allow_rule_edits()) {
 	set_request_var('action', 'import');
 }
 
+// Cacti validates the CSRF token on POST only, so refuse saves and bulk actions through GET.
+if (in_array(get_request_var('action'), ['save', 'actions'], true) && syslog_refuse_non_post('syslog_alerts.php')) {
+	exit;
+}
+
 switch (get_request_var('action')) {
 	case 'save':
-		if (syslog_refuse_non_post('syslog_alerts.php')) {
-			exit;
-		}
-
 		if (isset_request_var('save_component_import')) {
 			alert_import();
 		} else {
@@ -57,10 +58,6 @@ switch (get_request_var('action')) {
 
 		break;
 	case 'actions':
-		if (syslog_refuse_non_post('syslog_alerts.php')) {
-			exit;
-		}
-
 		form_actions();
 
 		break;
