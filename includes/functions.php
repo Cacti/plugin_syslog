@@ -1482,24 +1482,30 @@ function syslog_rule_change_allowed(string $table, $id, array $save): bool {
 		return true;
 	}
 
-	if (($save['type'] ?? '') === 'sql') {
+	if (!in_array($table, ['syslog_alert', 'syslog_remove', 'syslog_reports'], true)) {
 		return false;
 	}
 
-	$commands = array_intersect_key($save, ['command' => true, 'recovery_command' => true]);
+	$stored = [];
 
-	if ($table !== 'syslog_alert' || !cacti_sizeof($commands)) {
-		return true;
+	// An update may omit columns it keeps, such as an import that leaves out
+	// the type, so authorize against the stored rule as well.
+	if ((int) $id > 0) {
+		$stored = syslog_db_fetch_row_prepared('SELECT *
+			FROM `' . $syslogdb_default . '`.`' . $table . '`
+			WHERE id = ?',
+			[(int) $id]);
+
+		if (!is_array($stored)) {
+			return false;
+		}
 	}
 
-	$stored = (int) $id > 0 ? syslog_db_fetch_row_prepared("SELECT command, recovery_command
-		FROM `$syslogdb_default`.`syslog_alert`
-		WHERE id = ?",
-		[(int) $id]) : [];
+	if (($save['type'] ?? $stored['type'] ?? '') === 'sql') {
+		return false;
+	}
 
-	$stored = is_array($stored) ? $stored : [];
-
-	foreach ($commands as $column => $value) {
+	foreach (array_intersect_key($save, ['command' => true, 'recovery_command' => true]) as $column => $value) {
 		if (trim((string) $value) !== trim((string) ($stored[$column] ?? ''))) {
 			return false;
 		}
@@ -1526,7 +1532,7 @@ function syslog_rule_save_refused(string $table, $id, array $save): bool {
 
 	foreach (['command', 'recovery_command'] as $column) {
 		if (syslog_command_has_quoted_token((string) ($save[$column] ?? ''))) {
-			syslog_raise_text_message('syslog_command_quotes', __('Remove the quotes around substitution tokens such as <MESSAGE> in the command. Each value is quoted automatically.', 'syslog'), MESSAGE_LEVEL_ERROR);
+			syslog_raise_text_message('syslog_command_quotes', __('Place substitution tokens such as <MESSAGE> outside quotes and backticks, after a space, =, comma or colon, and never after a backslash. Each value is quoted automatically.', 'syslog'), MESSAGE_LEVEL_ERROR);
 
 			return true;
 		}
@@ -1536,46 +1542,48 @@ function syslog_rule_save_refused(string $table, $id, array $save): bool {
 }
 
 /**
- * Whether a command template places a substitution token inside quotes.
+ * Whether a command template places a substitution token where its quoting fails.
  *
  * Tokens are replaced with single-quoted shell arguments, which only protect
- * the value when the token stands outside quotes: inside "..." or '...' the
- * quoting inverts and message text sent by a device reaches the shell.
+ * the value when the token stands alone: inside "...", '...' or `...`, after a
+ * backslash, or glued to shell syntax such as $( the quoting inverts or is
+ * consumed, and message text sent by a device reaches the shell. A token is
+ * therefore safe only outside quotes and right after the start of the
+ * command, whitespace, '=', ',' or ':'.
  *
  * @param string $template The alert or recovery command template.
  *
- * @return bool True if a token appears inside single or double quotes.
+ * @return bool True if any token stands in an unsafe position.
  */
 function syslog_command_has_quoted_token(string $template): bool {
+	if (!preg_match_all('/<(?:ALERTID|HOSTNAME|PRIORITY|FACILITY|MESSAGE|SEVERITY)>/', $template, $matches, PREG_OFFSET_CAPTURE)) {
+		return false;
+	}
+
+	$quoted = [];
 	$quote  = '';
 	$length = strlen($template);
 
 	for ($i = 0; $i < $length; $i++) {
-		$char = $template[$i];
+		$char       = $template[$i];
+		$quoted[$i] = $quote !== '';
 
-		if ($quote === '') {
-			if ($char === '\\') {
-				$i++;
-
-				continue;
-			}
-
-			if ($char === '"' || $char === "'") {
-				$quote = $char;
-
-				continue;
-			}
-		} elseif ($char === $quote) {
-			$quote = '';
-
-			continue;
-		} elseif ($quote === '"' && $char === '\\') {
+		if ($char === '\\' && $quote !== "'") {
 			$i++;
 
-			continue;
+			// An escaped character is never a safe token start.
+			$quoted[$i] = true;
+		} elseif ($quote === '' && ($char === '"' || $char === "'" || $char === '`')) {
+			$quote = $char;
+		} elseif ($char === $quote) {
+			$quote = '';
 		}
+	}
 
-		if ($quote !== '' && $char === '<' && preg_match('/\G<(ALERTID|HOSTNAME|PRIORITY|FACILITY|MESSAGE|SEVERITY)>/', $template, $match, 0, $i) === 1) {
+	foreach ($matches[0] as $match) {
+		$offset = $match[1];
+
+		if ($quoted[$offset] || ($offset > 0 && strpos(" \t=,:", $template[$offset - 1]) === false)) {
 			return true;
 		}
 	}
@@ -6445,7 +6453,7 @@ function syslog_execute_alert_command($alert, $results, $hostname, string $event
 
 	// That escaping is inverted inside quotes, so never run such a template.
 	if (syslog_command_has_quoted_token((string) $alert['command'])) {
-		cacti_log("SYSLOG ERROR: $label command for Alert '" . $alert['name'] . "' not run: a substitution token such as <MESSAGE> is inside quotes. Remove the quotes around the token; its value is quoted automatically", false, 'SYSLOG');
+		cacti_log("SYSLOG ERROR: $label command for Alert '" . $alert['name'] . "' not run: a substitution token such as <MESSAGE> is inside quotes or backticks, after a backslash, or joined to other shell syntax. Place it after a space, =, comma or colon; its value is quoted automatically", false, 'SYSLOG');
 
 		return false;
 	}
@@ -9445,6 +9453,15 @@ function syslog_process_reports() {
 							[$current_time, $report['id']]);
 					} else {
 						cacti_log("SYSLOG ERROR: Report '" . $report['name'] . "' query failed; it will be retried on the next poll", false, 'SYSLOG');
+
+						// A first run has no earlier send to schedule from, so date it
+						// one period back; the next poll then finds it due again.
+						if (empty($last_run_time)) {
+							syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_reports`
+								SET lastsent = ?
+								WHERE id = ?",
+								[$current_time - $time_span, $report['id']]);
+						}
 					}
 				}
 			} else {

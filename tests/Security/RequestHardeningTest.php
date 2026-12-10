@@ -246,8 +246,14 @@ it('finds substitution tokens placed inside quotes', function (string $template,
 	'double-quoted token'         => ['/usr/local/bin/notify "<MESSAGE>"', true],
 	'single-quoted token'         => ["/usr/local/bin/notify '<HOSTNAME>'", true],
 	'token inside a longer quote' => ['/usr/local/bin/notify "host <HOSTNAME> down"', true],
-	'escaped quote outside'       => ['/usr/local/bin/notify \\"<MESSAGE>', false],
-	'escaped quote inside'        => ['/usr/local/bin/notify "a\\" <MESSAGE>"', true]
+	'escaped quote before'        => ['/usr/local/bin/notify \\"<MESSAGE>', true],
+	'escaped quote inside'        => ['/usr/local/bin/notify "a\\" <MESSAGE>"', true],
+	'backslash-escaped token'     => ['/bin/echo \\<MESSAGE>', true],
+	'escaped token in quotes'     => ['/bin/echo "\\<MESSAGE>"', true],
+	'backtick substitution'       => ['/bin/echo `<MESSAGE>`', true],
+	'dollar substitution'         => ['/bin/echo $(<MESSAGE>)', true],
+	'joined to a word'            => ['/bin/echo pre<MESSAGE>', true],
+	'after a colon and comma'     => ['/usr/local/bin/notify host:<HOSTNAME>,<SEVERITY>', false]
 ]);
 
 it('never runs a command whose token is inside quotes', function () {
@@ -274,7 +280,19 @@ it('limits SQL Expression rules and command changes to Syslog and Settings admin
 	'rule admin saves an SQL rule'        => [false, ['type' => 'sql'], [], false],
 	'rule admin keeps the stored command' => [false, ['type' => 'messageb', 'command' => '/bin/true ', 'recovery_command' => ''], ['command' => '/bin/true', 'recovery_command' => ''], true],
 	'rule admin changes the command'      => [false, ['type' => 'messageb', 'command' => '/bin/sh -c id', 'recovery_command' => ''], ['command' => '/bin/true', 'recovery_command' => ''], false],
-	'rule admin adds a recovery command'  => [false, ['type' => 'messageb', 'recovery_command' => '/bin/true'], ['command' => '', 'recovery_command' => ''], false]
+	'rule admin adds a recovery command'  => [false, ['type' => 'messageb', 'recovery_command' => '/bin/true'], ['command' => '', 'recovery_command' => ''], false],
+	'import omits the stored SQL type'    => [false, ['message' => '1=1'], ['type' => 'sql', 'command' => '', 'recovery_command' => ''], false],
+	'import omits a plain stored type'    => [false, ['message' => 'link down'], ['type' => 'messageb', 'command' => '', 'recovery_command' => ''], true]
+]);
+
+it('refuses an update when the stored rule cannot be read or the table is unknown', function (string $table, mixed $stored) {
+	hardening_realms(['Rule Administrator'], false);
+	test_override('syslog_db_fetch_row_prepared', fn () => $stored);
+
+	expect(syslog_rule_change_allowed($table, 7, ['message' => 'x']))->toBeFalse();
+})->with([
+	'failed lookup' => ['syslog_remove', false],
+	'unknown table' => ['user_auth', []]
 ]);
 
 it('refuses a rule save the user may not make and names the reason', function (bool $privileged, string $table, array $save, ?string $expected) {

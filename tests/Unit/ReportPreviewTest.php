@@ -222,20 +222,31 @@ it('escapes the report Email Body Text and records the run after its query succe
 		->and(implode("\n", $updates))->toContain('SET lastsent = ?');
 });
 
-it('leaves a report due for the next poll when its query fails', function () {
+it('retries a failed first report run on the next unforced poll', function () {
 	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
-	$GLOBALS['forcer']              = true;
+	$GLOBALS['forcer']              = false;
 
-	test_override('read_config_option', static fn () => '');
-	test_override('syslog_db_fetch_assoc', static fn () => [[
-		'id' => 9, 'name' => 'Broken', 'type' => 'messageb', 'message' => 'core', 'timepart' => 0, 'lastsent' => 0,
-		'timespan' => 3600, 'email' => 'ops@example.com', 'body' => '', 'notify' => 0
-	]]);
-	test_override('syslog_db_fetch_assoc_prepared', static fn () => false);
+	$lastsent = 0;
+	$timepart = max(0, time() - strtotime(date('Y-m-d 00:00')) - 10);
 
-	$updates = [];
-	test_override('syslog_db_execute_prepared', function ($sql) use (&$updates) {
-		$updates[] = $sql;
+	test_override('read_config_option', static fn ($key) => $key === 'cron_interval' ? '300' : '');
+	test_override('syslog_db_fetch_assoc', function () use (&$lastsent, &$timepart) {
+		return [[
+			'id' => 9, 'name' => 'Broken', 'type' => 'messageb', 'message' => 'core', 'timepart' => $timepart, 'lastsent' => $lastsent,
+			'timespan' => 86400, 'email' => 'ops@example.com', 'body' => '', 'notify' => 0
+		]];
+	});
+
+	$queries = 0;
+	test_override('syslog_db_fetch_assoc_prepared', function () use (&$queries) {
+		$queries++;
+
+		return false;
+	});
+	test_override('syslog_db_execute_prepared', function ($sql, $params = []) use (&$lastsent) {
+		if (str_contains($sql, 'SET lastsent')) {
+			$lastsent = $params[0];
+		}
 
 		return true;
 	});
@@ -245,7 +256,15 @@ it('leaves a report due for the next poll when its query fails', function () {
 		$logged[] = $message;
 	});
 
-	expect(syslog_process_reports())->toBe(['total_reports' => 1, 'sent_reports' => 0])
-		->and(implode("\n", $updates))->not->toContain('lastsent')
+	syslog_process_reports();
+	$first = $lastsent;
+
+	// The next poll comes after the 300 second cron interval has passed the send time.
+	$timepart = max(0, $timepart - 390);
+	syslog_process_reports();
+
+	expect($queries)->toBe(2)
+		->and($first)->toBeLessThanOrEqual(time() - 86400)
+		->and($lastsent)->toBe($first)
 		->and(implode("\n", $logged))->toContain("Report 'Broken' query failed");
 });
