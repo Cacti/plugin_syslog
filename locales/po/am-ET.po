@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Amharic\n"
@@ -313,12 +313,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "%s ክፍልፋይ ከ %s ቀናት ማቆያ እና ከ %s ቀን ቅድመ-ፍጠር መስኮት ጋር በአንድ ሰንጠረዥ %s ክፍልፋዮችን ይፈልጋል፣ ይህም የዚህን የውሂብ ጎታ አገልጋይ የ %s ክፍልፋዮች ገደብ ያልፋል። ማቆያውን ይቀንሱ፣ የቅድመ-ፍጠር መስኮቱን ያሳጥሩ፣ ወይም ዕለታዊ ክፍልፋይን ይምረጡ።"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "ዕለታዊ"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "በየሰዓቱ"
 
@@ -865,10 +865,98 @@ msgstr "ይቅር"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "አድስ"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "በቅርብ ጊዜው አሂድ የተሰሩ መዝገቦች"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "የተሰራጨ ማመሳሰል"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "የቅርብ ጊዜ የክፍልፍል ጥገና እንቅስቃሴ"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "የተዋቀሩ የሰራተኛ ሂደቶች"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "የቅርብ ጊዜ የክፍልፍል ጥገና እንቅስቃሴ"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "የSyslog ሁኔታ"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "የSyslog የማቆያ ጊዜ ልክ አይደለም።"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "በዚህ የCacti ጭነት ላይ የቻርት ቤተ-መጽሐፍት አይገኝም።"
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1027,13 +1115,14 @@ msgstr "ቅዳሜ እና እሁድ"
 msgid "Every day"
 msgstr "በየቀኑ"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "ተሰናክሏል"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "ምንም"
 
@@ -1437,7 +1526,8 @@ msgstr "%d ወራት"
 msgid "%d Year"
 msgstr "%d ዓመት"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "ፈጽሞ"
 
@@ -1643,7 +1733,7 @@ msgstr "ትክክለኛ የፓነል ቦታ ያስፈልጋል።"
 msgid "A title of up to 128 characters is required."
 msgstr "እስከ 128 ቁምፊዎች ያለው ርዕስ ያስፈልጋል።"
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "ካርዱን እንደገና ለመደርደር ይጎትቱ"
 
@@ -1915,6 +2005,487 @@ msgstr "የዳሽቦርድ ስም"
 msgid "Name"
 msgstr "ስም"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "ሰከንዶች"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "አይገኝም"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "ያልተሰሩ መልእክቶች %s ቆይተዋል"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "የ%s መልዕክቶች ገቢ ክምችት"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "ቀን"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "ቀናት"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "ሰዓት"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "ሰዓታት"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "ደቂቃ"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "ደቂቃዎች"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "በsyslog_incoming ውስጥ ያሉ ረድፎች"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "የSyslog ሰንጠረዥ መጠን (ውሂብ + መረጃ ጠቋሚዎች)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "የSyslog ማቆያ"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "የማንቂያ ማቆያ"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "እስካሁን ምንም የመልሶ ማግኛ እንቅስቃሴ አልተመዘገበም።"
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "ተፈጥሯል"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "የቀረ"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "ማቆየት ዘግይቷል"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "የቅርብ ጊዜ የማቀናበር ማስኬድ"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "የተሰራጨ ማመሳሰል"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "የርቀት ሰብሳቢ ደረሰኞች"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "ማከማቻ እና ማቆያ"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "የክፍልፋይ ጤና"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "የክፍልፋይ ጥገና እንቅስቃሴ"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "የቅርብ ጊዜ የክፍልፍል ጥገና እንቅስቃሴ"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "የPipeline ጤና"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "ትይዩ ሰራተኞች"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "የሰራተኛ ሂደቶች"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "የማካሄድ ደረጃዎች"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "የደንብ እንቅስቃሴ"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "የተሰሩ መዝገቦች"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "የፖሊንግ የአፈጻጸም ጊዜ"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "ተጀምሯል"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "ተጠናቋል"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "ዝቅተኛ የሩጫ ጊዜ"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "አማካይ የአሂድ ጊዜ"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "ከፍተኛ የሩጫ ጊዜ"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "ግዛት"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "ወረፋ የገቡ የማገገሚያ መዝገቦች"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "በጣም ጥንታዊው በመጠባበቅ ላይ ያለ"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "የመጨረሻ የተሳካ ማመሳሰል"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "ንቁ"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "ንቁ ያልሆነ"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "የማገገሚያ ሰራተኛ"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "የመጨረሻ የማመሳሰል ስህተት"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "የመጨረሻ ባች ብዛት"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "መጨረሻ የተቀበለው መዝገብ"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "የርቀት ፖለር"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "ያልታወቀ የርቀት ፖለር"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "እስካሁን ምንም የርቀት ሰብሳቢ መዝገቦች አልደረሱም።"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "የክፍልፋይ ጥገና ታግዷል"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "የክፍልፋይ ጥገና ቆሟል፤ ጽሑፎች ወደ dMaxValue የደህንነት ክፍልፋይ መግባታቸውን ይቀጥላሉ።"
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "የቀን ሽፋን"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "ሠንጠረዥ"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "የdMaxValue ረድፎች (የተገመተ)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "የdMaxValue መጠን"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "የክፍልፋይ ደረጃ"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "%s በቅንብሮች ውስጥ ተመርጧል እና cli/upgrade_partitioning.php ሰንጠረዦቹን ዳግም ከገነባ በኋላ ተግባራዊ ይሆናል።"
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "የመጨረሻ ሙከራ"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "የመጨረሻ የተሳካ ጥገና"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "ተጠናቋል"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "የተላለፈ"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "የቅርብ ጊዜ ውጤት"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "የማገገሚያ ሂደት"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "ዝርዝሮች"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "ውጤት"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "ማገገሚያ"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "መቼ"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "እስካሁን ምንም የክፍልፍል ጥገና እንቅስቃሴ አልተመዘገበም። እንቅስቃሴው ከሚቀጥለው የፖለር አሂድ በኋላ ይታያል።"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d ተፈጥሯል፣ %d ቀርቷል፣ %d ተቆርጧል"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "ምንም እርምጃ አያስፈልግም።"
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "ገቢ ክምችት"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "በማካሄድ ላይ"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "የክፍልፋይ ጥገና"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "ማመሳሰል"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "ትኩረት ያስፈልጋል"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "ጤናማ"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "ማካሄድ ተሰናክሏል"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "ሂደትን በመጠበቅ ላይ"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "ጤና"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "ዝግጁ"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "ተልኳል"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "አልተሳካም፤ ዳግም መሞከር በመጠባበቅ ላይ"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "በመጠባበቅ ላይ፤ ቀጣዩ የፖለር ፍተሻ"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "የመጨረሻ የጤና ፍተሻ"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "የኢሜይል ማሳወቂያዎች"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "ገና አልተፈተሸም"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "የመጨረሻ የተላከ ማሳወቂያ"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "የመጨረሻ የተቀበለው ምዝግብ"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "በጣም ጥንታዊው ያልተሰራ መልዕክት"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "በቅርብ ጊዜው አሂድ የተሰሩ መዝገቦች"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "እየሰሩ ያሉ የሰራተኛ ሂደቶች"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "የተዋቀሩ የሰራተኛ ሂደቶች"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "የተፈቱ አስተናጋጆች"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "ሂደት"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "የተስተናገዱ መዝገቦች"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "የማስኬጃ ጊዜ"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "እስካሁን ምንም በየሂደቱ ስታቲስቲክስ አልተመዘገበም። የሰራተኛ ስታቲስቲክስ ከመጀመሪያው ትይዩ አሂድ በኋላ ይታያል።"
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "የቆይታ ጊዜ"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "ደረጃ"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "መዝገቦች"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "የማጣቀሻ ዝመናዎች"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "የማስወገጃ ደንቦች"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "የማንቂያ ግምገማ"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "ገቢ ዝውውር"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "የሪፖርት ሂደት"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "በጣም ቀርፋፋ"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "እስካሁን ምንም የምዕራፍ ጊዜያት አልተመዘገቡም። የምዕራፍ ጊዜያት ከሚቀጥለው የፖለር አሂድ በኋላ ይታያሉ።"
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "የመጨረሻ ማስኬድ"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "የተሰሩ ደንቦች"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "ጠቅላላ"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "የማንቂያ ደንቦች"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "ደንቦችን ሰርዝ"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "ባለፈው ሩጫ ተቀስቅሷል"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "ተጨማሪ አሳይ"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "ያነሰ አሳይ"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "በንግግር ሳጥን ውስጥ ክፈት"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "ከገጽ አስወግድ"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "የተጣሱ ገደቦች"
@@ -2007,482 +2578,6 @@ msgstr "የSyslog ሁኔታ"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "የተመረጠ ማንቂያ"
-
-#: syslog.php
-msgid "seconds"
-msgstr "ሰከንዶች"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "አይገኝም"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "ያልተሰሩ መልእክቶች %s ቆይተዋል"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "የ%s መልዕክቶች ገቢ ክምችት"
-
-#: syslog.php
-msgid "day"
-msgstr "ቀን"
-
-#: syslog.php
-msgid "days"
-msgstr "ቀናት"
-
-#: syslog.php
-msgid "hour"
-msgstr "ሰዓት"
-
-#: syslog.php
-msgid "hours"
-msgstr "ሰዓታት"
-
-#: syslog.php
-msgid "minute"
-msgstr "ደቂቃ"
-
-#: syslog.php
-msgid "minutes"
-msgstr "ደቂቃዎች"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "በsyslog_incoming ውስጥ ያሉ ረድፎች"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "የSyslog ሰንጠረዥ መጠን (ውሂብ + መረጃ ጠቋሚዎች)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "የSyslog ማቆያ"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "የማንቂያ ማቆያ"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "እስካሁን ምንም የመልሶ ማግኛ እንቅስቃሴ አልተመዘገበም።"
-
-#: syslog.php
-msgid "created"
-msgstr "ተፈጥሯል"
-
-#: syslog.php
-msgid "remaining"
-msgstr "የቀረ"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "ማቆየት ዘግይቷል"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "የቅርብ ጊዜ የማቀናበር ማስኬድ"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "የተሰራጨ ማመሳሰል"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "የርቀት ሰብሳቢ ደረሰኞች"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "ማከማቻ እና ማቆያ"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "የክፍልፋይ ጤና"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "የክፍልፋይ ጥገና እንቅስቃሴ"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "የቅርብ ጊዜ የክፍልፍል ጥገና እንቅስቃሴ"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "የPipeline ጤና"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "ትይዩ ሰራተኞች"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "የሰራተኛ ሂደቶች"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "የማካሄድ ደረጃዎች"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "የደንብ እንቅስቃሴ"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "የተሰሩ መዝገቦች"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "የፖሊንግ የአፈጻጸም ጊዜ"
-
-#: syslog.php
-msgid "Started"
-msgstr "ተጀምሯል"
-
-#: syslog.php
-msgid "Finished"
-msgstr "ተጠናቋል"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "ዝቅተኛ የሩጫ ጊዜ"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "አማካይ የአሂድ ጊዜ"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "ከፍተኛ የሩጫ ጊዜ"
-
-#: syslog.php
-msgid "State"
-msgstr "ግዛት"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "ወረፋ የገቡ የማገገሚያ መዝገቦች"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "በጣም ጥንታዊው በመጠባበቅ ላይ ያለ"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "የመጨረሻ የተሳካ ማመሳሰል"
-
-#: syslog.php
-msgid "Active"
-msgstr "ንቁ"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "ንቁ ያልሆነ"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "የማገገሚያ ሰራተኛ"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "የመጨረሻ የማመሳሰል ስህተት"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "የመጨረሻ ባች ብዛት"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "መጨረሻ የተቀበለው መዝገብ"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "የርቀት ፖለር"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "ያልታወቀ የርቀት ፖለር"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "እስካሁን ምንም የርቀት ሰብሳቢ መዝገቦች አልደረሱም።"
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "የክፍልፋይ ጥገና ታግዷል"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "የክፍልፋይ ጥገና ቆሟል፤ ጽሑፎች ወደ dMaxValue የደህንነት ክፍልፋይ መግባታቸውን ይቀጥላሉ።"
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "የቀን ሽፋን"
-
-#: syslog.php
-msgid "Table"
-msgstr "ሠንጠረዥ"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "የdMaxValue ረድፎች (የተገመተ)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "የdMaxValue መጠን"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "የክፍልፋይ ደረጃ"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "%s በቅንብሮች ውስጥ ተመርጧል እና cli/upgrade_partitioning.php ሰንጠረዦቹን ዳግም ከገነባ በኋላ ተግባራዊ ይሆናል።"
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "የመጨረሻ ሙከራ"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "የመጨረሻ የተሳካ ጥገና"
-
-#: syslog.php
-msgid "Complete"
-msgstr "ተጠናቋል"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "የተላለፈ"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "የቅርብ ጊዜ ውጤት"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "የማገገሚያ ሂደት"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "ዝርዝሮች"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "ውጤት"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "ማገገሚያ"
-
-#: syslog.php
-msgid "When"
-msgstr "መቼ"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "እስካሁን ምንም የክፍልፍል ጥገና እንቅስቃሴ አልተመዘገበም። እንቅስቃሴው ከሚቀጥለው የፖለር አሂድ በኋላ ይታያል።"
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d ተፈጥሯል፣ %d ቀርቷል፣ %d ተቆርጧል"
-
-#: syslog.php
-msgid "No action required."
-msgstr "ምንም እርምጃ አያስፈልግም።"
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "ገቢ ክምችት"
-
-#: syslog.php
-msgid "Processing"
-msgstr "በማካሄድ ላይ"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "የክፍልፋይ ጥገና"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "ማመሳሰል"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "ትኩረት ያስፈልጋል"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "ጤናማ"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "ማካሄድ ተሰናክሏል"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "ሂደትን በመጠበቅ ላይ"
-
-#: syslog.php
-msgid "Health"
-msgstr "ጤና"
-
-#: syslog.php
-msgid "Ready"
-msgstr "ዝግጁ"
-
-#: syslog.php
-msgid "Sent"
-msgstr "ተልኳል"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "አልተሳካም፤ ዳግም መሞከር በመጠባበቅ ላይ"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "በመጠባበቅ ላይ፤ ቀጣዩ የፖለር ፍተሻ"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "የመጨረሻ የጤና ፍተሻ"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "የኢሜይል ማሳወቂያዎች"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "ገና አልተፈተሸም"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "የመጨረሻ የተላከ ማሳወቂያ"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "የመጨረሻ የተቀበለው ምዝግብ"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "በጣም ጥንታዊው ያልተሰራ መልዕክት"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "በቅርብ ጊዜው አሂድ የተሰሩ መዝገቦች"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "እየሰሩ ያሉ የሰራተኛ ሂደቶች"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "የተዋቀሩ የሰራተኛ ሂደቶች"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "የተፈቱ አስተናጋጆች"
-
-#: syslog.php
-msgid "Process"
-msgstr "ሂደት"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "የተስተናገዱ መዝገቦች"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "የማስኬጃ ጊዜ"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "እስካሁን ምንም በየሂደቱ ስታቲስቲክስ አልተመዘገበም። የሰራተኛ ስታቲስቲክስ ከመጀመሪያው ትይዩ አሂድ በኋላ ይታያል።"
-
-#: syslog.php
-msgid "Duration"
-msgstr "የቆይታ ጊዜ"
-
-#: syslog.php
-msgid "Phase"
-msgstr "ደረጃ"
-
-#: syslog.php
-msgid "Records"
-msgstr "መዝገቦች"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "የማጣቀሻ ዝመናዎች"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "የማስወገጃ ደንቦች"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "የማንቂያ ግምገማ"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "ገቢ ዝውውር"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "የሪፖርት ሂደት"
-
-#: syslog.php
-msgid "slowest"
-msgstr "በጣም ቀርፋፋ"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "እስካሁን ምንም የምዕራፍ ጊዜያት አልተመዘገቡም። የምዕራፍ ጊዜያት ከሚቀጥለው የፖለር አሂድ በኋላ ይታያሉ።"
-
-#: syslog.php
-msgid "Last run"
-msgstr "የመጨረሻ ማስኬድ"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "የተሰሩ ደንቦች"
-
-#: syslog.php
-msgid "Total"
-msgstr "ጠቅላላ"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "የማንቂያ ደንቦች"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "ደንቦችን ሰርዝ"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "ባለፈው ሩጫ ተቀስቅሷል"
-
-#: syslog.php
-msgid "Show more"
-msgstr "ተጨማሪ አሳይ"
-
-#: syslog.php
-msgid "Show less"
-msgstr "ያነሰ አሳይ"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "በንግግር ሳጥን ውስጥ ክፈት"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "ከገጽ አስወግድ"
 
 #: syslog.php
 msgid "Invalid refresh interval."
