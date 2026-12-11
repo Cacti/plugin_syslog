@@ -7,7 +7,7 @@ function header($value) { throw new Redirect($value); }
 function __($text, ...$args) { return $text; }
 function get_request_var($name) { return $_POST[$name] ?? ''; }
 function get_nfilter_request_var($name) { return get_request_var($name); }
-function get_filter_request_var($name, ...$args) { return get_request_var($name); }
+function get_filter_request_var($name, $filter = FILTER_VALIDATE_INT, $options = []) { return get_request_var($name); }
 function isset_request_var($name) { return isset($_POST[$name]); }
 function sanitize_unserialize_selected_items($value) {
 	return unserialize($value, ['allowed_classes' => false]);

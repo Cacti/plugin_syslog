@@ -98,6 +98,9 @@ function plugin_syslog_install() {
 			syslog_execute_update($syslog_exists, $_REQUEST);
 			$bg_inprocess = true;
 
+			include_once(__DIR__ . '/includes/intropage.php');
+			syslog_intropage_sync(true);
+
 			return true;
 		}
 	} elseif (isset($syslog_install_options) && cacti_sizeof($syslog_install_options)) {
@@ -106,6 +109,9 @@ function plugin_syslog_install() {
 			/** @var array<string, mixed> $syslog_install_options Optional pre-configured install options, defined in the Syslog config file. */
 			syslog_execute_update($syslog_exists, $syslog_install_options);
 			$bg_inprocess = true;
+
+			include_once(__DIR__ . '/includes/intropage.php');
+			syslog_intropage_sync(true);
 		}
 	} elseif (isset_request_var('cancel')) {
 		header('Location:' . $config['url_path'] . 'plugins.php?mode=uninstall&id=syslog&uninstall&uninstall_method=all');
@@ -227,6 +233,9 @@ function plugin_syslog_uninstall(): void {
 	}
 
 	if (isset_request_var('uninstall_method')) {
+		include_once(__DIR__ . '/includes/intropage.php');
+		syslog_intropage_unregister();
+
 		if (get_nfilter_request_var('uninstall_method') == 'all') {
 			// do the big tables first
 			syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog`");

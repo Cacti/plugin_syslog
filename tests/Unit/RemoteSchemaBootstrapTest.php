@@ -66,6 +66,7 @@ it('initializes collector schema before returning a usable connection without re
 it('does not launch processing or query pipeline state when database repair fails', function ($connected, $expected, $plugin_enabled = true) {
 	$source = plugin_test_read_source('includes/processing.php');
 	preg_match('/^function syslog_poller_bottom\(\): void \{.*?^\}/ms', $source, $match);
+	$body = str_replace('__DIR__', var_export(dirname(__DIR__, 2) . '/includes', true), $match[0]);
 	$script = '<?php $config = ["base_path" => "/cacti"]; $calls = []; ' .
 		'function api_plugin_is_enabled($name) { return ' . var_export($plugin_enabled, true) . '; } function syslog_config_safe() { return true; } ' .
 		'function syslog_connect() { return ' . var_export($connected, true) . '; } ' .
@@ -75,7 +76,7 @@ it('does not launch processing or query pipeline state when database repair fail
 		'function read_config_option($name) { return "/usr/bin/php"; } ' .
 		'function cacti_escapeshellarg($value) { return escapeshellarg($value); } ' .
 		'function exec_background(...$args) { $GLOBALS["calls"][] = "launch"; } ' .
-		$match[0] . ' syslog_poller_bottom(); echo json_encode($calls);';
+		$body . ' syslog_poller_bottom(); echo json_encode($calls);';
 	$file = tempnam(sys_get_temp_dir(), 'syslog-schema-gate-');
 	try {
 		file_put_contents($file, $script);

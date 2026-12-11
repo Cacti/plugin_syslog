@@ -263,6 +263,11 @@ $unmeasured_allowlist = [
 	'includes/schema.php',
 	'includes/settings.php',
 	'includes/utilities.php',
+	// The Status card renderers moved out of syslog.php (an unmeasured page)
+	// so the Intropage panels can share them; they are exercised by the
+	// Status card tests, which load the file, but it stays out of <source>
+	// like the page it came from.
+	'lib/syslog_status.php',
 	// setup.php is unit-loadable (SetupSmallHelpersTest exercises its pure
 	// helpers), but the only lines this change touches are the include_once
 	// chain inside syslog_connect()/syslog_poller_bottom(), which run solely in a

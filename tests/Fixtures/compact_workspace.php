@@ -6,14 +6,14 @@ function html_escape($text) { return htmlspecialchars((string) $text, ENT_QUOTES
 $values = ['tab' => 'syslog', 'rows' => '-1', 'trimval' => '0', 'refresh' => '300', 'removal' => '1', 'grouping' => '0', 'page' => '1', 'rfilter' => 'host = "10.0.0.5" AND logtime last "86400"'];
 function get_request_var($key) { global $values; return $values[$key] ?? ''; }
 function get_nfilter_request_var($key) { return get_request_var($key); }
-function get_filter_request_var($key) { return get_request_var($key); }
+function get_filter_request_var($key, $filter = FILTER_VALIDATE_INT, $options = []) { return get_request_var($key); }
 function get_request_var_request($key) { return get_request_var($key); }
 function html_escape_request_var($key) { return html_escape(get_request_var($key)); }
 function cacti_sizeof($value) { return count($value); }
 function api_plugin_hook($name) {}
 function api_plugin_user_realm_auth($page) { return true; }
 function db_fetch_assoc_prepared($sql, $params = []) { return [['id' => 1]]; }
-function is_realm_allowed($realm) { return true; }
+function is_realm_allowed($realm, $check_user = false) { return true; }
 function read_config_option($name, $force = false) { return ''; }
 function read_user_setting($name, $default = false, $force = false) { return $default; }
 require dirname(__DIR__, 2) . '/includes/functions.php';

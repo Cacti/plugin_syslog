@@ -6,7 +6,7 @@ function __esc($text, ...$args) { return html_escape($text); }
 function get_current_page() { return 'syslog_saved_searches.php'; }
 function cacti_sizeof($items) { return is_array($items) ? count($items) : 0; }
 function cacti_count($items) { return count($items); }
-function is_realm_allowed($realm) { return false; }
+function is_realm_allowed($realm, $check_user = false) { return false; }
 function sanitize_uri($uri) { return $uri; }
 function read_config_option($key) { return ''; }
 function api_plugin_hook_function($name, $value) { return $value; }

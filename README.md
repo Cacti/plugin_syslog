@@ -120,6 +120,57 @@ Use external monitoring for a complete Cacti or database outage. Remote health
 checks run on each enabled remote collector; this does not infer a collector
 outage merely from a quiet stream of device messages.
 
+## Intropage integration
+
+When the Intropage plugin is installed and enabled, every card on the Syslog
+**Status** tab is also available as an Intropage panel. The user-built charts
+of the Syslog **Dashboard** tab are not registered.
+
+| Panel id | Panel |
+| --- | --- |
+| `syslog_status_latest_run` | Latest processing run |
+| `syslog_status_replication` | Distributed synchronization |
+| `syslog_status_remote_collectors` | Remote collector receipts |
+| `syslog_status_storage` | Storage and retention |
+| `syslog_status_partition_health` | Partition health |
+| `syslog_status_maintenance` | Partition maintenance activity |
+| `syslog_status_maintenance_recent` | Recent partition maintenance |
+| `syslog_status_collector_health` | Pipeline health |
+| `syslog_status_workers` | Parallel workers |
+| `syslog_status_worker_processes` | Worker processes |
+| `syslog_status_phases` | Processing phases |
+| `syslog_status_rules` | Rule activity |
+
+- The panels are system panels (PANEL_SYSTEM): the Intropage poller refreshes
+  them every 300 seconds and Intropage's panel permissions decide who sees
+  them. Every panel is one Intropage column wide (`quarter-panel`). They show
+  the same information as the Status tab cards, without the card toolbar.
+- The Pipeline health panel's alarm follows the pipeline state (green when
+  healthy, yellow while waiting for processing, red when attention is
+  required, grey when processing is disabled); the other panels have no
+  severity and stay grey.
+- Distributed synchronization and Remote collector receipts are registered on
+  every installation. Where they do not apply (synchronization disabled, or
+  not the main data collector) the panel shows a "not in use" notice with a
+  grey alarm.
+- Each panel starts at the normal Intropage height, and content fits the
+  Intropage "Number of lines" setting for that height (twice that for double
+  height, three times for triple). Every table header, table row and note
+  counts as one line. When a card has more, notes are dropped first, then
+  table rows. A "+N more" line links to the Status tab, and that line counts
+  toward the total. Enlarging the panel shows more rows. The Status tab
+  itself always shows every row.
+- The panels have no Site filter and declare no request variables.
+- Intropage loads only the shared Card API stylesheet, so each panel starts
+  with one link to `css/intropage.css`. Every rule in that file is scoped to
+  the panel's `syslogIntropagePanel` wrapper, so it does not restyle the
+  Intropage page.
+- Syslog registers the panels on install, checks them on every main data
+  collector poller run (a stored hash makes this cheap when nothing changed),
+  and removes them on uninstall. Registrations are stored in Cacti's
+  database even when the Syslog tables live in a separate database. Without
+  Intropage, nothing is registered and Syslog works as before.
+
 ## Table Architecture and Storage Engine Support
 
 New installs always create partitioned `syslog` tables.  The traditional
