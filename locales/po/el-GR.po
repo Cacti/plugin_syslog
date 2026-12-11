@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-26 05:53+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Greek <https://translate.cacti.net/projects/cacti/syslog/el/>\n"
@@ -314,12 +314,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "Το διαμέρισμα %s με %s ημέρες διατήρησης και παράθυρο προδημιουργίας %s ημερών απαιτεί %s διαμερίσματα ανά πίνακα, γεγονός που υπερβαίνει το όριο των %s διαμερισμάτων αυτού του διακομιστή βάσης δεδομένων. Μειώστε τη διατήρηση, συντομεύστε το παράθυρο προδημιουργίας ή επιλέξτε Ημερήσιο διαμέρισμα."
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "Καθημερινά"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "Ωριαία"
 
@@ -866,10 +866,98 @@ msgstr "Ακύρωση"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "Ανανέωση"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "Εγγραφές που επεξεργάστηκαν στην τελευταία εκτέλεση"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "Κατανεμημένος συγχρονισμός"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "Πρόσφατη δραστηριότητα συντήρησης κατατμήσεων"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "Ρυθμισμένες διεργασίες worker"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "Πρόσφατη δραστηριότητα συντήρησης κατατμήσεων"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Κατάσταση Syslog"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Η περίοδος διατήρησης Syslog δεν είναι έγκυρη."
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "Η βιβλιοθήκη γραφημάτων δεν είναι διαθέσιμη σε αυτήν την εγκατάσταση του Cacti."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1028,13 +1116,14 @@ msgstr "Σάββατο και Κυριακή"
 msgid "Every day"
 msgstr "Κάθε μέρα"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "Απενεργοποιημένο"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "Κανένα"
 
@@ -1438,7 +1527,8 @@ msgstr "%d Μήνες"
 msgid "%d Year"
 msgstr "%d Έτος"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "Ποτέ"
 
@@ -1644,7 +1734,7 @@ msgstr "Απαιτείται έγκυρη θέση πλαισίου."
 msgid "A title of up to 128 characters is required."
 msgstr "Απαιτείται τίτλος έως 128 χαρακτήρων."
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "Σύρετε για αναδιάταξη της κάρτας"
 
@@ -1916,6 +2006,487 @@ msgstr "Όνομα πίνακα ελέγχου"
 msgid "Name"
 msgstr "Όνομα"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "δευτερόλεπτα"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "Μη Διαθέσιμο"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "τα μη επεξεργασμένα μηνύματα έχουν ηλικία %s"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "εκκρεμότητα εισερχόμενων %s μηνυμάτων"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "ημέρα"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "ημέρες"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "ώρα"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "ώρες"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "λεπτό"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "λεπτά"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "Γραμμές στον πίνακα syslog_incoming"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Μέγεθος πίνακα Syslog (δεδομένα + ευρετήρια)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Διατήρηση Syslog"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "Διατήρηση ειδοποιήσεων"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "Δεν έχει καταγραφεί ακόμη δραστηριότητα αποκατάστασης."
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "δημιουργήθηκε"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "απομένουν"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "η διατήρηση αναβλήθηκε"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "Τελευταία εκτέλεση επεξεργασίας"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "Κατανεμημένος συγχρονισμός"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "Παραλαβές απομακρυσμένου συλλέκτη"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "Αποθήκευση και διατήρηση"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "Κατάσταση διαμερισμάτων"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "Δραστηριότητα συντήρησης διαμερισμάτων"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "Πρόσφατη δραστηριότητα συντήρησης κατατμήσεων"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "Εύρυθμη λειτουργία pipeline"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "Παράλληλες διεργασίες εργασίας"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "Διεργασίες worker"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "Φάσεις επεξεργασίας"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "Δραστηριότητα κανόνα"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "Εγγραφές που επεξεργάστηκαν"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "Χρόνος εκτέλεσης συλλογής"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "Ξεκίνησε"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "Ολοκληρώθηκε"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "Ελάχιστος χρόνος εκτέλεσης"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "Μέσος χρόνος εκτέλεσης"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "Μέγιστος χρόνος εκτέλεσης"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "Νομός"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "Εγγραφές ανάκτησης σε ουρά"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "Παλαιότερο σε εκκρεμότητα"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "Τελευταίος επιτυχής συγχρονισμός"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "Ενεργό"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "Ανενεργό"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "Διεργασία ανάκτησης"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "Τελευταίο σφάλμα συγχρονισμού"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "Πλήθος τελευταίας δέσμης"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "Τελευταία εγγραφή που ελήφθη"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "Απομακρυσμένος Poller"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "Άγνωστος απομακρυσμένος Poller"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "Δεν έχουν ληφθεί ακόμη εγγραφές απομακρυσμένου συλλέκτη."
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "Η συντήρηση διαμερισμάτων είναι αποκλεισμένη"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "Η συντήρηση διαμερισμάτων έχει διακοπεί· οι εγγραφές συνεχίζονται στο διαμέρισμα ασφαλείας dMaxValue."
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "Χρονική κάλυψη"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "Πίνακας"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "dMaxValue γραμμές (εκτιμώμενες)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "Μέγεθος dMaxValue"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "Επίπεδο διαμερισματοποίησης"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "Το %s είναι επιλεγμένο στις Ρυθμίσεις και τίθεται σε ισχύ αφού το cli/upgrade_partitioning.php ανακατασκευάσει τους πίνακες."
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "Τελευταία προσπάθεια"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "Τελευταία επιτυχής συντήρηση"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "Ολοκληρώθηκε"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "Αναβληθέν"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "Τελευταίο αποτέλεσμα"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "Πρόοδος ανάκτησης"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "Λεπτομέρειες"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "Αποτέλεσμα"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "Ανάκτηση"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "Πότε"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "Δεν έχει καταγραφεί ακόμη δραστηριότητα συντήρησης κατατμήσεων. Η δραστηριότητα εμφανίζεται μετά την επόμενη εκτέλεση του Poller."
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d δημιουργήθηκαν, %d απομένουν, %d εκκαθαρίστηκαν"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "Δεν απαιτείται ενέργεια."
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "Εισερχόμενη εκκρεμότητα"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "Σε επεξεργασία"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Συντήρηση διαμερισμάτων"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "Συγχρονισμός"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "Απαιτείται προσοχή"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "Υγιές"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "Η επεξεργασία είναι απενεργοποιημένη"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "Αναμονή για επεξεργασία"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "Υγεία"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "Έτοιμο"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "Εστάλη"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "Απέτυχε· εκκρεμεί επανάληψη"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "Σε εκκρεμότητα· επόμενος έλεγχος Poller"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "Τελευταίος έλεγχος καλής λειτουργίας"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "Ειδοποιήσεις μέσω email"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "Δεν έχει ελεγχθεί ακόμη"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "Τελευταία ειδοποίηση που στάλθηκε"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "Τελευταίο ληφθέν αρχείο καταγραφής"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "Παλαιότερο μη επεξεργασμένο μήνυμα"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "Εγγραφές που επεξεργάστηκαν στην τελευταία εκτέλεση"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "Εκτελούμενες διεργασίες εργασίας (worker)"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "Ρυθμισμένες διεργασίες worker"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "Επιλυμένοι κεντρικοί υπολογιστές"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "Διεργασία"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "Εγγραφές που διεκπεραιώθηκαν"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "Χρόνος εκτέλεσης"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "Δεν έχουν καταγραφεί ακόμη στατιστικά ανά διεργασία. Τα στατιστικά των διεργασιών εργασίας (worker) εμφανίζονται μετά την πρώτη παράλληλη εκτέλεση."
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "Διάρκεια"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "Φάση"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "Μητρώα"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "Ενημερώσεις αναφοράς"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "Κανόνες κατάργησης"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "Αξιολόγηση ειδοποίησης"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "Εισερχόμενη μεταφορά"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "Επεξεργασία αναφορών"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "πιο αργό"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "Δεν έχουν καταγραφεί ακόμη χρόνοι φάσεων. Οι χρόνοι φάσεων εμφανίζονται μετά την επόμενη εκτέλεση του Poller."
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "Τελευταία εκτέλεση"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "Επεξεργασμένοι κανόνες"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "Σύνολο"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "Κανόνες ειδοποίησης"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "Διαγραφή κανόνων"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "Ενεργοποιήθηκε στην τελευταία εκτέλεση"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "Εμφάνιση περισσότερων"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "Εμφάνιση λιγότερων"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "Άνοιγμα σε παράθυρο διαλόγου"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "Αφαίρεση από τη σελίδα"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "Παραβιασμένα όρια"
@@ -2008,482 +2579,6 @@ msgstr "Κατάσταση Syslog"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "Επιλεγμένη ειδοποίηση"
-
-#: syslog.php
-msgid "seconds"
-msgstr "δευτερόλεπτα"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "Μη Διαθέσιμο"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "τα μη επεξεργασμένα μηνύματα έχουν ηλικία %s"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "εκκρεμότητα εισερχόμενων %s μηνυμάτων"
-
-#: syslog.php
-msgid "day"
-msgstr "ημέρα"
-
-#: syslog.php
-msgid "days"
-msgstr "ημέρες"
-
-#: syslog.php
-msgid "hour"
-msgstr "ώρα"
-
-#: syslog.php
-msgid "hours"
-msgstr "ώρες"
-
-#: syslog.php
-msgid "minute"
-msgstr "λεπτό"
-
-#: syslog.php
-msgid "minutes"
-msgstr "λεπτά"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "Γραμμές στον πίνακα syslog_incoming"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Μέγεθος πίνακα Syslog (δεδομένα + ευρετήρια)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Διατήρηση Syslog"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "Διατήρηση ειδοποιήσεων"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "Δεν έχει καταγραφεί ακόμη δραστηριότητα αποκατάστασης."
-
-#: syslog.php
-msgid "created"
-msgstr "δημιουργήθηκε"
-
-#: syslog.php
-msgid "remaining"
-msgstr "απομένουν"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "η διατήρηση αναβλήθηκε"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "Τελευταία εκτέλεση επεξεργασίας"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "Κατανεμημένος συγχρονισμός"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "Παραλαβές απομακρυσμένου συλλέκτη"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "Αποθήκευση και διατήρηση"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "Κατάσταση διαμερισμάτων"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "Δραστηριότητα συντήρησης διαμερισμάτων"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "Πρόσφατη δραστηριότητα συντήρησης κατατμήσεων"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "Εύρυθμη λειτουργία pipeline"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "Παράλληλες διεργασίες εργασίας"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "Διεργασίες worker"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "Φάσεις επεξεργασίας"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "Δραστηριότητα κανόνα"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "Εγγραφές που επεξεργάστηκαν"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "Χρόνος εκτέλεσης συλλογής"
-
-#: syslog.php
-msgid "Started"
-msgstr "Ξεκίνησε"
-
-#: syslog.php
-msgid "Finished"
-msgstr "Ολοκληρώθηκε"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "Ελάχιστος χρόνος εκτέλεσης"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "Μέσος χρόνος εκτέλεσης"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "Μέγιστος χρόνος εκτέλεσης"
-
-#: syslog.php
-msgid "State"
-msgstr "Νομός"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "Εγγραφές ανάκτησης σε ουρά"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "Παλαιότερο σε εκκρεμότητα"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "Τελευταίος επιτυχής συγχρονισμός"
-
-#: syslog.php
-msgid "Active"
-msgstr "Ενεργό"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "Ανενεργό"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "Διεργασία ανάκτησης"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "Τελευταίο σφάλμα συγχρονισμού"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "Πλήθος τελευταίας δέσμης"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "Τελευταία εγγραφή που ελήφθη"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "Απομακρυσμένος Poller"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "Άγνωστος απομακρυσμένος Poller"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "Δεν έχουν ληφθεί ακόμη εγγραφές απομακρυσμένου συλλέκτη."
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "Η συντήρηση διαμερισμάτων είναι αποκλεισμένη"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "Η συντήρηση διαμερισμάτων έχει διακοπεί· οι εγγραφές συνεχίζονται στο διαμέρισμα ασφαλείας dMaxValue."
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "Χρονική κάλυψη"
-
-#: syslog.php
-msgid "Table"
-msgstr "Πίνακας"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "dMaxValue γραμμές (εκτιμώμενες)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "Μέγεθος dMaxValue"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "Επίπεδο διαμερισματοποίησης"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "Το %s είναι επιλεγμένο στις Ρυθμίσεις και τίθεται σε ισχύ αφού το cli/upgrade_partitioning.php ανακατασκευάσει τους πίνακες."
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "Τελευταία προσπάθεια"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "Τελευταία επιτυχής συντήρηση"
-
-#: syslog.php
-msgid "Complete"
-msgstr "Ολοκληρώθηκε"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "Αναβληθέν"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "Τελευταίο αποτέλεσμα"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "Πρόοδος ανάκτησης"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "Λεπτομέρειες"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "Αποτέλεσμα"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "Ανάκτηση"
-
-#: syslog.php
-msgid "When"
-msgstr "Πότε"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "Δεν έχει καταγραφεί ακόμη δραστηριότητα συντήρησης κατατμήσεων. Η δραστηριότητα εμφανίζεται μετά την επόμενη εκτέλεση του Poller."
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d δημιουργήθηκαν, %d απομένουν, %d εκκαθαρίστηκαν"
-
-#: syslog.php
-msgid "No action required."
-msgstr "Δεν απαιτείται ενέργεια."
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "Εισερχόμενη εκκρεμότητα"
-
-#: syslog.php
-msgid "Processing"
-msgstr "Σε επεξεργασία"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "Συντήρηση διαμερισμάτων"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "Συγχρονισμός"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "Απαιτείται προσοχή"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "Υγιές"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "Η επεξεργασία είναι απενεργοποιημένη"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "Αναμονή για επεξεργασία"
-
-#: syslog.php
-msgid "Health"
-msgstr "Υγεία"
-
-#: syslog.php
-msgid "Ready"
-msgstr "Έτοιμο"
-
-#: syslog.php
-msgid "Sent"
-msgstr "Εστάλη"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "Απέτυχε· εκκρεμεί επανάληψη"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "Σε εκκρεμότητα· επόμενος έλεγχος Poller"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "Τελευταίος έλεγχος καλής λειτουργίας"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "Ειδοποιήσεις μέσω email"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "Δεν έχει ελεγχθεί ακόμη"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "Τελευταία ειδοποίηση που στάλθηκε"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "Τελευταίο ληφθέν αρχείο καταγραφής"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "Παλαιότερο μη επεξεργασμένο μήνυμα"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "Εγγραφές που επεξεργάστηκαν στην τελευταία εκτέλεση"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "Εκτελούμενες διεργασίες εργασίας (worker)"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "Ρυθμισμένες διεργασίες worker"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "Επιλυμένοι κεντρικοί υπολογιστές"
-
-#: syslog.php
-msgid "Process"
-msgstr "Διεργασία"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "Εγγραφές που διεκπεραιώθηκαν"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "Χρόνος εκτέλεσης"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "Δεν έχουν καταγραφεί ακόμη στατιστικά ανά διεργασία. Τα στατιστικά των διεργασιών εργασίας (worker) εμφανίζονται μετά την πρώτη παράλληλη εκτέλεση."
-
-#: syslog.php
-msgid "Duration"
-msgstr "Διάρκεια"
-
-#: syslog.php
-msgid "Phase"
-msgstr "Φάση"
-
-#: syslog.php
-msgid "Records"
-msgstr "Μητρώα"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "Ενημερώσεις αναφοράς"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "Κανόνες κατάργησης"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "Αξιολόγηση ειδοποίησης"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "Εισερχόμενη μεταφορά"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "Επεξεργασία αναφορών"
-
-#: syslog.php
-msgid "slowest"
-msgstr "πιο αργό"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "Δεν έχουν καταγραφεί ακόμη χρόνοι φάσεων. Οι χρόνοι φάσεων εμφανίζονται μετά την επόμενη εκτέλεση του Poller."
-
-#: syslog.php
-msgid "Last run"
-msgstr "Τελευταία εκτέλεση"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "Επεξεργασμένοι κανόνες"
-
-#: syslog.php
-msgid "Total"
-msgstr "Σύνολο"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "Κανόνες ειδοποίησης"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "Διαγραφή κανόνων"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "Ενεργοποιήθηκε στην τελευταία εκτέλεση"
-
-#: syslog.php
-msgid "Show more"
-msgstr "Εμφάνιση περισσότερων"
-
-#: syslog.php
-msgid "Show less"
-msgstr "Εμφάνιση λιγότερων"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "Άνοιγμα σε παράθυρο διαλόγου"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "Αφαίρεση από τη σελίδα"
 
 #: syslog.php
 msgid "Invalid refresh interval."
