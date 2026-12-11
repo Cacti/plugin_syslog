@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Yoruba\n"
@@ -313,12 +313,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "Ìpínsísọ̀rí %s pẹ̀lú ọjọ́ %s ti ìpamọ́ àti fèrèsé ìṣẹ̀dá ṣáájú ọjọ́ %s nílò ìpín %s fún tábìlì kọ̀ọ̀kan, èyí tí ó kọjá àlà ìpín %s ti sẹ́fà ibi-ìpamọ́ dátà yìí. Dín ìpamọ́ kù, mú fèrèsé ìṣẹ̀dá ṣáájú kúrú, tàbí kí o yan ìpínsísọ̀rí Ojoojúmọ́."
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "Ojoojúmọ́"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "Wákàtí Kọ̀ọ̀kan"
 
@@ -865,10 +865,98 @@ msgstr "Fagilé"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "Sọdọ̀tun"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "Àwọn àkọsílẹ̀ tí a ṣiṣẹ́ lé lórí ní ìṣiṣẹ́ tuntun jùlọ"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "Ìmúṣiṣẹ́pọ̀ pípín"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "Ìgbòkègbodò ìtọ́jú ìpín láìpẹ́"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "Àwọn ìlànà òṣìṣẹ́ tí a ṣètò"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "Ìgbòkègbodò ìtọ́jú ìpín láìpẹ́"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Ipò Syslog"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Àkókò ìpamọ́ Syslog kò tọ́."
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "Ilé-ìkàwé àtẹ kò sí lórí àgbékalẹ̀ Cacti yìí."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1027,13 +1115,14 @@ msgstr "Ọjọ́ Àbámẹ́ta àti Ọjọ́ Àìkú"
 msgid "Every day"
 msgstr "Lójoojúmọ́"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "Àìṣiṣẹ́"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "Kò Sí"
 
@@ -1437,7 +1526,8 @@ msgstr "Oṣù %d"
 msgid "%d Year"
 msgstr "Ọdún %d"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "Kò ṣẹlẹ̀ rí"
 
@@ -1643,7 +1733,7 @@ msgstr "Ipò pánẹ́lì tó péye pọndandan."
 msgid "A title of up to 128 characters is required."
 msgstr "Àkọlé tí ó tó lẹ́tà 128 pọndandan."
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "Fà á láti tún káàdì tò"
 
@@ -1915,6 +2005,487 @@ msgstr "Orúkọ Pátákó Àkóso"
 msgid "Name"
 msgstr "Orúkọ"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "ìṣẹ́jú àáyá"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "Kò Wà Nílẹ̀"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "àwọn ìránṣẹ́ tí a kò tíì ṣiṣẹ́ lé lórí ti pẹ́ tó %s"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "àkójọpọ̀ àwọn ìránṣẹ́ %s tó ń bọ̀"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "ọjọ́"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "ọjọ́"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "wákàtí"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "wákàtí"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "ìṣẹ́jú"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "ìṣẹ́jú"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "Àwọn ìlà nínú syslog_incoming"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Ìwọ̀n tábìlì Syslog (dátà + àwọn atọ́ka)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Ìpamọ́ Syslog"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "Ìpamọ́ Ìfiyèsí"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "Kò sí ìṣe ìmúpadàbọ̀sípò tí a kọ sílẹ̀ síbẹ̀."
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "ti dá sílẹ̀"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "tó kù"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "ìpamọ́ tí a dá dúró"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "Ìṣiṣẹ́ ìtọ́pasẹ̀ tuntun jùlọ"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "Ìmúṣiṣẹ́pọ̀ pípín"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "Àwọn ìwé-ẹ̀rí olùkójọ òkèèrè"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "Ìpamọ́ àti ìtọ́jú"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "Ìlera ìpín"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "Iṣẹ́ ìtọ́jú ìpín"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "Ìgbòkègbodò ìtọ́jú ìpín láìpẹ́"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "Ìlera ọ̀nà ìṣiṣẹ́"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "Àwọn òṣìṣẹ́ lẹ́ẹ̀kan-náà"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "Àwọn ìṣiṣẹ́ òṣìṣẹ́"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "Àwọn ìpele ìṣiṣẹ́"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "Ìṣiṣẹ́ òfin"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "Àwọn àkọsílẹ̀ tí a ṣiṣẹ́ lé lórí"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "Àkókò ìṣiṣẹ́ ìṣàyẹ̀wò"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "Bẹ̀rẹ̀"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "Ti parí"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "Àkókò ìṣiṣẹ́ tó kéré jù"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "Ìpíndọ́gba àkókò ìṣiṣẹ́"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "Àkókò ìṣiṣẹ́ tó pọ̀ jù lọ"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "Ìpínlẹ̀"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "Àwọn Àkọsílẹ̀ Ìpadàbọ̀ Tí Ó Wà Lórí Ìlà"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "Tí ó ń dúró tí ó pẹ́ jùlọ"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "Ìṣọ̀kan àṣeyọrí tó kẹ́yìn"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "Ń ṣiṣẹ́"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "Kò ṣiṣẹ́"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "Oṣìṣẹ́ ìgba-padà"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "Àṣìṣe ìṣọ̀kan tó kẹ́yìn"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "Iye Ìdìpọ̀ Tó Kẹ́yìn"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "Àkọsílẹ̀ Tí A Gbà Kẹ́yìn"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "Olùṣàyẹ̀wò Òkèèrè"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "Olùṣàyẹ̀wò ọ̀nà jíjìn àìmọ̀"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "Kò sí àwọn àkọsílẹ̀ olùkójọpọ̀ òkèèrè tí a tíì gbà síbẹ̀."
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "Ìtọ́jú ìpín ti dí"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "Ìtọ́jú ìpín ti dáwọ́ dúró; àwọn ìkọ̀wé ń tẹ̀síwájú sínú ìpín ààbò dMaxValue."
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "Àkókò tí ọjọ́ dé"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "Tábìlì"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "àwọn ìlà dMaxValue (ìṣirò)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "ìwọ̀n dMaxValue"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "Ìpele ìpín"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "A ti yan %s nínú Àwọn Ètò, yóò sì bẹ̀rẹ̀ sí í ṣiṣẹ́ lẹ́yìn tí cli/upgrade_partitioning.php bá tún àwọn tábìlì kọ́."
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "Ìgbìyànjú tó kẹ́yìn"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "Ìtọ́jú àṣeyọrí tó kẹ́yìn"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "Ti Parí"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "Ti sún síwájú"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "Àbájáde tuntun jùlọ"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "Ìlọsíwájú ìgba-padà"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "Àwọn Àlàyé"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "Àbájáde"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "Ìmúpadàbọ̀sípò"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "Nígbà wo"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "Kò sí ìṣe ìtọ́jú ìpín tí a kọ sílẹ̀ síbẹ̀. Ìṣe yóò hàn lẹ́yìn ìṣiṣẹ́ olùṣàyẹ̀wò tó tẹ̀lé."
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d ni a dá sílẹ̀, %d ló kù, %d ni a gé kúrò"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "Kò nílò ìgbésẹ̀ kankan."
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "Àkójọpọ̀ tí ń wọlé"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "Ń ṣiṣẹ́ lọ́wọ́"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Ìtọ́jú ìpín"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "Ìmúbáramu"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "A nílò àfiyèsí"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "Ní Ìlera"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "Ṣíṣe ìṣiṣẹ́ wà ní àìṣiṣẹ́"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "Ń dúró de ìṣiṣẹ́"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "Ìlera"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "Ṣetán"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "Ti Firanṣẹ́"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "Ó kùnà; àtúngbìyànjú ń dúró"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "Ó ń dúró; àyẹ̀wò Olùṣàyẹ̀wò tó kàn"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "Àyẹ̀wò ìlera tó kẹ́yìn"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "Àwọn ìfitónilétí ímeèlì"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "A kò tíì ṣàyẹ̀wò rẹ̀"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "Ìfitọ́nilétí tó kẹ́yìn tí a fi ránṣẹ́"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "Àkọsílẹ̀ tó kẹ́yìn tí a gbà"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "Ìfiranṣẹ́ tí a kò tíì ṣiṣẹ́ lé tí ó pẹ́ jùlọ"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "Àwọn àkọsílẹ̀ tí a ṣiṣẹ́ lé lórí ní ìṣiṣẹ́ tuntun jùlọ"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "Àwọn ìṣiṣẹ́ òṣìṣẹ́ tó ń ṣiṣẹ́"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "Àwọn ìlànà òṣìṣẹ́ tí a ṣètò"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "Àwọn olùgbàlejò tí a túmọ̀"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "Ìṣiṣẹ́"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "Àwọn àkọsílẹ̀ tí a ṣe"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "Àkókò ìṣiṣẹ́"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "Kò sí àwọn ìṣirò fún ìlànà kọ̀ọ̀kan tí a kọ sílẹ̀ síbẹ̀. Ìṣirò òṣìṣẹ́ yóò hàn lẹ́yìn ìṣiṣẹ́ lẹ́ẹ̀kan náà àkọ́kọ́."
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "Àkókò Tó Gbà"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "Ìpele"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "Àwọn Àkọsílẹ̀"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "Àwọn àtúnṣe ìtọ́kasí"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "Àwọn òfin ìyọkúrò"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "Àyẹ̀wò Ìfiyèsí"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "Ìfiránṣẹ́ tí ń wọlé"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "Ìṣiṣẹ́ ìròyìn"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "tó lọ́ra jùlọ"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "Kò sí àwọn àkókò ìpele tí a kọ sílẹ̀ síbẹ̀. Àwọn àkókò ìpele yóò hàn lẹ́yìn ìṣiṣẹ́ olùṣàyẹ̀wò tó tẹ̀lé."
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "Ìṣiṣẹ́ tó kẹ́yìn"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "Àwọn òfin tí a ṣiṣẹ́ lé lórí"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "Àpapọ̀"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "Àwọn òfin Ìfiyèsí"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "Pa àwọn òfin rẹ́"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "Ó ṣẹlẹ̀ ní ìṣiṣẹ́ tó kẹ́yìn"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "Ṣàfihàn sí i"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "Ṣàfihàn díẹ̀"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "Ṣí nínú àpótí ìfọ̀rọ̀wérọ̀"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "Yọ kúrò láti ojú-ewé"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "Àwọn Àlà Tí Ó Rékọjá"
@@ -2007,482 +2578,6 @@ msgstr "Ipò Syslog"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "Ìkìlọ̀ Tí A Yan"
-
-#: syslog.php
-msgid "seconds"
-msgstr "ìṣẹ́jú àáyá"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "Kò Wà Nílẹ̀"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "àwọn ìránṣẹ́ tí a kò tíì ṣiṣẹ́ lé lórí ti pẹ́ tó %s"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "àkójọpọ̀ àwọn ìránṣẹ́ %s tó ń bọ̀"
-
-#: syslog.php
-msgid "day"
-msgstr "ọjọ́"
-
-#: syslog.php
-msgid "days"
-msgstr "ọjọ́"
-
-#: syslog.php
-msgid "hour"
-msgstr "wákàtí"
-
-#: syslog.php
-msgid "hours"
-msgstr "wákàtí"
-
-#: syslog.php
-msgid "minute"
-msgstr "ìṣẹ́jú"
-
-#: syslog.php
-msgid "minutes"
-msgstr "ìṣẹ́jú"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "Àwọn ìlà nínú syslog_incoming"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Ìwọ̀n tábìlì Syslog (dátà + àwọn atọ́ka)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Ìpamọ́ Syslog"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "Ìpamọ́ Ìfiyèsí"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "Kò sí ìṣe ìmúpadàbọ̀sípò tí a kọ sílẹ̀ síbẹ̀."
-
-#: syslog.php
-msgid "created"
-msgstr "ti dá sílẹ̀"
-
-#: syslog.php
-msgid "remaining"
-msgstr "tó kù"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "ìpamọ́ tí a dá dúró"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "Ìṣiṣẹ́ ìtọ́pasẹ̀ tuntun jùlọ"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "Ìmúṣiṣẹ́pọ̀ pípín"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "Àwọn ìwé-ẹ̀rí olùkójọ òkèèrè"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "Ìpamọ́ àti ìtọ́jú"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "Ìlera ìpín"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "Iṣẹ́ ìtọ́jú ìpín"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "Ìgbòkègbodò ìtọ́jú ìpín láìpẹ́"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "Ìlera ọ̀nà ìṣiṣẹ́"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "Àwọn òṣìṣẹ́ lẹ́ẹ̀kan-náà"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "Àwọn ìṣiṣẹ́ òṣìṣẹ́"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "Àwọn ìpele ìṣiṣẹ́"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "Ìṣiṣẹ́ òfin"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "Àwọn àkọsílẹ̀ tí a ṣiṣẹ́ lé lórí"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "Àkókò ìṣiṣẹ́ ìṣàyẹ̀wò"
-
-#: syslog.php
-msgid "Started"
-msgstr "Bẹ̀rẹ̀"
-
-#: syslog.php
-msgid "Finished"
-msgstr "Ti parí"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "Àkókò ìṣiṣẹ́ tó kéré jù"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "Ìpíndọ́gba àkókò ìṣiṣẹ́"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "Àkókò ìṣiṣẹ́ tó pọ̀ jù lọ"
-
-#: syslog.php
-msgid "State"
-msgstr "Ìpínlẹ̀"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "Àwọn Àkọsílẹ̀ Ìpadàbọ̀ Tí Ó Wà Lórí Ìlà"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "Tí ó ń dúró tí ó pẹ́ jùlọ"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "Ìṣọ̀kan àṣeyọrí tó kẹ́yìn"
-
-#: syslog.php
-msgid "Active"
-msgstr "Ń ṣiṣẹ́"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "Kò ṣiṣẹ́"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "Oṣìṣẹ́ ìgba-padà"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "Àṣìṣe ìṣọ̀kan tó kẹ́yìn"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "Iye Ìdìpọ̀ Tó Kẹ́yìn"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "Àkọsílẹ̀ Tí A Gbà Kẹ́yìn"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "Olùṣàyẹ̀wò Òkèèrè"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "Olùṣàyẹ̀wò ọ̀nà jíjìn àìmọ̀"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "Kò sí àwọn àkọsílẹ̀ olùkójọpọ̀ òkèèrè tí a tíì gbà síbẹ̀."
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "Ìtọ́jú ìpín ti dí"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "Ìtọ́jú ìpín ti dáwọ́ dúró; àwọn ìkọ̀wé ń tẹ̀síwájú sínú ìpín ààbò dMaxValue."
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "Àkókò tí ọjọ́ dé"
-
-#: syslog.php
-msgid "Table"
-msgstr "Tábìlì"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "àwọn ìlà dMaxValue (ìṣirò)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "ìwọ̀n dMaxValue"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "Ìpele ìpín"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "A ti yan %s nínú Àwọn Ètò, yóò sì bẹ̀rẹ̀ sí í ṣiṣẹ́ lẹ́yìn tí cli/upgrade_partitioning.php bá tún àwọn tábìlì kọ́."
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "Ìgbìyànjú tó kẹ́yìn"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "Ìtọ́jú àṣeyọrí tó kẹ́yìn"
-
-#: syslog.php
-msgid "Complete"
-msgstr "Ti Parí"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "Ti sún síwájú"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "Àbájáde tuntun jùlọ"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "Ìlọsíwájú ìgba-padà"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "Àwọn Àlàyé"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "Àbájáde"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "Ìmúpadàbọ̀sípò"
-
-#: syslog.php
-msgid "When"
-msgstr "Nígbà wo"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "Kò sí ìṣe ìtọ́jú ìpín tí a kọ sílẹ̀ síbẹ̀. Ìṣe yóò hàn lẹ́yìn ìṣiṣẹ́ olùṣàyẹ̀wò tó tẹ̀lé."
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d ni a dá sílẹ̀, %d ló kù, %d ni a gé kúrò"
-
-#: syslog.php
-msgid "No action required."
-msgstr "Kò nílò ìgbésẹ̀ kankan."
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "Àkójọpọ̀ tí ń wọlé"
-
-#: syslog.php
-msgid "Processing"
-msgstr "Ń ṣiṣẹ́ lọ́wọ́"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "Ìtọ́jú ìpín"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "Ìmúbáramu"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "A nílò àfiyèsí"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "Ní Ìlera"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "Ṣíṣe ìṣiṣẹ́ wà ní àìṣiṣẹ́"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "Ń dúró de ìṣiṣẹ́"
-
-#: syslog.php
-msgid "Health"
-msgstr "Ìlera"
-
-#: syslog.php
-msgid "Ready"
-msgstr "Ṣetán"
-
-#: syslog.php
-msgid "Sent"
-msgstr "Ti Firanṣẹ́"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "Ó kùnà; àtúngbìyànjú ń dúró"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "Ó ń dúró; àyẹ̀wò Olùṣàyẹ̀wò tó kàn"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "Àyẹ̀wò ìlera tó kẹ́yìn"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "Àwọn ìfitónilétí ímeèlì"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "A kò tíì ṣàyẹ̀wò rẹ̀"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "Ìfitọ́nilétí tó kẹ́yìn tí a fi ránṣẹ́"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "Àkọsílẹ̀ tó kẹ́yìn tí a gbà"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "Ìfiranṣẹ́ tí a kò tíì ṣiṣẹ́ lé tí ó pẹ́ jùlọ"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "Àwọn àkọsílẹ̀ tí a ṣiṣẹ́ lé lórí ní ìṣiṣẹ́ tuntun jùlọ"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "Àwọn ìṣiṣẹ́ òṣìṣẹ́ tó ń ṣiṣẹ́"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "Àwọn ìlànà òṣìṣẹ́ tí a ṣètò"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "Àwọn olùgbàlejò tí a túmọ̀"
-
-#: syslog.php
-msgid "Process"
-msgstr "Ìṣiṣẹ́"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "Àwọn àkọsílẹ̀ tí a ṣe"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "Àkókò ìṣiṣẹ́"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "Kò sí àwọn ìṣirò fún ìlànà kọ̀ọ̀kan tí a kọ sílẹ̀ síbẹ̀. Ìṣirò òṣìṣẹ́ yóò hàn lẹ́yìn ìṣiṣẹ́ lẹ́ẹ̀kan náà àkọ́kọ́."
-
-#: syslog.php
-msgid "Duration"
-msgstr "Àkókò Tó Gbà"
-
-#: syslog.php
-msgid "Phase"
-msgstr "Ìpele"
-
-#: syslog.php
-msgid "Records"
-msgstr "Àwọn Àkọsílẹ̀"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "Àwọn àtúnṣe ìtọ́kasí"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "Àwọn òfin ìyọkúrò"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "Àyẹ̀wò Ìfiyèsí"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "Ìfiránṣẹ́ tí ń wọlé"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "Ìṣiṣẹ́ ìròyìn"
-
-#: syslog.php
-msgid "slowest"
-msgstr "tó lọ́ra jùlọ"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "Kò sí àwọn àkókò ìpele tí a kọ sílẹ̀ síbẹ̀. Àwọn àkókò ìpele yóò hàn lẹ́yìn ìṣiṣẹ́ olùṣàyẹ̀wò tó tẹ̀lé."
-
-#: syslog.php
-msgid "Last run"
-msgstr "Ìṣiṣẹ́ tó kẹ́yìn"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "Àwọn òfin tí a ṣiṣẹ́ lé lórí"
-
-#: syslog.php
-msgid "Total"
-msgstr "Àpapọ̀"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "Àwọn òfin Ìfiyèsí"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "Pa àwọn òfin rẹ́"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "Ó ṣẹlẹ̀ ní ìṣiṣẹ́ tó kẹ́yìn"
-
-#: syslog.php
-msgid "Show more"
-msgstr "Ṣàfihàn sí i"
-
-#: syslog.php
-msgid "Show less"
-msgstr "Ṣàfihàn díẹ̀"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "Ṣí nínú àpótí ìfọ̀rọ̀wérọ̀"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "Yọ kúrò láti ojú-ewé"
 
 #: syslog.php
 msgid "Invalid refresh interval."
