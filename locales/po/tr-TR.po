@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-26 10:50+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Turkish <https://translate.cacti.net/projects/cacti/syslog/tr/>\n"
@@ -314,12 +314,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "%s bölümleme (%s gün saklama süresi ve %s günlük önceden oluşturma penceresi ile) tablo başına %s bölüm gerektirir; bu da veritabanı sunucusunun %s bölüm sınırını aşmaktadır. Saklama süresini azaltın, önceden oluşturma penceresini kısaltın veya Günlük bölümlemeyi seçin."
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "Günlük"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "Saatlik"
 
@@ -866,10 +866,98 @@ msgstr "İptal"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "Yenile"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "Son çalıştırmada işlenen kayıtlar"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "Dağıtık senkronizasyon"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "Son bölüm bakım etkinliği"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "Yapılandırılmış çalışan işlemleri"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "Son bölüm bakım etkinliği"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Syslog Durumu"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Syslog saklama süresi geçersiz."
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "Bu Cacti kurulumunda grafik kütüphanesi kullanılamıyor."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1028,13 +1116,14 @@ msgstr "Cumartesi ve Pazar"
 msgid "Every day"
 msgstr "Her gün"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "Devre dışı"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "Yok"
 
@@ -1438,7 +1527,8 @@ msgstr "%d Ay"
 msgid "%d Year"
 msgstr "%d Yıl"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "Asla"
 
@@ -1644,7 +1734,7 @@ msgstr "Geçerli bir panel konumu gereklidir."
 msgid "A title of up to 128 characters is required."
 msgstr "En fazla 128 karakterlik bir başlık gereklidir."
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "Kartı yeniden sıralamak için sürükleyin"
 
@@ -1916,6 +2006,487 @@ msgstr "Pano Adı"
 msgid "Name"
 msgstr "İsim"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "saniye"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "Kullanım dışı"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "işlenmemiş mesajlar %s öncesine ait"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "gelen %s ileti birikimi"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "gün"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "gün"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "saat"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "saat"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "dakika"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "dakika"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "syslog_incoming içindeki satırlar"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Syslog tablo boyutu (veri + dizinler)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Syslog saklama"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "Uyarı saklama süresi"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "Henüz kurtarma etkinliği kaydedilmedi."
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "oluşturuldu"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "kalan"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "saklama ertelendi"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "En son işleme çalıştırması"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "Dağıtık senkronizasyon"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "Uzak toplayıcı alındıları"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "Depolama ve saklama"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "Bölüm sağlığı"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "Bölüm bakım etkinliği"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "Son bölüm bakım etkinliği"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "İşlem hattı sağlığı"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "Paralel çalışanlar"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "İşçi süreçler"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "İşleme aşamaları"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "Kural etkinliği"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "İşlenen kayıtlar"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "Sorgulama çalışma süresi"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "Başlangıç"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "Tamamlandı"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "Asgari çalışma süresi"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "Ortalama çalışma süresi"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "Azami çalışma süresi"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "Şehir"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "Kuyruktaki Kurtarma Kayıtları"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "En eski bekleyen"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "Son başarılı senkronizasyon"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "Aktif"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "Pasif"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "Kurtarma işleyicisi"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "Son senkronizasyon hatası"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "Son Toplu İşlem Sayısı"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "Son Alınan Kayıt"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "Uzak Poller"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "Bilinmeyen uzak poller"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "Henüz uzak toplayıcı kaydı alınmadı."
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "Bölüm bakımı engellendi"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "Bölüm bakımı durduruldu; yazma işlemleri dMaxValue güvenlik bölümüne devam eder."
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "Tarih kapsamı"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "Tablo"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "dMaxValue satır (tahmini)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "dMaxValue boyutu"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "Bölümleme düzeyi"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "Ayarlar'da %s seçili ve cli/upgrade_partitioning.php tabloları yeniden oluşturduktan sonra etkinleşir."
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "Son deneme"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "Son başarılı bakım"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "Tamamlayınız"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "Ertelendi"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "En son sonuç"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "Kurtarma ilerlemesi"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "Detaylar"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "Sonuç"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "Kurtarma"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "Ne Zaman"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "Henüz bölüm bakım etkinliği kaydedilmedi. Etkinlik bir sonraki poller çalıştırmasından sonra görünür."
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d oluşturuldu, %d kalan, %d budandı"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "Eylem gerekmiyor."
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "Gelen kuyruk birikimi"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "İşleniyor"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Bölüm bakımı"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "Eşitleme"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "Dikkat gerekiyor"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "Sağlıklı"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "İşleme devre dışı"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "İşlenmeyi bekliyor"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "Sağlık"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "Hazır"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "Gönderildi"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "Başarısız; yeniden deneme bekleniyor"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "Beklemede; sonraki poller denetimi"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "Son sağlık kontrolü"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "E-posta bildirimleri"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "Henüz denetlenmedi"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "Son gönderilen bildirim"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "Son alınan günlük"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "En eski işlenmemiş mesaj"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "Son çalıştırmada işlenen kayıtlar"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "Çalışan işçi süreçleri"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "Yapılandırılmış çalışan işlemleri"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "Çözümlenen ana bilgisayarlar"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "İşle"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "Ele alınan kayıtlar"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "Çalışma Süresi"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "Henüz süreç başına istatistik kaydedilmedi. Çalışan istatistikleri ilk paralel çalıştırmadan sonra görünür."
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "Süre"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "Aşama"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "Kayıtlar"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "Referans güncellemeleri"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "Kaldırma kuralları"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "Uyarı değerlendirmesi"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "Gelen aktarım"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "Rapor işleme"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "en yavaş"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "Henüz aşama süreleri kaydedilmedi. Aşama süreleri bir sonraki poller çalıştırmasından sonra görünür."
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "Son çalıştırma"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "İşlenen kurallar"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "Toplam"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "Uyarı kuralları"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "Kuralları sil"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "Son çalıştırmada tetiklendi"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "Daha fazla göster"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "Daha az göster"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "İletişim kutusunda aç"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "Sayfadan kaldır"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "İhlal Edilen Eşikler"
@@ -2008,482 +2579,6 @@ msgstr "Syslog Durumu"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "Seçilmiş Uyarı"
-
-#: syslog.php
-msgid "seconds"
-msgstr "saniye"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "Kullanım dışı"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "işlenmemiş mesajlar %s öncesine ait"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "gelen %s ileti birikimi"
-
-#: syslog.php
-msgid "day"
-msgstr "gün"
-
-#: syslog.php
-msgid "days"
-msgstr "gün"
-
-#: syslog.php
-msgid "hour"
-msgstr "saat"
-
-#: syslog.php
-msgid "hours"
-msgstr "saat"
-
-#: syslog.php
-msgid "minute"
-msgstr "dakika"
-
-#: syslog.php
-msgid "minutes"
-msgstr "dakika"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "syslog_incoming içindeki satırlar"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Syslog tablo boyutu (veri + dizinler)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Syslog saklama"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "Uyarı saklama süresi"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "Henüz kurtarma etkinliği kaydedilmedi."
-
-#: syslog.php
-msgid "created"
-msgstr "oluşturuldu"
-
-#: syslog.php
-msgid "remaining"
-msgstr "kalan"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "saklama ertelendi"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "En son işleme çalıştırması"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "Dağıtık senkronizasyon"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "Uzak toplayıcı alındıları"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "Depolama ve saklama"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "Bölüm sağlığı"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "Bölüm bakım etkinliği"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "Son bölüm bakım etkinliği"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "İşlem hattı sağlığı"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "Paralel çalışanlar"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "İşçi süreçler"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "İşleme aşamaları"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "Kural etkinliği"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "İşlenen kayıtlar"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "Sorgulama çalışma süresi"
-
-#: syslog.php
-msgid "Started"
-msgstr "Başlangıç"
-
-#: syslog.php
-msgid "Finished"
-msgstr "Tamamlandı"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "Asgari çalışma süresi"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "Ortalama çalışma süresi"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "Azami çalışma süresi"
-
-#: syslog.php
-msgid "State"
-msgstr "Şehir"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "Kuyruktaki Kurtarma Kayıtları"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "En eski bekleyen"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "Son başarılı senkronizasyon"
-
-#: syslog.php
-msgid "Active"
-msgstr "Aktif"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "Pasif"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "Kurtarma işleyicisi"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "Son senkronizasyon hatası"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "Son Toplu İşlem Sayısı"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "Son Alınan Kayıt"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "Uzak Poller"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "Bilinmeyen uzak poller"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "Henüz uzak toplayıcı kaydı alınmadı."
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "Bölüm bakımı engellendi"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "Bölüm bakımı durduruldu; yazma işlemleri dMaxValue güvenlik bölümüne devam eder."
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "Tarih kapsamı"
-
-#: syslog.php
-msgid "Table"
-msgstr "Tablo"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "dMaxValue satır (tahmini)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "dMaxValue boyutu"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "Bölümleme düzeyi"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "Ayarlar'da %s seçili ve cli/upgrade_partitioning.php tabloları yeniden oluşturduktan sonra etkinleşir."
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "Son deneme"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "Son başarılı bakım"
-
-#: syslog.php
-msgid "Complete"
-msgstr "Tamamlayınız"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "Ertelendi"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "En son sonuç"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "Kurtarma ilerlemesi"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "Detaylar"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "Sonuç"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "Kurtarma"
-
-#: syslog.php
-msgid "When"
-msgstr "Ne Zaman"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "Henüz bölüm bakım etkinliği kaydedilmedi. Etkinlik bir sonraki poller çalıştırmasından sonra görünür."
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d oluşturuldu, %d kalan, %d budandı"
-
-#: syslog.php
-msgid "No action required."
-msgstr "Eylem gerekmiyor."
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "Gelen kuyruk birikimi"
-
-#: syslog.php
-msgid "Processing"
-msgstr "İşleniyor"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "Bölüm bakımı"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "Eşitleme"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "Dikkat gerekiyor"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "Sağlıklı"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "İşleme devre dışı"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "İşlenmeyi bekliyor"
-
-#: syslog.php
-msgid "Health"
-msgstr "Sağlık"
-
-#: syslog.php
-msgid "Ready"
-msgstr "Hazır"
-
-#: syslog.php
-msgid "Sent"
-msgstr "Gönderildi"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "Başarısız; yeniden deneme bekleniyor"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "Beklemede; sonraki poller denetimi"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "Son sağlık kontrolü"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "E-posta bildirimleri"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "Henüz denetlenmedi"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "Son gönderilen bildirim"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "Son alınan günlük"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "En eski işlenmemiş mesaj"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "Son çalıştırmada işlenen kayıtlar"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "Çalışan işçi süreçleri"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "Yapılandırılmış çalışan işlemleri"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "Çözümlenen ana bilgisayarlar"
-
-#: syslog.php
-msgid "Process"
-msgstr "İşle"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "Ele alınan kayıtlar"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "Çalışma Süresi"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "Henüz süreç başına istatistik kaydedilmedi. Çalışan istatistikleri ilk paralel çalıştırmadan sonra görünür."
-
-#: syslog.php
-msgid "Duration"
-msgstr "Süre"
-
-#: syslog.php
-msgid "Phase"
-msgstr "Aşama"
-
-#: syslog.php
-msgid "Records"
-msgstr "Kayıtlar"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "Referans güncellemeleri"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "Kaldırma kuralları"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "Uyarı değerlendirmesi"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "Gelen aktarım"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "Rapor işleme"
-
-#: syslog.php
-msgid "slowest"
-msgstr "en yavaş"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "Henüz aşama süreleri kaydedilmedi. Aşama süreleri bir sonraki poller çalıştırmasından sonra görünür."
-
-#: syslog.php
-msgid "Last run"
-msgstr "Son çalıştırma"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "İşlenen kurallar"
-
-#: syslog.php
-msgid "Total"
-msgstr "Toplam"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "Uyarı kuralları"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "Kuralları sil"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "Son çalıştırmada tetiklendi"
-
-#: syslog.php
-msgid "Show more"
-msgstr "Daha fazla göster"
-
-#: syslog.php
-msgid "Show less"
-msgstr "Daha az göster"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "İletişim kutusunda aç"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "Sayfadan kaldır"
 
 #: syslog.php
 msgid "Invalid refresh interval."
