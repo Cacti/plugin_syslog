@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Somali\n"
@@ -313,12 +313,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "Qaybinta %s oo leh %s maalmood oo hayn ah iyo daaqad abuuris-hore oo %s maalmood ah waxay u baahan tahay %s qaybood miiskiiba, taas oo dhaaftay xadka server-ka xogta ee ah %s qaybood. Yaree haynta, soo gaabi daaqadda abuuris-hore, ama dooro qaybinta Maalinlaha ah."
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "Maalinle"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "Saacad kasta"
 
@@ -865,10 +865,98 @@ msgstr "Jooji"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "Cusboonaysii"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "Diiwaannada lagu farsameeyay orodkii ugu dambeeyay"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "Isku-dubbaridka qaybsan"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "Dhaqdhaqaaqa dayactirka qaybta ee ugu dambeeyay"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "Hababka shaqaalaha ee la qaabeeyay"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "Dhaqdhaqaaqa dayactirka qaybta ee ugu dambeeyay"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Xaaladda Syslog"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Haynta Syslog ma aha mid sax ah."
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "Maktabadda jaantuska lagama heli karo rakibiddan Cacti."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1027,13 +1115,14 @@ msgstr "Sabti iyo Axad"
 msgid "Every day"
 msgstr "Maalin kasta"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "La joojiyay"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "Midna"
 
@@ -1437,7 +1526,8 @@ msgstr "%d Bilood"
 msgid "%d Year"
 msgstr "%d Sano"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "Marna"
 
@@ -1643,7 +1733,7 @@ msgstr "Booska guddiga ee saxda ah ayaa loo baahan yahay."
 msgid "A title of up to 128 characters is required."
 msgstr "Cinwaan ka kooban ilaa 128 xaraf ayaa loo baahan yahay."
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "Jiid si aad u habayso kaarka"
 
@@ -1915,6 +2005,487 @@ msgstr "Magaca Guddiga Xogta"
 msgid "Name"
 msgstr "Magac"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "ilbiriqsiyo"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "Aan la Heli Karin"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "farriimaha aan la habaynin waxay jiraan %s"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "fariimaha dib u dhacay ee soo galaya oo ah %s"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "maalin"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "maalmood"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "saacad"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "saacadood"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "daqiiqo"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "daqiiqado"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "Safafka ku jira syslog_incoming"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Cabbirka shaxda Syslog (xogta + tusmooyinka)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Haynta Syslog"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "Haynta feejignaanta"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "Weli lama diiwaangelin wax hawl soo-kabasho ah."
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "la abuuray"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "haraaga"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "haynta dib ayaa loo dhigay"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "Hawlgalkii farsamaynta ee u dambeeyay"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "Isku-dubbaridka qaybsan"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "Rasiidhada xog-uruuriyaha fog"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "Kaydinta iyo haynta"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "Caafimaadka qaybinta"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "Hawlaha dayactirka qaybinta"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "Dhaqdhaqaaqa dayactirka qaybta ee ugu dambeeyay"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "Caafimaadka dhuunta xogta"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "Shaqaalaha isbarbar-socda"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "Hababka shaqaalaha"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "Marxaladaha habaynta"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "Dhaqdhaqaaqa xeerka"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "Diiwaannada la farsameeyay"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "Waqtiga socodsiinta xog-uruurinta"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "La bilaabay"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "Dhammaaday"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "Waqtiga socodsiinta ugu yar"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "Celceliska waqtiga shaqada"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "Waqtiga shaqo ee ugu badan"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "Gobolka"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "Diiwaannada Soo-kabashada ee Safka ku jira"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "Kan ugu da'da weyn ee sugaya"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "Is-waafajintii u dambeysay ee guuleysatay"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "Firfircoon"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "Aan firfircoonayn"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "Shaqaalaha soo-kabashada"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "Ciladdii is-waafajinta ee u dambeysay"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "Tirada Dufcaddii Ugu Dambaysay"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "Diiwaankii Ugu Dambeeyay ee La Helay"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "Xog-uruuriyaha Fog"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "Xog-uruuriye fog oo aan la aqoon"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "Weli lama helin wax diiwaan ah oo ka yimid uruuriyaha fog."
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "Dayactirka qaybinta waa la xannibay"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "Dayactirka qaybinta waa la joojiyay; qoristu waxay ku sii socotaa qaybta badbaadada ee dMaxValue."
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "Muddada taariikhda"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "Jadwal"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "safafka dMaxValue (qiyaas ahaan)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "cabbirka dMaxValue"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "Heerka qaybinta"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "%s waxaa laga doortay Dejinta waxayna dhaqan galaysaa ka dib marka cli/upgrade_partitioning.php dib u dhiso miisaska."
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "Isku daygii u dambeeyay"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "Dayactirkii u dambeeyay ee guuleystay"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "Dhammaaday"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "Dib loo dhigay"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "Natiijadii u dambeysay"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "Horumarka soo-kabashada"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "Faahfaahin"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "Natiijo"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "Soo kabasho"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "Goorma"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "Weli lama diiwaangelin wax hawl dayactir qayb ah. Hawshu waxay soo muuqan doontaa ka dib orodka xiga ee xog-uruuriyaha."
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d la abuuray, %d haray, %d la jaray"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "Wax tallaabo ah looma baahna."
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "Culayska soo galaya ee ururay"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "Habaynaya"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Dayactirka qaybinta"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "Isku-duwidda"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "Fiiro gaar ah ayaa loo baahan yahay"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "Caafimaad qaba"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "Habaynta waa la joojiyay"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "Sugaya habayn"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "Caafimaadka"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "Diyaar"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "La diray"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "Fashilmay; isku dayga dib u celinta ayaa sugaya"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "Sugaya; hubinta xigta ee Xog-uruuriyaha"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "Hubintii caafimaadka ee u dambeysay"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "Ogeysiisyada iimaylka"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "Weli lama hubin"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "Ogeysiiskii u dambeeyay ee la diray"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "Diiwaankii u dambeeyay ee la helay"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "Farriinta ugu da'da weyn ee aan weli la habayn"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "Diiwaannada lagu farsameeyay orodkii ugu dambeeyay"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "Hababka shaqaalaha ee shaqaynaya"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "Hababka shaqaalaha ee la qaabeeyay"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "Martigeliyayaasha la xalliyay"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "Habka"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "Diiwaannada la maamulay"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "Wakhtiga shaqada"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "Weli lama diiwaangelin tirakoobka geeddi-socod kasta.  Tirakoobka shaqaaluhu wuxuu soo muuqan doonaa ka dib orodka barbar-socodka ee ugu horreeya."
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "Muddada"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "Weji"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "Diiwaanno"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "Cusboonaysiinta tixraaca"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "Xeerarka ka-saarista"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "Qiimaynta feejignaanta"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "Wareejinta soo galaysa"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "Habaynta warbixinta"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "ugu gaabiska badan"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "Weli lama diiwaangelin waqtiyada marxaladaha.  Waqtiyada marxaladuhu waxay soo muuqan doonaan ka dib orodka xiga ee xog-uruuriyaha."
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "Socodkii u dambeeyay"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "Xeerarka la habeeyay"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "Wadarta"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "Xeerarka feejignaanta"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "Tirtir xeerarka"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "La kiciyay hawlgalkii u dambeeyay"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "Muuji wax badan"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "Muuji wax yar"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "Ku fur daaqad wada-hadal"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "Ka saar bogga"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "Xadadka La jebiyay"
@@ -2007,482 +2578,6 @@ msgstr "Xaaladda Syslog"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "Digniinta la Doortay"
-
-#: syslog.php
-msgid "seconds"
-msgstr "ilbiriqsiyo"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "Aan la Heli Karin"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "farriimaha aan la habaynin waxay jiraan %s"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "fariimaha dib u dhacay ee soo galaya oo ah %s"
-
-#: syslog.php
-msgid "day"
-msgstr "maalin"
-
-#: syslog.php
-msgid "days"
-msgstr "maalmood"
-
-#: syslog.php
-msgid "hour"
-msgstr "saacad"
-
-#: syslog.php
-msgid "hours"
-msgstr "saacadood"
-
-#: syslog.php
-msgid "minute"
-msgstr "daqiiqo"
-
-#: syslog.php
-msgid "minutes"
-msgstr "daqiiqado"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "Safafka ku jira syslog_incoming"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Cabbirka shaxda Syslog (xogta + tusmooyinka)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Haynta Syslog"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "Haynta feejignaanta"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "Weli lama diiwaangelin wax hawl soo-kabasho ah."
-
-#: syslog.php
-msgid "created"
-msgstr "la abuuray"
-
-#: syslog.php
-msgid "remaining"
-msgstr "haraaga"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "haynta dib ayaa loo dhigay"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "Hawlgalkii farsamaynta ee u dambeeyay"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "Isku-dubbaridka qaybsan"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "Rasiidhada xog-uruuriyaha fog"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "Kaydinta iyo haynta"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "Caafimaadka qaybinta"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "Hawlaha dayactirka qaybinta"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "Dhaqdhaqaaqa dayactirka qaybta ee ugu dambeeyay"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "Caafimaadka dhuunta xogta"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "Shaqaalaha isbarbar-socda"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "Hababka shaqaalaha"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "Marxaladaha habaynta"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "Dhaqdhaqaaqa xeerka"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "Diiwaannada la farsameeyay"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "Waqtiga socodsiinta xog-uruurinta"
-
-#: syslog.php
-msgid "Started"
-msgstr "La bilaabay"
-
-#: syslog.php
-msgid "Finished"
-msgstr "Dhammaaday"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "Waqtiga socodsiinta ugu yar"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "Celceliska waqtiga shaqada"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "Waqtiga shaqo ee ugu badan"
-
-#: syslog.php
-msgid "State"
-msgstr "Gobolka"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "Diiwaannada Soo-kabashada ee Safka ku jira"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "Kan ugu da'da weyn ee sugaya"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "Is-waafajintii u dambeysay ee guuleysatay"
-
-#: syslog.php
-msgid "Active"
-msgstr "Firfircoon"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "Aan firfircoonayn"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "Shaqaalaha soo-kabashada"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "Ciladdii is-waafajinta ee u dambeysay"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "Tirada Dufcaddii Ugu Dambaysay"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "Diiwaankii Ugu Dambeeyay ee La Helay"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "Xog-uruuriyaha Fog"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "Xog-uruuriye fog oo aan la aqoon"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "Weli lama helin wax diiwaan ah oo ka yimid uruuriyaha fog."
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "Dayactirka qaybinta waa la xannibay"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "Dayactirka qaybinta waa la joojiyay; qoristu waxay ku sii socotaa qaybta badbaadada ee dMaxValue."
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "Muddada taariikhda"
-
-#: syslog.php
-msgid "Table"
-msgstr "Jadwal"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "safafka dMaxValue (qiyaas ahaan)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "cabbirka dMaxValue"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "Heerka qaybinta"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "%s waxaa laga doortay Dejinta waxayna dhaqan galaysaa ka dib marka cli/upgrade_partitioning.php dib u dhiso miisaska."
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "Isku daygii u dambeeyay"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "Dayactirkii u dambeeyay ee guuleystay"
-
-#: syslog.php
-msgid "Complete"
-msgstr "Dhammaaday"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "Dib loo dhigay"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "Natiijadii u dambeysay"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "Horumarka soo-kabashada"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "Faahfaahin"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "Natiijo"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "Soo kabasho"
-
-#: syslog.php
-msgid "When"
-msgstr "Goorma"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "Weli lama diiwaangelin wax hawl dayactir qayb ah. Hawshu waxay soo muuqan doontaa ka dib orodka xiga ee xog-uruuriyaha."
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d la abuuray, %d haray, %d la jaray"
-
-#: syslog.php
-msgid "No action required."
-msgstr "Wax tallaabo ah looma baahna."
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "Culayska soo galaya ee ururay"
-
-#: syslog.php
-msgid "Processing"
-msgstr "Habaynaya"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "Dayactirka qaybinta"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "Isku-duwidda"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "Fiiro gaar ah ayaa loo baahan yahay"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "Caafimaad qaba"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "Habaynta waa la joojiyay"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "Sugaya habayn"
-
-#: syslog.php
-msgid "Health"
-msgstr "Caafimaadka"
-
-#: syslog.php
-msgid "Ready"
-msgstr "Diyaar"
-
-#: syslog.php
-msgid "Sent"
-msgstr "La diray"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "Fashilmay; isku dayga dib u celinta ayaa sugaya"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "Sugaya; hubinta xigta ee Xog-uruuriyaha"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "Hubintii caafimaadka ee u dambeysay"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "Ogeysiisyada iimaylka"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "Weli lama hubin"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "Ogeysiiskii u dambeeyay ee la diray"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "Diiwaankii u dambeeyay ee la helay"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "Farriinta ugu da'da weyn ee aan weli la habayn"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "Diiwaannada lagu farsameeyay orodkii ugu dambeeyay"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "Hababka shaqaalaha ee shaqaynaya"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "Hababka shaqaalaha ee la qaabeeyay"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "Martigeliyayaasha la xalliyay"
-
-#: syslog.php
-msgid "Process"
-msgstr "Habka"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "Diiwaannada la maamulay"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "Wakhtiga shaqada"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "Weli lama diiwaangelin tirakoobka geeddi-socod kasta.  Tirakoobka shaqaaluhu wuxuu soo muuqan doonaa ka dib orodka barbar-socodka ee ugu horreeya."
-
-#: syslog.php
-msgid "Duration"
-msgstr "Muddada"
-
-#: syslog.php
-msgid "Phase"
-msgstr "Weji"
-
-#: syslog.php
-msgid "Records"
-msgstr "Diiwaanno"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "Cusboonaysiinta tixraaca"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "Xeerarka ka-saarista"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "Qiimaynta feejignaanta"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "Wareejinta soo galaysa"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "Habaynta warbixinta"
-
-#: syslog.php
-msgid "slowest"
-msgstr "ugu gaabiska badan"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "Weli lama diiwaangelin waqtiyada marxaladaha.  Waqtiyada marxaladuhu waxay soo muuqan doonaan ka dib orodka xiga ee xog-uruuriyaha."
-
-#: syslog.php
-msgid "Last run"
-msgstr "Socodkii u dambeeyay"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "Xeerarka la habeeyay"
-
-#: syslog.php
-msgid "Total"
-msgstr "Wadarta"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "Xeerarka feejignaanta"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "Tirtir xeerarka"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "La kiciyay hawlgalkii u dambeeyay"
-
-#: syslog.php
-msgid "Show more"
-msgstr "Muuji wax badan"
-
-#: syslog.php
-msgid "Show less"
-msgstr "Muuji wax yar"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "Ku fur daaqad wada-hadal"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "Ka saar bogga"
 
 #: syslog.php
 msgid "Invalid refresh interval."
