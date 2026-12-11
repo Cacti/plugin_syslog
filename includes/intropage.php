@@ -298,21 +298,26 @@ function syslog_intropage_connect(?callable $connect = null): bool {
 	}
 
 	if ($ready === null) {
-		// Only reachable in a live Cacti process; unit tests pass a connector.
-		// @codeCoverageIgnoreStart
-		if ($connect === null) {
-			if (!function_exists('syslog_connect')) {
-				include_once(dirname(__DIR__) . '/setup.php');
-			}
-
-			$connect = 'syslog_connect';
-		}
-		/** @codeCoverageIgnoreEnd */
-
-		$ready = (bool) $connect();
+		$ready = (bool) ($connect ?? 'syslog_intropage_live_connect')();
 	}
 
 	return $ready;
+}
+
+/**
+ * Connect the Syslog database in a live Cacti process; unit tests pass their
+ * own connector to syslog_intropage_connect().
+ *
+ * @codeCoverageIgnore
+ *
+ * @return bool The syslog_connect() result.
+ */
+function syslog_intropage_live_connect(): bool {
+	if (!function_exists('syslog_connect')) {
+		include_once(dirname(__DIR__) . '/setup.php');
+	}
+
+	return syslog_connect();
 }
 
 /**
