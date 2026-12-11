@@ -74,7 +74,7 @@ function syslog_intropage_panels(): array {
 			'description'  => syslog_intropage_truncate($descriptions[$key] ?? $card['title'], 200),
 			'class'        => 'syslog',
 			'level'        => defined('PANEL_SYSTEM') ? PANEL_SYSTEM : 0,
-			'width'        => syslog_intropage_width((int) $card['span']),
+			'width'        => 'quarter-panel',
 			'height'       => ($card['expandable'] || $key === 'collector_health') ? 'double' : 'normal',
 			'refresh'      => 300,
 			'trefresh'     => 0,
@@ -106,21 +106,6 @@ function syslog_intropage_truncate(string $text, int $bytes): string {
 	}
 
 	return rtrim(mb_strcut($text, 0, $bytes, 'UTF-8'));
-}
-
-/**
- * Map a Status card column span (of 8) to an Intropage panel width.
- *
- * @param int $span The card span.
- *
- * @return string The Intropage width class.
- */
-function syslog_intropage_width(int $span): string {
-	if ($span <= 2) {
-		return 'quarter-panel';
-	}
-
-	return $span <= 5 ? 'half-panel' : 'full-panel';
 }
 
 /**

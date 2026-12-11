@@ -105,20 +105,11 @@ it('defines one valid panel per Syslog Status card', function () {
 			->and(in_array($panel['height'], ['normal', 'double'], true))->toBeTrue();
 	}
 
-	expect($panels[0]['width'])->toBe('quarter-panel')
-		->and($panels[4]['width'])->toBe('half-panel')
+	expect(array_unique(array_column($panels, 'width')))->toBe(['quarter-panel'])
 		->and($panels[6]['name'])->toBe('Recent partition maintenance')
 		->and($panels[7]['height'])->toBe('double')
 		->and($panels[3]['height'])->toBe('normal')
 		->and(is_file(dirname(__DIR__, 2) . '/includes/intropage.php'))->toBeTrue();
-});
-
-it('maps card spans to Intropage widths', function () {
-	expect(syslog_intropage_width(2))->toBe('quarter-panel')
-		->and(syslog_intropage_width(3))->toBe('half-panel')
-		->and(syslog_intropage_width(5))->toBe('half-panel')
-		->and(syslog_intropage_width(6))->toBe('full-panel')
-		->and(syslog_intropage_width(8))->toBe('full-panel');
 });
 
 it('keeps translated names within the byte limit without splitting characters', function () {
