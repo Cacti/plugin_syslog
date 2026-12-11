@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-26 05:53+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Hindi <https://translate.cacti.net/projects/cacti/syslog/hi/>\n"
@@ -314,12 +314,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "%s पार्टीशनिंग को %s दिनों की प्रतिधारण अवधि और %s दिनों की पूर्व-निर्माण विंडो के साथ प्रति तालिका %s पार्टीशन की आवश्यकता है, जो इस डेटाबेस सर्वर की %s पार्टीशन की सीमा से अधिक है। प्रतिधारण अवधि कम करें, पूर्व-निर्माण विंडो छोटी करें, या दैनिक पार्टीशनिंग चुनें।"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "प्रतिदिन"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "प्रति घंटा"
 
@@ -866,10 +866,98 @@ msgstr "कैंसिल करें"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "रीफ्रैश करो"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "नवीनतम रन में प्रोसेस किए गए रिकॉर्ड"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "वितरित सिंक्रनाइज़ेशन"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "हाल की विभाजन रखरखाव गतिविधि"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "कॉन्फ़िगर की गई वर्कर प्रक्रियाएं"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "हाल की विभाजन रखरखाव गतिविधि"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Syslog स्थिति"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Syslog प्रतिधारण अमान्य है।"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "इस Cacti इंस्टॉलेशन पर चार्ट लाइब्रेरी अनुपलब्ध है।"
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1028,13 +1116,14 @@ msgstr "शनिवार और रविवार"
 msgid "Every day"
 msgstr "हर रोज"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "अक्षम"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "कुछ भी नहीं"
 
@@ -1438,7 +1527,8 @@ msgstr "%d महीने"
 msgid "%d Year"
 msgstr "%d वर्ष"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "कभी नहीं"
 
@@ -1644,7 +1734,7 @@ msgstr "एक मान्य पैनल स्थिति आवश्य�
 msgid "A title of up to 128 characters is required."
 msgstr "128 वर्णों तक का शीर्षक आवश्यक है।"
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "कार्ड को पुनः क्रमित करने के लिए खींचें"
 
@@ -1916,6 +2006,487 @@ msgstr "डैशबोर्ड का नाम"
 msgid "Name"
 msgstr "नाम"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "सेकंड"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "अनुपलब्ध"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "असंसाधित संदेश %s पुराने हैं"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "%s संदेशों का आने वाला बैकलॉग"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "दिन"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "दिन"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "घंटा"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "घंटे"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "मिनट"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "मिनट"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "syslog_incoming में पंक्तियाँ"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Syslog तालिका आकार (डेटा + इंडेक्स)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Syslog प्रतिधारण"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "अलर्ट प्रतिधारण"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "अभी तक कोई रिकवरी गतिविधि दर्ज नहीं की गई है।"
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "बनाया गया"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "शेष"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "प्रतिधारण स्थगित"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "नवीनतम प्रोसेसिंग रन"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "वितरित सिंक्रनाइज़ेशन"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "रिमोट कलेक्टर प्राप्तियां"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "स्टोरेज और प्रतिधारण"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "पार्टीशन स्वास्थ्य"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "पार्टीशन रखरखाव गतिविधि"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "हाल की विभाजन रखरखाव गतिविधि"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "पाइपलाइन स्वास्थ्य"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "समानांतर वर्कर्स"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "वर्कर प्रक्रियाएँ"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "प्रोसेसिंग चरण"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "नियम गतिविधि"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "प्रोसेस किए गए रिकॉर्ड"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "पोलिंग रनटाइम"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "प्रारंभ"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "पूर्ण हुआ"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "न्यूनतम रनटाइम"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "औसत रनटाइम"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "अधिकतम रनटाइम"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "राज्य"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "कतारबद्ध रिकवरी रिकॉर्ड्स"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "सबसे पुराना लंबित"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "अंतिम सफल सिंक्रनाइज़ेशन"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "सक्रिय"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "निष्क्रिय"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "रिकवरी वर्कर"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "अंतिम सिंक्रनाइज़ेशन त्रुटि"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "अंतिम बैच गणना"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "अंतिम प्राप्त रिकॉर्ड"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "रिमोट पोलर (Poller)"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "अज्ञात रिमोट पोलर (Poller)"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "अभी तक कोई रिमोट कलेक्टर रिकॉर्ड प्राप्त नहीं हुआ है।"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "पार्टीशन रखरखाव अवरुद्ध"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "विभाजन रखरखाव रोक दिया गया है; डेटा लेखन dMaxValue सुरक्षा विभाजन में जारी रहेगा।"
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "दिनांक कवरेज"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "तालिका"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "dMaxValue पंक्तियाँ (अनुमानित)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "dMaxValue आकार"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "विभाजन स्तर"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "सेटिंग्स में %s चयनित है और cli/upgrade_partitioning.php द्वारा तालिकाओं के पुनर्निर्माण के बाद प्रभावी होगा।"
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "अंतिम प्रयास"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "अंतिम सफल रखरखाव"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "पूर्ण"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "स्थगित (Deferred)"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "नवीनतम परिणाम"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "रिकवरी प्रगति"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "विवरण"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "परिणाम"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "रिकवरी"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "कब"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "अभी तक कोई विभाजन रखरखाव गतिविधि दर्ज नहीं की गई है। गतिविधि अगले पोलर (Poller) के चलने के बाद दिखाई देगी।"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d बनाए गए, %d शेष, %d हटाए गए"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "कोई कार्रवाई आवश्यक नहीं।"
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "इनकमिंग बैकलॉग"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "प्रोसेसिंग"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "पार्टीशन रखरखाव"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "सिंक्रनाइज़ेशन"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "ध्यान देने की आवश्यकता है"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "स्वस्थ"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "प्रसंस्करण अक्षम"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "प्रोसेसिंग की प्रतीक्षा में"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "स्वास्थ्य स्थिति"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "तैयार"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "भेजा गया"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "विफल; पुनः प्रयास लंबित"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "लंबित; अगली पोलर (Poller) जांच"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "अंतिम स्वास्थ्य जांच"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "ईमेल अधिसूचनाएं"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "अभी तक जांचा नहीं गया"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "अंतिम अधिसूचना भेजी गई"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "अंतिम प्राप्त लॉग"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "सबसे पुराना असंसाधित संदेश"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "नवीनतम रन में प्रोसेस किए गए रिकॉर्ड"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "चल रही वर्कर प्रक्रियाएँ"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "कॉन्फ़िगर की गई वर्कर प्रक्रियाएं"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "रिज़ॉल्व किए गए होस्ट"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "प्रोसेस"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "संभाले गए रिकॉर्ड"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "रनटाइम"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "अभी तक प्रति प्रक्रिया कोई आंकड़े दर्ज नहीं किए गए हैं। वर्कर आंकड़े पहले समानांतर निष्पादन के बाद दिखाई देते हैं।"
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "अवधि"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "चरण"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "रिकॉर्ड"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "संदर्भ अपडेट"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "हटाने के नियम"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "अलर्ट मूल्यांकन"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "इनकमिंग स्थानांतरण"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "रिपोर्ट प्रोसेसिंग"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "सबसे धीमा"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "अभी तक कोई चरण समय दर्ज नहीं किया गया है। चरण समय अगले पोलर (Poller) के चलने के बाद दिखाई देते हैं।"
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "अंतिम रन"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "नियम संसाधित किए गए"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "कुल"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "अलर्ट नियम"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "नियम हटाएं"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "पिछले रन में सक्रिय हुआ"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "अधिक दिखाएं"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "कम दिखाएं"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "संवाद बॉक्स में खोलें"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "पृष्ठ से हटाएं"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "उल्लंघित थ्रेशोल्ड"
@@ -2008,482 +2579,6 @@ msgstr "Syslog स्थिति"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "चयनित चेतावनी"
-
-#: syslog.php
-msgid "seconds"
-msgstr "सेकंड"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "अनुपलब्ध"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "असंसाधित संदेश %s पुराने हैं"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "%s संदेशों का आने वाला बैकलॉग"
-
-#: syslog.php
-msgid "day"
-msgstr "दिन"
-
-#: syslog.php
-msgid "days"
-msgstr "दिन"
-
-#: syslog.php
-msgid "hour"
-msgstr "घंटा"
-
-#: syslog.php
-msgid "hours"
-msgstr "घंटे"
-
-#: syslog.php
-msgid "minute"
-msgstr "मिनट"
-
-#: syslog.php
-msgid "minutes"
-msgstr "मिनट"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "syslog_incoming में पंक्तियाँ"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Syslog तालिका आकार (डेटा + इंडेक्स)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Syslog प्रतिधारण"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "अलर्ट प्रतिधारण"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "अभी तक कोई रिकवरी गतिविधि दर्ज नहीं की गई है।"
-
-#: syslog.php
-msgid "created"
-msgstr "बनाया गया"
-
-#: syslog.php
-msgid "remaining"
-msgstr "शेष"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "प्रतिधारण स्थगित"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "नवीनतम प्रोसेसिंग रन"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "वितरित सिंक्रनाइज़ेशन"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "रिमोट कलेक्टर प्राप्तियां"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "स्टोरेज और प्रतिधारण"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "पार्टीशन स्वास्थ्य"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "पार्टीशन रखरखाव गतिविधि"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "हाल की विभाजन रखरखाव गतिविधि"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "पाइपलाइन स्वास्थ्य"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "समानांतर वर्कर्स"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "वर्कर प्रक्रियाएँ"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "प्रोसेसिंग चरण"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "नियम गतिविधि"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "प्रोसेस किए गए रिकॉर्ड"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "पोलिंग रनटाइम"
-
-#: syslog.php
-msgid "Started"
-msgstr "प्रारंभ"
-
-#: syslog.php
-msgid "Finished"
-msgstr "पूर्ण हुआ"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "न्यूनतम रनटाइम"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "औसत रनटाइम"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "अधिकतम रनटाइम"
-
-#: syslog.php
-msgid "State"
-msgstr "राज्य"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "कतारबद्ध रिकवरी रिकॉर्ड्स"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "सबसे पुराना लंबित"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "अंतिम सफल सिंक्रनाइज़ेशन"
-
-#: syslog.php
-msgid "Active"
-msgstr "सक्रिय"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "निष्क्रिय"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "रिकवरी वर्कर"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "अंतिम सिंक्रनाइज़ेशन त्रुटि"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "अंतिम बैच गणना"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "अंतिम प्राप्त रिकॉर्ड"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "रिमोट पोलर (Poller)"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "अज्ञात रिमोट पोलर (Poller)"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "अभी तक कोई रिमोट कलेक्टर रिकॉर्ड प्राप्त नहीं हुआ है।"
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "पार्टीशन रखरखाव अवरुद्ध"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "विभाजन रखरखाव रोक दिया गया है; डेटा लेखन dMaxValue सुरक्षा विभाजन में जारी रहेगा।"
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "दिनांक कवरेज"
-
-#: syslog.php
-msgid "Table"
-msgstr "तालिका"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "dMaxValue पंक्तियाँ (अनुमानित)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "dMaxValue आकार"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "विभाजन स्तर"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "सेटिंग्स में %s चयनित है और cli/upgrade_partitioning.php द्वारा तालिकाओं के पुनर्निर्माण के बाद प्रभावी होगा।"
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "अंतिम प्रयास"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "अंतिम सफल रखरखाव"
-
-#: syslog.php
-msgid "Complete"
-msgstr "पूर्ण"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "स्थगित (Deferred)"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "नवीनतम परिणाम"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "रिकवरी प्रगति"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "विवरण"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "परिणाम"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "रिकवरी"
-
-#: syslog.php
-msgid "When"
-msgstr "कब"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "अभी तक कोई विभाजन रखरखाव गतिविधि दर्ज नहीं की गई है। गतिविधि अगले पोलर (Poller) के चलने के बाद दिखाई देगी।"
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d बनाए गए, %d शेष, %d हटाए गए"
-
-#: syslog.php
-msgid "No action required."
-msgstr "कोई कार्रवाई आवश्यक नहीं।"
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "इनकमिंग बैकलॉग"
-
-#: syslog.php
-msgid "Processing"
-msgstr "प्रोसेसिंग"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "पार्टीशन रखरखाव"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "सिंक्रनाइज़ेशन"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "ध्यान देने की आवश्यकता है"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "स्वस्थ"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "प्रसंस्करण अक्षम"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "प्रोसेसिंग की प्रतीक्षा में"
-
-#: syslog.php
-msgid "Health"
-msgstr "स्वास्थ्य स्थिति"
-
-#: syslog.php
-msgid "Ready"
-msgstr "तैयार"
-
-#: syslog.php
-msgid "Sent"
-msgstr "भेजा गया"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "विफल; पुनः प्रयास लंबित"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "लंबित; अगली पोलर (Poller) जांच"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "अंतिम स्वास्थ्य जांच"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "ईमेल अधिसूचनाएं"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "अभी तक जांचा नहीं गया"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "अंतिम अधिसूचना भेजी गई"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "अंतिम प्राप्त लॉग"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "सबसे पुराना असंसाधित संदेश"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "नवीनतम रन में प्रोसेस किए गए रिकॉर्ड"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "चल रही वर्कर प्रक्रियाएँ"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "कॉन्फ़िगर की गई वर्कर प्रक्रियाएं"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "रिज़ॉल्व किए गए होस्ट"
-
-#: syslog.php
-msgid "Process"
-msgstr "प्रोसेस"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "संभाले गए रिकॉर्ड"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "रनटाइम"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "अभी तक प्रति प्रक्रिया कोई आंकड़े दर्ज नहीं किए गए हैं। वर्कर आंकड़े पहले समानांतर निष्पादन के बाद दिखाई देते हैं।"
-
-#: syslog.php
-msgid "Duration"
-msgstr "अवधि"
-
-#: syslog.php
-msgid "Phase"
-msgstr "चरण"
-
-#: syslog.php
-msgid "Records"
-msgstr "रिकॉर्ड"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "संदर्भ अपडेट"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "हटाने के नियम"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "अलर्ट मूल्यांकन"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "इनकमिंग स्थानांतरण"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "रिपोर्ट प्रोसेसिंग"
-
-#: syslog.php
-msgid "slowest"
-msgstr "सबसे धीमा"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "अभी तक कोई चरण समय दर्ज नहीं किया गया है। चरण समय अगले पोलर (Poller) के चलने के बाद दिखाई देते हैं।"
-
-#: syslog.php
-msgid "Last run"
-msgstr "अंतिम रन"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "नियम संसाधित किए गए"
-
-#: syslog.php
-msgid "Total"
-msgstr "कुल"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "अलर्ट नियम"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "नियम हटाएं"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "पिछले रन में सक्रिय हुआ"
-
-#: syslog.php
-msgid "Show more"
-msgstr "अधिक दिखाएं"
-
-#: syslog.php
-msgid "Show less"
-msgstr "कम दिखाएं"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "संवाद बॉक्स में खोलें"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "पृष्ठ से हटाएं"
 
 #: syslog.php
 msgid "Invalid refresh interval."
