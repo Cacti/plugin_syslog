@@ -245,8 +245,35 @@ function syslog_intropage_notice(string $text): string {
 }
 
 /**
+ * The stylesheet link for the Syslog panel content. Intropage loads only the
+ * shared Card API stylesheet, and css/intropage.css scopes every rule to the
+ * .syslogIntropagePanel wrapper so it cannot restyle the Intropage page.
+ *
+ * @return string The link element.
+ */
+function syslog_intropage_css_link(): string {
+	global $config;
+
+	$version = function_exists('plugin_syslog_version') ? (string) (plugin_syslog_version()['version'] ?? '') : '';
+
+	return "<link rel='stylesheet' href='" . html_escape(($config['url_path'] ?? '/') . 'plugins/syslog/css/intropage.css?v=' . rawurlencode($version)) . "'>";
+}
+
+/**
+ * Prefix panel content with the stylesheet link and wrap it in the scoping
+ * class the stylesheet's rules require.
+ *
+ * @param string $html The card body or notice HTML.
+ *
+ * @return string The panel HTML.
+ */
+function syslog_intropage_wrap(string $html): string {
+	return syslog_intropage_css_link() . '<div class="syslogIntropagePanel">' . $html . '</div>';
+}
+
+/**
  * Build the panel data and alarm for a rendered card body, falling back to a
- * notice when the body would not fit the Intropage data column.
+ * notice when the panel would not fit the Intropage data column.
  *
  * @param string $html     The rendered card body.
  * @param string $severity The card severity.
@@ -254,11 +281,13 @@ function syslog_intropage_notice(string $text): string {
  * @return array{data: string, alarm: string}
  */
 function syslog_intropage_result(string $html, string $severity): array {
-	if (strlen($html) > SYSLOG_INTROPAGE_MAX_HTML) {
-		$html = syslog_intropage_notice(__('This card is too large to show here.', 'syslog'));
+	$data = syslog_intropage_wrap($html);
+
+	if (strlen($data) > SYSLOG_INTROPAGE_MAX_HTML) {
+		$data = syslog_intropage_wrap(syslog_intropage_notice(__('This card is too large to show here.', 'syslog')));
 	}
 
-	return ['data' => $html, 'alarm' => syslog_intropage_alarm($severity)];
+	return ['data' => $data, 'alarm' => syslog_intropage_alarm($severity)];
 }
 
 /**
@@ -297,15 +326,15 @@ function syslog_intropage_connect(): bool {
  */
 function syslog_intropage_render(string $key, bool $connected): array {
 	if ($key === '') {
-		return ['data' => syslog_intropage_notice(__('This Syslog Status card no longer exists.', 'syslog')), 'alarm' => 'grey'];
+		return syslog_intropage_result(syslog_intropage_notice(__('This Syslog Status card no longer exists.', 'syslog')), 'none');
 	}
 
 	if (!$connected) {
-		return ['data' => syslog_intropage_notice(__('The Syslog database is unavailable.', 'syslog')), 'alarm' => 'grey'];
+		return syslog_intropage_result(syslog_intropage_notice(__('The Syslog database is unavailable.', 'syslog')), 'none');
 	}
 
 	if (!in_array($key, syslog_status_available_cards(), true)) {
-		return ['data' => syslog_intropage_notice(__('This card is not in use on this installation.', 'syslog')), 'alarm' => 'grey'];
+		return syslog_intropage_result(syslog_intropage_notice(__('This card is not in use on this installation.', 'syslog')), 'none');
 	}
 
 	return syslog_intropage_result(syslog_status_card_body($key), syslog_status_card_severity($key));

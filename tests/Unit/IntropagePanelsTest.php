@@ -230,15 +230,40 @@ it('maps card severities to Intropage alarms', function ($severity, $alarm) {
 	['none', 'grey'], ['', 'grey'], ['unknown', 'grey'],
 ]);
 
-it('replaces a card body that does not fit the panel data column', function () {
-	$small = syslog_intropage_result('<table></table>', 'up');
-	$large = syslog_intropage_result(str_repeat('x', SYSLOG_INTROPAGE_MAX_HTML + 1), 'down');
+it('links the scoped panel stylesheet with the plugin version', function () {
+	$GLOBALS['config']['url_path'] = '/monitor/';
 
-	expect($small)->toBe(['data' => '<table></table>', 'alarm' => 'green'])
-		->and(strlen(syslog_intropage_result(str_repeat('x', SYSLOG_INTROPAGE_MAX_HTML), 'up')['data']))->toBe(SYSLOG_INTROPAGE_MAX_HTML)
+	expect(syslog_intropage_css_link())->toBe("<link rel='stylesheet' href='/monitor/plugins/syslog/css/intropage.css?v=" . plugin_syslog_version()['version'] . "'>")
+		->and(plugin_syslog_version()['version'])->not->toBe('')
+		->and(is_file(dirname(__DIR__, 2) . '/css/intropage.css'))->toBeTrue();
+});
+
+it('keeps every rule of the linked stylesheet scoped to the panel wrapper', function () {
+	$css = preg_replace('#/\*.*?\*/#s', '', plugin_test_read_source('css/intropage.css'));
+
+	preg_match_all('/([^{}]+)\{/', $css, $blocks);
+
+	expect($blocks[1])->not->toBeEmpty();
+
+	foreach ($blocks[1] as $selectors) {
+		foreach (explode(',', $selectors) as $selector) {
+			expect(trim($selector))->toStartWith('.syslogIntropagePanel');
+		}
+	}
+});
+
+it('replaces a card body that does not fit the panel data column', function () {
+	$wrapper = strlen(syslog_intropage_wrap(''));
+	$small   = syslog_intropage_result('<table></table>', 'up');
+	$fits    = syslog_intropage_result(str_repeat('x', SYSLOG_INTROPAGE_MAX_HTML - $wrapper), 'up');
+	$large   = syslog_intropage_result(str_repeat('x', SYSLOG_INTROPAGE_MAX_HTML - $wrapper + 1), 'down');
+
+	expect($small)->toBe(['data' => syslog_intropage_css_link() . '<div class="syslogIntropagePanel"><table></table></div>', 'alarm' => 'green'])
+		->and(strlen($fits['data']))->toBe(SYSLOG_INTROPAGE_MAX_HTML)
 		->and($large['alarm'])->toBe('red')
 		->and($large['data'])->toContain('This card is too large to show here.')
 		->and($large['data'])->toContain('/cacti/plugins/syslog/syslog.php?tab=status')
+		->and(substr_count($large['data'], '<link'))->toBe(1)
 		->and(strlen($large['data']))->toBeLessThan(1000);
 });
 
@@ -261,6 +286,11 @@ it('shows a grey notice for unknown, disconnected and unused cards', function ()
 		->and($offline['data'])->toContain('The Syslog database is unavailable.')
 		->and($unused['alarm'])->toBe('grey')
 		->and($unused['data'])->toContain('This card is not in use on this installation.');
+
+	foreach ([$unknown, $offline, $unused] as $result) {
+		expect(substr_count($result['data'], '<link'))->toBe(1)
+			->and($result['data'])->toStartWith(syslog_intropage_css_link() . '<div class="syslogIntropagePanel">');
+	}
 });
 
 it('saves the card body without the Status card chrome for the requested user', function () {
@@ -279,6 +309,7 @@ it('saves the card body without the Status card chrome for the requested user', 
 		->and($panel['data'])->toContain('Worker processes running')
 		->and($panel['data'])->not->toContain('ccCardHeader')
 		->and($panel['data'])->not->toContain('ccTool')
+		->and(substr_count($panel['data'], '<link'))->toBe(1)
 		->and($GLOBALS['__intropage']['saved'][1][1])->toBe(3)
 		->and($GLOBALS['__intropage']['saved'][1][0]['data'])->toContain('no longer exists');
 

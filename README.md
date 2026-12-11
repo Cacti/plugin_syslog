@@ -154,6 +154,10 @@ of the Syslog **Dashboard** tab are not registered.
   not the main data collector) the panel shows a "not in use" notice with a
   grey alarm.
 - The panels have no Site filter and declare no request variables.
+- Intropage loads only the shared Card API stylesheet, so each panel starts
+  with one link to `css/intropage.css`. Every rule in that file is scoped to
+  the panel's `syslogIntropagePanel` wrapper, so it does not restyle the
+  Intropage page.
 - Syslog registers the panels on install, checks them on every main data
   collector poller run (a stored hash makes this cheap when nothing changed),
   and removes them on uninstall. Registrations are stored in Cacti's

@@ -1,0 +1,95 @@
+/*
+ +-------------------------------------------------------------------------+
+ | Copyright (C) 2004-2026 The Cacti Group                                 |
+ |                                                                         |
+ | This program is free software; you can redistribute it and/or           |
+ | modify it under the terms of the GNU General Public License             |
+ | as published by the Free Software Foundation; either version 2          |
+ | of the License, or (at your option) any later version.                  |
+ |                                                                         |
+ | This program is distributed in the hope that it will be useful,         |
+ | but WITHOUT ANY WARRANTY; without even the implied warranty of          |
+ | MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the           |
+ | GNU General Public License for more details.                            |
+ +-------------------------------------------------------------------------+
+ | Cacti: The Complete RRDTool-based Graphing Solution                     |
+ +-------------------------------------------------------------------------+
+ | This code is designed, written, and maintained by the Cacti Group. See  |
+ | about.php and/or the AUTHORS file for specific developer information.   |
+ +-------------------------------------------------------------------------+
+ | http://www.cacti.net/                                                   |
+ +-------------------------------------------------------------------------+
+*/
+
+/* Syslog Status card content inside Intropage panels (includes/intropage.php).
+   Intropage loads only the shared Card API stylesheet, so the Status card body
+   rules from css/search.css are repeated here, every one scoped to the
+   .syslogIntropagePanel wrapper so nothing leaks into the Intropage page. The
+   colors derive from currentColor and follow every Cacti theme. */
+.syslogIntropagePanel {
+	font-variant-numeric: tabular-nums;
+}
+
+.syslogIntropagePanel .syslogStatusTable {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 12px;
+}
+
+.syslogIntropagePanel .syslogStatusTable th,
+.syslogIntropagePanel .syslogStatusTable td {
+	padding: 7px 8px;
+	text-align: left;
+	vertical-align: top;
+	overflow-wrap: anywhere;
+}
+
+.syslogIntropagePanel .syslogStatusTable thead th {
+	font-weight: 600;
+	white-space: nowrap;
+	border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.syslogIntropagePanel .syslogStatusTable tbody th {
+	font-weight: normal;
+}
+
+.syslogIntropagePanel .syslogStatusTable tbody tr + tr > th,
+.syslogIntropagePanel .syslogStatusTable tbody tr + tr > td {
+	border-top: 1px solid color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.syslogIntropagePanel .syslogStatusKv th.syslogStatusKvLabel {
+	width: 45%;
+	font-weight: normal;
+	color: inherit;
+	opacity: 0.72;
+}
+
+.syslogIntropagePanel .syslogStatusKv td {
+	font-weight: 600;
+}
+
+.syslogIntropagePanel .syslogStatusRuleDetail {
+	color: inherit;
+	opacity: 0.78;
+}
+
+.syslogIntropagePanel .syslogStatusEmpty {
+	color: inherit;
+	opacity: 0.65;
+	font-style: italic;
+}
+
+.syslogIntropagePanel .syslogStatusNote {
+	margin: 8px 2px 2px;
+	padding: 8px 10px;
+	border-radius: 6px;
+	border-inline-start: 3px solid var(--search-accent, #276448);
+	background: color-mix(in srgb, var(--search-accent, #276448) 10%, transparent);
+	font-size: 12px;
+}
+
+.syslogIntropagePanel .syslogStatusNoteLabel {
+	font-weight: 600;
+}
