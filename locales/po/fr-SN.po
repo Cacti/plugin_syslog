@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: French (Senegal)\n"
@@ -313,12 +313,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "Le partitionnement %s avec %s jours de rétention et une fenêtre de pré-création de %s jours nécessite %s partitions par table, ce qui dépasse la limite de %s partitions de ce serveur de base de données. Réduisez la rétention, raccourcissez la fenêtre de pré-création ou choisissez le partitionnement quotidien."
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "Quotidien"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "Horaire"
 
@@ -865,10 +865,98 @@ msgstr "Annuler"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "Actualiser"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "Enregistrements traités lors de la dernière exécution"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "Synchronisation distribuée"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "Activité récente de maintenance des partitions"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "Processus de travail configurés"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "Activité récente de maintenance des partitions"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "État Syslog"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "La durée de rétention Syslog n'est pas valide."
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "Bibliothèque de diagrammes indisponible sur cette installation Cacti."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1027,13 +1115,14 @@ msgstr "Samedi et dimanche"
 msgid "Every day"
 msgstr "Chaque jour"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "Désactivé"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "Aucun"
 
@@ -1437,7 +1526,8 @@ msgstr "%d mois"
 msgid "%d Year"
 msgstr "%d année"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "Jamais"
 
@@ -1643,7 +1733,7 @@ msgstr "Une position de panneau valide est requise."
 msgid "A title of up to 128 characters is required."
 msgstr "Un titre comportant jusqu'à 128 caractères est requis."
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "Glisser pour réorganiser la carte"
 
@@ -1915,6 +2005,487 @@ msgstr "Nom du tableau de bord"
 msgid "Name"
 msgstr "Nom"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "secondes"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "Indisponible"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "les messages non traités datent de %s"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "file d'attente entrante de %s messages"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "jour"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "jours"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "heure"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "heures"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "minute"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "minutes"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "Lignes dans syslog_incoming"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Taille de la table Syslog (données + index)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Rétention Syslog"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "Rétention des alertes"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "Aucune activité de récupération enregistrée pour le moment."
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "créé"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "restant"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "rétention reportée"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "Dernière exécution de traitement"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "Synchronisation distribuée"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "Accusés de réception du collecteur distant"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "Stockage et rétention"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "Santé des partitions"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "Activité de maintenance des partitions"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "Activité récente de maintenance des partitions"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "État du pipeline"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "Processus parallèles"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "Processus de travail"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "Phases de traitement"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "Activité de la règle"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "Enregistrements traités"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "Durée d'exécution de la collecte"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "Commencé"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "Terminé"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "Durée d'exécution minimale"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "Temps d'exécution moyen"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "Durée d'exécution maximale"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "État"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "Enregistrements de récupération en file d'attente"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "Plus ancien en attente"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "Dernière synchronisation réussie"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "Actif"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "Inactif"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "Processus de rétablissement"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "Dernière erreur de synchronisation"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "Nombre du dernier lot"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "Dernier enregistrement reçu"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "Agent de collecte distant"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "Agent de collecte distant inconnu"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "Aucun enregistrement de collecteur distant n'a encore été reçu."
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "Maintenance des partitions bloquée"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "La maintenance des partitions est arrêtée ; les écritures continuent dans la partition de sécurité dMaxValue."
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "Couverture des dates"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "Tableau"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "lignes dMaxValue (estimées)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "taille dMaxValue"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "Niveau de partitionnement"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "%s est sélectionné dans les Paramètres et prend effet après la reconstruction des tables par cli/upgrade_partitioning.php."
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "Dernière tentative"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "Dernière maintenance réussie"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "Terminé"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "Différé"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "Dernier résultat"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "Progression du rétablissement"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "Détails"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "Résultat"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "Récupération"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "Quand"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "Aucune activité de maintenance de partition enregistrée pour le moment. L'activité apparaîtra après la prochaine exécution de l'agent de collecte."
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d créé(s), %d restant(s), %d purgé(s)"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "Aucune action requise."
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "Arriéré entrant"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "Traitement en cours"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Maintenance des partitions"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "Synchronisation"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "Attention requise"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "Sain"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "Traitement désactivé"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "En attente de traitement"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "Santé"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "Prêt"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "Envoyé"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "Échec ; nouvelle tentative en attente"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "En attente ; prochaine vérification de l'agent de collecte"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "Dernier contrôle de santé"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "Notifications par e-mail"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "Pas encore vérifié"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "Dernière notification envoyée"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "Dernier journal reçu"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "Message non traité le plus ancien"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "Enregistrements traités lors de la dernière exécution"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "Processus de travail en cours d'exécution"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "Processus de travail configurés"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "Hôtes résolus"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "Processus"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "Enregistrements pris en charge"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "Temps"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "Aucune statistique par processus enregistrée pour le moment. Les statistiques des processus de travail apparaîtront après la première exécution en parallèle."
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "Durée"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "Phase"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "Enregistrements"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "Mises à jour des références"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "Règles de suppression"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "Évaluation des alertes"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "Transfert entrant"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "Traitement des rapports"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "le plus lent"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "Aucun temps de phase enregistré pour le moment. Les temps de phase apparaîtront après la prochaine exécution de l'agent de collecte."
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "Dernière exécution"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "Règles traitées"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "Total"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "Règles d'alerte"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "Supprimer les règles"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "Déclenché lors de la dernière exécution"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "Afficher plus"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "Afficher moins"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "Ouvrir dans une boîte de dialogue"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "Retirer de la page"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "Seuils dépassés"
@@ -2007,482 +2578,6 @@ msgstr "État Syslog"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "Alerte sélectionnée"
-
-#: syslog.php
-msgid "seconds"
-msgstr "secondes"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "Indisponible"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "les messages non traités datent de %s"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "file d'attente entrante de %s messages"
-
-#: syslog.php
-msgid "day"
-msgstr "jour"
-
-#: syslog.php
-msgid "days"
-msgstr "jours"
-
-#: syslog.php
-msgid "hour"
-msgstr "heure"
-
-#: syslog.php
-msgid "hours"
-msgstr "heures"
-
-#: syslog.php
-msgid "minute"
-msgstr "minute"
-
-#: syslog.php
-msgid "minutes"
-msgstr "minutes"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "Lignes dans syslog_incoming"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Taille de la table Syslog (données + index)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Rétention Syslog"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "Rétention des alertes"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "Aucune activité de récupération enregistrée pour le moment."
-
-#: syslog.php
-msgid "created"
-msgstr "créé"
-
-#: syslog.php
-msgid "remaining"
-msgstr "restant"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "rétention reportée"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "Dernière exécution de traitement"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "Synchronisation distribuée"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "Accusés de réception du collecteur distant"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "Stockage et rétention"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "Santé des partitions"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "Activité de maintenance des partitions"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "Activité récente de maintenance des partitions"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "État du pipeline"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "Processus parallèles"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "Processus de travail"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "Phases de traitement"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "Activité de la règle"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "Enregistrements traités"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "Durée d'exécution de la collecte"
-
-#: syslog.php
-msgid "Started"
-msgstr "Commencé"
-
-#: syslog.php
-msgid "Finished"
-msgstr "Terminé"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "Durée d'exécution minimale"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "Temps d'exécution moyen"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "Durée d'exécution maximale"
-
-#: syslog.php
-msgid "State"
-msgstr "État"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "Enregistrements de récupération en file d'attente"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "Plus ancien en attente"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "Dernière synchronisation réussie"
-
-#: syslog.php
-msgid "Active"
-msgstr "Actif"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "Inactif"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "Processus de rétablissement"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "Dernière erreur de synchronisation"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "Nombre du dernier lot"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "Dernier enregistrement reçu"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "Agent de collecte distant"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "Agent de collecte distant inconnu"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "Aucun enregistrement de collecteur distant n'a encore été reçu."
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "Maintenance des partitions bloquée"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "La maintenance des partitions est arrêtée ; les écritures continuent dans la partition de sécurité dMaxValue."
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "Couverture des dates"
-
-#: syslog.php
-msgid "Table"
-msgstr "Tableau"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "lignes dMaxValue (estimées)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "taille dMaxValue"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "Niveau de partitionnement"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "%s est sélectionné dans les Paramètres et prend effet après la reconstruction des tables par cli/upgrade_partitioning.php."
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "Dernière tentative"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "Dernière maintenance réussie"
-
-#: syslog.php
-msgid "Complete"
-msgstr "Terminé"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "Différé"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "Dernier résultat"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "Progression du rétablissement"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "Détails"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "Résultat"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "Récupération"
-
-#: syslog.php
-msgid "When"
-msgstr "Quand"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "Aucune activité de maintenance de partition enregistrée pour le moment. L'activité apparaîtra après la prochaine exécution de l'agent de collecte."
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d créé(s), %d restant(s), %d purgé(s)"
-
-#: syslog.php
-msgid "No action required."
-msgstr "Aucune action requise."
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "Arriéré entrant"
-
-#: syslog.php
-msgid "Processing"
-msgstr "Traitement en cours"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "Maintenance des partitions"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "Synchronisation"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "Attention requise"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "Sain"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "Traitement désactivé"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "En attente de traitement"
-
-#: syslog.php
-msgid "Health"
-msgstr "Santé"
-
-#: syslog.php
-msgid "Ready"
-msgstr "Prêt"
-
-#: syslog.php
-msgid "Sent"
-msgstr "Envoyé"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "Échec ; nouvelle tentative en attente"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "En attente ; prochaine vérification de l'agent de collecte"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "Dernier contrôle de santé"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "Notifications par e-mail"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "Pas encore vérifié"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "Dernière notification envoyée"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "Dernier journal reçu"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "Message non traité le plus ancien"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "Enregistrements traités lors de la dernière exécution"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "Processus de travail en cours d'exécution"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "Processus de travail configurés"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "Hôtes résolus"
-
-#: syslog.php
-msgid "Process"
-msgstr "Processus"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "Enregistrements pris en charge"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "Temps"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "Aucune statistique par processus enregistrée pour le moment. Les statistiques des processus de travail apparaîtront après la première exécution en parallèle."
-
-#: syslog.php
-msgid "Duration"
-msgstr "Durée"
-
-#: syslog.php
-msgid "Phase"
-msgstr "Phase"
-
-#: syslog.php
-msgid "Records"
-msgstr "Enregistrements"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "Mises à jour des références"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "Règles de suppression"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "Évaluation des alertes"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "Transfert entrant"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "Traitement des rapports"
-
-#: syslog.php
-msgid "slowest"
-msgstr "le plus lent"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "Aucun temps de phase enregistré pour le moment. Les temps de phase apparaîtront après la prochaine exécution de l'agent de collecte."
-
-#: syslog.php
-msgid "Last run"
-msgstr "Dernière exécution"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "Règles traitées"
-
-#: syslog.php
-msgid "Total"
-msgstr "Total"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "Règles d'alerte"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "Supprimer les règles"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "Déclenché lors de la dernière exécution"
-
-#: syslog.php
-msgid "Show more"
-msgstr "Afficher plus"
-
-#: syslog.php
-msgid "Show less"
-msgstr "Afficher moins"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "Ouvrir dans une boîte de dialogue"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "Retirer de la page"
 
 #: syslog.php
 msgid "Invalid refresh interval."
