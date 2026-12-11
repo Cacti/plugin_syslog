@@ -58,6 +58,9 @@ function intropage_panels_test_stubs(): void {
 	}
 
 	$GLOBALS['__intropage'] = ['registered' => [], 'unregistered' => [], 'plugin_removed' => [], 'saved' => []];
+
+	// The Syslog User realm (plugin_realms id 42); is_realm_allowed() defaults to true.
+	test_override('db_fetch_cell_prepared', fn ($sql, $params) => $params === ['syslog', 'syslog.php'] ? 42 : '');
 }
 
 /** Serve settings from $settings and record set_config_option() writes. */
@@ -110,7 +113,7 @@ it('defines one valid panel per Syslog Status card', function () {
 			->and(strlen($panel['width']))->toBeLessThanOrEqual(20)
 			->and($panel['update_func'])->toBe('syslog_intropage_update')
 			->and(function_exists($panel['update_func']))->toBeTrue()
-			->and($panel['level'])->toBe(0)
+			->and($panel['level'])->toBe(1)
 			->and($panel['request_vars'])->toBe([])
 			->and($panel['include_file'])->toBe('plugins/syslog/includes/intropage.php')
 			->and($panel['height'])->toBe('normal');
@@ -339,7 +342,7 @@ it('fits a long table card into a normal panel with a +N more link', function ()
 
 	$dashboard = syslog_status_card_body('worker_processes');
 
-	syslog_intropage_update(['id' => 9, 'panel_id' => 'syslog_status_worker_processes', 'height' => 'normal'], 0);
+	syslog_intropage_update(['id' => 9, 'panel_id' => 'syslog_status_worker_processes', 'height' => 'normal'], 2);
 
 	$data = $GLOBALS['__intropage']['saved'][0][0]['data'];
 
@@ -356,12 +359,12 @@ it('saves the card body without the Status card chrome for the requested user', 
 	syslog_intropage_connect(fn () => true);
 	$GLOBALS['syslogdb_default'] = 'syslog';
 
-	syslog_intropage_update(['id' => 7, 'panel_id' => 'syslog_status_workers'], 0);
+	syslog_intropage_update(['id' => 7, 'panel_id' => 'syslog_status_workers'], 2);
 	syslog_intropage_update(['id' => 8, 'panel_id' => 'syslog_status_missing'], 3);
 
 	[$panel, $user_id] = $GLOBALS['__intropage']['saved'][0];
 
-	expect($user_id)->toBe(0)
+	expect($user_id)->toBe(2)
 		->and($panel['id'])->toBe(7)
 		->and($panel['alarm'])->toBe('grey')
 		->and($panel['data'])->toContain('Worker processes running')
@@ -385,8 +388,8 @@ it('keeps every panel unavailable after the Syslog schema repair fails', functio
 		return false;
 	}))->toBeFalse();
 
-	syslog_intropage_update(['id' => 1, 'panel_id' => 'syslog_status_workers'], 0);
-	syslog_intropage_update(['id' => 2, 'panel_id' => 'syslog_status_storage'], 0);
+	syslog_intropage_update(['id' => 1, 'panel_id' => 'syslog_status_workers'], 2);
+	syslog_intropage_update(['id' => 2, 'panel_id' => 'syslog_status_storage'], 2);
 
 	expect($calls)->toBe(1)
 		->and(array_column(array_column($GLOBALS['__intropage']['saved'], 0), 'alarm'))->toBe(['grey', 'grey']);
@@ -398,4 +401,71 @@ it('keeps every panel unavailable after the Syslog schema repair fails', functio
 
 	unset($GLOBALS['syslog_cnn']);
 	syslog_intropage_connect(fn () => true);
+});
+
+it('shows a grey permission notice to users without the Syslog User realm', function () {
+	intropage_panels_test_stubs();
+	syslog_intropage_connect(fn () => true);
+	$checks = [];
+	test_override('is_realm_allowed', function ($realm, $check_user) use (&$checks) {
+		$checks[] = [$realm, $check_user];
+
+		return $check_user === 2;
+	});
+
+	syslog_intropage_update(['id' => 1, 'panel_id' => 'syslog_status_workers'], 3);
+	syslog_intropage_update(['id' => 2, 'panel_id' => 'syslog_status_workers'], 0);
+	syslog_intropage_update(['id' => 3, 'panel_id' => 'syslog_status_workers'], 2);
+
+	$saved = $GLOBALS['__intropage']['saved'];
+
+	expect($checks)->toBe([[142, 3], [142, 2]])
+		->and(array_column($saved, 1))->toBe([3, 0, 2]);
+
+	foreach ([0, 1] as $denied) {
+		expect($saved[$denied][0]['alarm'])->toBe('grey')
+			->and($saved[$denied][0]['data'])->toContain('You do not have permission to view Syslog.')
+			->and($saved[$denied][0]['data'])->not->toContain('syslogStatusTable');
+	}
+
+	expect($saved[2][0]['data'])->toContain('Worker processes running');
+});
+
+it('denies every user when the Syslog User realm is not registered', function () {
+	test_override('db_fetch_cell_prepared', fn () => false);
+
+	expect(syslog_intropage_realm_allowed('syslog.php', 2))->toBeFalse();
+});
+
+it('drops the shared system data and keeps disabled panels disabled when the level changes', function () {
+	intropage_panels_test_stubs();
+	$settings = [];
+	intropage_panels_test_settings($settings);
+	$registered = [];
+	$rows       = array_map(fn ($row) => $row + ['level' => 1, 'enabled' => 1], intropage_panels_test_rows());
+	$rows[0]    = ['level' => 0, 'enabled' => 1] + $rows[0];
+	$rows[1]    = ['level' => 0, 'enabled' => 0] + $rows[1];
+	test_override('intropage_get_panel_registrations', fn () => $rows);
+	test_override('intropage_register_panel', function ($panel) use (&$registered) {
+		$registered[$panel['panel_id']] = $panel;
+
+		return true;
+	});
+	test_override('db_fetch_assoc_prepared', fn ($sql, $params) => $params === ['syslog_status_latest_run', 0] ? [['id' => 31], ['id' => 32]] : []);
+
+	syslog_intropage_sync(true);
+
+	$writes = array_values(array_filter($GLOBALS['__test_db_calls'], fn ($call) => $call['fn'] === 'db_execute_prepared'));
+
+	expect($registered['syslog_status_latest_run']['level'])->toBe(1)
+		->and($registered['syslog_status_latest_run']['enabled'])->toBeTrue()
+		->and($registered['syslog_status_replication']['enabled'])->toBeFalse()
+		->and($registered['syslog_status_storage']['enabled'])->toBeTrue()
+		->and(array_column($writes, 'params'))->toBe([
+			[31], [32], ['syslog_status_latest_run', 0],
+			['syslog_status_replication', 0],
+		])
+		->and($writes[0]['sql'])->toContain('DELETE FROM plugin_intropage_panel_dashboard')
+		->and($writes[2]['sql'])->toContain('DELETE FROM plugin_intropage_panel_data')
+		->and($writes[2]['sql'])->toContain('user_id = ?');
 });

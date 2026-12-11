@@ -73,7 +73,7 @@ function syslog_intropage_panels(): array {
 			'name'         => syslog_intropage_truncate($names[$key] ?? $card['title'], 30),
 			'description'  => syslog_intropage_truncate($descriptions[$key] ?? $card['title'], 200),
 			'class'        => 'syslog',
-			'level'        => defined('PANEL_SYSTEM') ? PANEL_SYSTEM : 0,
+			'level'        => defined('PANEL_USER') ? PANEL_USER : 1,
 			'width'        => 'quarter-panel',
 			'height'       => 'normal',
 			'refresh'      => 300,
@@ -132,17 +132,28 @@ function syslog_intropage_sync(bool $force = false): void {
 		return;
 	}
 
-	$ok      = true;
-	$defined = [];
+	$ok       = true;
+	$defined  = [];
+	$existing = array_column($current, null, 'panel_id');
 
 	foreach ($panels as $panel) {
-		$defined[] = $panel['panel_id'];
-		$result    = intropage_register_panel($panel);
+		$panel_id  = $panel['panel_id'];
+		$defined[] = $panel_id;
+		$previous  = $existing[$panel_id] ?? null;
+
+		// Keep a panel an administrator disabled in Intropage disabled.
+		if (is_array($previous) && isset($previous['enabled'])) {
+			$panel['enabled'] = !empty($previous['enabled']);
+		}
+
+		$result = intropage_register_panel($panel);
 
 		if ($result !== true) {
 			$ok = false;
 
-			cacti_log('WARNING: Unable to register Intropage panel ' . $panel['panel_id'] . ': ' . (is_array($result) ? implode(' ', $result) : 'unknown error'), false, 'SYSLOG');
+			cacti_log('WARNING: Unable to register Intropage panel ' . $panel_id . ': ' . (is_array($result) ? implode(' ', $result) : 'unknown error'), false, 'SYSLOG');
+		} elseif (is_array($previous) && (int) ($previous['level'] ?? $panel['level']) !== (int) $panel['level']) {
+			syslog_intropage_drop_system_data($panel_id);
 		}
 	}
 
@@ -157,6 +168,35 @@ function syslog_intropage_sync(bool $force = false): void {
 	if ($ok) {
 		set_config_option('syslog_intropage_sync', $hash);
 	}
+}
+
+/**
+ * Drop the shared data row (user 0) a panel kept while it was a system panel,
+ * together with the dashboard placements that point at it, so the rendering
+ * made without a realm check is not served after the panel became per user.
+ * Intropage's registration apply only adds the new owner's row.
+ *
+ * @param string $panel_id The Intropage panel id.
+ *
+ * @return void
+ */
+function syslog_intropage_drop_system_data(string $panel_id): void {
+	$rows = db_fetch_assoc_prepared('SELECT id
+		FROM plugin_intropage_panel_data
+		WHERE panel_id = ?
+		AND user_id = ?',
+		[$panel_id, 0]);
+
+	foreach (is_array($rows) ? $rows : [] as $row) {
+		db_execute_prepared('DELETE FROM plugin_intropage_panel_dashboard
+			WHERE panel_id = ?',
+			[(int) $row['id']]);
+	}
+
+	db_execute_prepared('DELETE FROM plugin_intropage_panel_data
+		WHERE panel_id = ?
+		AND user_id = ?',
+		[$panel_id, 0]);
 }
 
 /**
@@ -359,6 +399,30 @@ function syslog_intropage_render(string $key, bool $connected, int $lines = 5): 
 }
 
 /**
+ * Whether a user holds one of this plugin's realms, directly or through a
+ * user group. Works without a session, so the poller can check any user.
+ *
+ * @param string $file    The realm's file (syslog.php for Syslog User).
+ * @param int    $user_id The user to check.
+ *
+ * @return bool
+ */
+function syslog_intropage_realm_allowed(string $file, int $user_id): bool {
+	$realm = (int) db_fetch_cell_prepared('SELECT id
+		FROM plugin_realms
+		WHERE plugin = ?
+		AND file = ?',
+		['syslog', $file]);
+
+	if ($realm <= 0 || $user_id <= 0) {
+		return false;
+	}
+
+	// Plugin realms are stored in the auth tables offset by 100.
+	return (bool) is_realm_allowed($realm + 100, $user_id);
+}
+
+/**
  * Intropage update_func shared by every Syslog Status panel.
  *
  * @param array $panel   The Intropage panel row merged with its definition.
@@ -367,8 +431,13 @@ function syslog_intropage_render(string $key, bool $connected, int $lines = 5): 
  * @return void
  */
 function syslog_intropage_update(array $panel, int $user_id): void {
-	$key    = syslog_intropage_card_key((string) ($panel['panel_id'] ?? ''));
-	$result = syslog_intropage_render($key, $key !== '' && syslog_intropage_connect(), syslog_intropage_lines($panel, $user_id));
+	$key = syslog_intropage_card_key((string) ($panel['panel_id'] ?? ''));
+
+	if ($key !== '' && !syslog_intropage_realm_allowed('syslog.php', $user_id)) {
+		$result = syslog_intropage_result(syslog_intropage_notice(__('You do not have permission to view Syslog.', 'syslog')), 'none');
+	} else {
+		$result = syslog_intropage_render($key, $key !== '' && syslog_intropage_connect(), syslog_intropage_lines($panel, $user_id));
+	}
 
 	$panel['data']  = $result['data'];
 	$panel['alarm'] = $result['alarm'];

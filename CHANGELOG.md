@@ -6,6 +6,7 @@
 
 --- 5.0 ---
 
+* security: Intropage panels for the Syslog Status cards are now per-user panels that show Syslog data only to users with the Syslog User realm, instead of one system rendering shown to anyone granted the panel in Intropage; the shared rendering and its dashboard placements are removed when existing installs re-register, and panels disabled in Intropage stay disabled
 * feature: Add an Emerald theme stylesheet (css/emerald.css) that matches the Emerald core theme's www.cacti.net palette
 * security: Require a CSRF-checked POST for saving, bulk actions and imports on the Alert, Removal, Report and Device Alert Rule pages and the Saved Search and Dashboard administration pages, and for saved search, dashboard and view default changes on the Syslog page; a GET request now changes nothing
 * security: Refuse saved search template and dashboard saves and deletes on a Remote Data Collector whose rules are synchronized from the main data collector, as imports already were
