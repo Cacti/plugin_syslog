@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-26 18:57+0000\n"
 "Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
 "Language-Team: Croatian <developers@cacti.net>\n"
@@ -312,12 +312,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "%s particioniranje s %s dana zadržavanja i okvirom za unaprijed stvorene particije od %s dana zahtijeva %s particija po tablici, što premašuje ograničenje ovog poslužitelja baze podataka od %s particija. Smanjite zadržavanje, skratite okvir za unaprijed stvorene particije ili odaberite Dnevno particioniranje."
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "Dnevno"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "Svaki sat"
 
@@ -864,10 +864,98 @@ msgstr "Odustani"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "Osvježi"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "Zapisi obrađeni u posljednjem pokretanju"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "Distribuirana sinkronizacija"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "Nedavna aktivnost održavanja particija"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "Konfigurirani radni procesi"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "Nedavna aktivnost održavanja particija"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Status sustava Syslog"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Razdoblje zadržavanja za Syslog nije valjano."
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "Biblioteka grafikona nije dostupna u ovoj instalaciji sustava Cacti."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1026,13 +1114,14 @@ msgstr "Subota i nedjelja"
 msgid "Every day"
 msgstr "Svaki dan"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "Onemogućeno"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "Nijedan"
 
@@ -1436,7 +1525,8 @@ msgstr "%d mjeseci"
 msgid "%d Year"
 msgstr "%d godina"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "Nikad"
 
@@ -1642,7 +1732,7 @@ msgstr "Potreban je valjan položaj okna."
 msgid "A title of up to 128 characters is required."
 msgstr "Potreban je naslov duljine do 128 znakova."
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "Povucite za promjenu redoslijeda kartice"
 
@@ -1914,6 +2004,487 @@ msgstr "Naziv nadzorne ploče"
 msgid "Name"
 msgstr "Naziv"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "sekunde"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "Nedostupno"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "neobrađene poruke stare su %s"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "dolazni zaostatak od %s poruka"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "dan"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "dani"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "sat"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "sati"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "minuta"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "minute"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "Redci u syslog_incoming"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Veličina Syslog tablice (podaci + indeksi)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Zadržavanje Syslog podataka"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "Zadržavanje upozorenja"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "Još nije zabilježena aktivnost oporavka."
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "stvoreno"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "preostalo"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "zadržavanje odgođeno"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "Najnovije izvođenje obrade"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "Distribuirana sinkronizacija"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "Potvrde udaljenih prikupljača"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "Pohrana i zadržavanje"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "Stanje particija"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "Aktivnost održavanja particija"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "Nedavna aktivnost održavanja particija"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "Stanje tijeka obrade"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "Paralelni radni procesi"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "Radni procesi"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "Faze obrade"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "Aktivnost pravila"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "Obrađeni zapisi"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "Trajanje prozivanja"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "Pokrenuto"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "Dovršeno"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "Najkraće trajanje"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "Prosječno trajanje"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "Najdulje trajanje"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "Županija / savezna država"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "Zapisi oporavka u redu čekanja"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "Najstariji na čekanju"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "Posljednja uspješna sinkronizacija"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "Aktivno"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "Neaktivno"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "Radni proces za oporavak"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "Posljednja pogreška sinkronizacije"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "Broj stavki u posljednjoj skupini"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "Posljednji primljeni zapis"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "Udaljeni poller"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "Nepoznati udaljeni poller"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "Još nisu primljeni zapisi udaljenog sakupljača."
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "Održavanje particija blokirano"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "Održavanje particija je zaustavljeno; zapisivanje se nastavlja u sigurnosnu particiju dMaxValue."
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "Pokrivenost datumima"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "Tablica"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "Retci u dMaxValue (procijenjeno)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "Veličina dMaxValue"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "Razina particioniranja"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "%s je odabrano u Postavkama i stupa na snagu nakon što cli/upgrade_partitioning.php ponovno izgradi tablice."
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "Posljednji pokušaj"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "Posljednje uspješno održavanje"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "Dovršeno"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "Odgođeno"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "Najnoviji ishod"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "Napredak oporavka"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "Pojedinosti"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "Ishod"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "Oporavak"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "Kada"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "Još nije zabilježena nijedna aktivnost održavanja particija. Aktivnost će se pojaviti nakon sljedećeg pokretanja pollera."
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d stvoreno, %d preostalo, %d uklonjeno"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "Nije potrebna nikakva radnja."
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "Dolazni zaostatak"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "Obrada"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Održavanje particija"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "Sinkronizacija"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "Potrebna pozornost"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "Ispravno"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "Obrada onemogućena"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "Čekanje na obradu"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "Zdravlje"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "Spremno"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "Poslano"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "Neuspjelo; ponovni pokušaj na čekanju"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "Na čekanju; sljedeća provjera pollera"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "Posljednja provjera ispravnosti"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "Obavijesti e-poštom"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "Još nije provjereno"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "Posljednja poslana obavijest"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "Posljednji primljeni zapisnik"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "Najstarija neobrađena poruka"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "Zapisi obrađeni u posljednjem pokretanju"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "Aktivni radni procesi"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "Konfigurirani radni procesi"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "Razriješena računala"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "Proces"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "Obrađeni zapisi"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "Vrijeme izvođenja"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "Još nisu zabilježene statistike po procesu. Statistika radnih procesa pojavit će se nakon prvog paralelnog pokretanja."
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "Trajanje"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "Faza"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "Zapisi"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "Ažuriranja referenci"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "Pravila uklanjanja"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "Procjena uzbuna"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "Dolazni prijenos"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "Obrada izvješća"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "najsporije"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "Još nisu zabilježena vremena faza. Vremena faza pojavit će se nakon sljedećeg pokretanja pollera."
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "Posljednje pokretanje"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "Obrađena pravila"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "Ukupno"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "Pravila uzbuna"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "Pravila brisanja"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "Aktivirano u posljednjem pokretanju"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "Prikaži više"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "Prikaži manje"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "Otvori u dijaloškom okviru"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "Ukloni sa stranice"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "Prekoračeni pragovi"
@@ -2006,482 +2577,6 @@ msgstr "Status sustava Syslog"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "Odabrano upozorenje"
-
-#: syslog.php
-msgid "seconds"
-msgstr "sekunde"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "Nedostupno"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "neobrađene poruke stare su %s"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "dolazni zaostatak od %s poruka"
-
-#: syslog.php
-msgid "day"
-msgstr "dan"
-
-#: syslog.php
-msgid "days"
-msgstr "dani"
-
-#: syslog.php
-msgid "hour"
-msgstr "sat"
-
-#: syslog.php
-msgid "hours"
-msgstr "sati"
-
-#: syslog.php
-msgid "minute"
-msgstr "minuta"
-
-#: syslog.php
-msgid "minutes"
-msgstr "minute"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "Redci u syslog_incoming"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Veličina Syslog tablice (podaci + indeksi)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Zadržavanje Syslog podataka"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "Zadržavanje upozorenja"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "Još nije zabilježena aktivnost oporavka."
-
-#: syslog.php
-msgid "created"
-msgstr "stvoreno"
-
-#: syslog.php
-msgid "remaining"
-msgstr "preostalo"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "zadržavanje odgođeno"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "Najnovije izvođenje obrade"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "Distribuirana sinkronizacija"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "Potvrde udaljenih prikupljača"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "Pohrana i zadržavanje"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "Stanje particija"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "Aktivnost održavanja particija"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "Nedavna aktivnost održavanja particija"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "Stanje tijeka obrade"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "Paralelni radni procesi"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "Radni procesi"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "Faze obrade"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "Aktivnost pravila"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "Obrađeni zapisi"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "Trajanje prozivanja"
-
-#: syslog.php
-msgid "Started"
-msgstr "Pokrenuto"
-
-#: syslog.php
-msgid "Finished"
-msgstr "Dovršeno"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "Najkraće trajanje"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "Prosječno trajanje"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "Najdulje trajanje"
-
-#: syslog.php
-msgid "State"
-msgstr "Županija / savezna država"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "Zapisi oporavka u redu čekanja"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "Najstariji na čekanju"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "Posljednja uspješna sinkronizacija"
-
-#: syslog.php
-msgid "Active"
-msgstr "Aktivno"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "Neaktivno"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "Radni proces za oporavak"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "Posljednja pogreška sinkronizacije"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "Broj stavki u posljednjoj skupini"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "Posljednji primljeni zapis"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "Udaljeni poller"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "Nepoznati udaljeni poller"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "Još nisu primljeni zapisi udaljenog sakupljača."
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "Održavanje particija blokirano"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "Održavanje particija je zaustavljeno; zapisivanje se nastavlja u sigurnosnu particiju dMaxValue."
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "Pokrivenost datumima"
-
-#: syslog.php
-msgid "Table"
-msgstr "Tablica"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "Retci u dMaxValue (procijenjeno)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "Veličina dMaxValue"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "Razina particioniranja"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "%s je odabrano u Postavkama i stupa na snagu nakon što cli/upgrade_partitioning.php ponovno izgradi tablice."
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "Posljednji pokušaj"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "Posljednje uspješno održavanje"
-
-#: syslog.php
-msgid "Complete"
-msgstr "Dovršeno"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "Odgođeno"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "Najnoviji ishod"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "Napredak oporavka"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "Pojedinosti"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "Ishod"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "Oporavak"
-
-#: syslog.php
-msgid "When"
-msgstr "Kada"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "Još nije zabilježena nijedna aktivnost održavanja particija. Aktivnost će se pojaviti nakon sljedećeg pokretanja pollera."
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d stvoreno, %d preostalo, %d uklonjeno"
-
-#: syslog.php
-msgid "No action required."
-msgstr "Nije potrebna nikakva radnja."
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "Dolazni zaostatak"
-
-#: syslog.php
-msgid "Processing"
-msgstr "Obrada"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "Održavanje particija"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "Sinkronizacija"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "Potrebna pozornost"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "Ispravno"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "Obrada onemogućena"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "Čekanje na obradu"
-
-#: syslog.php
-msgid "Health"
-msgstr "Zdravlje"
-
-#: syslog.php
-msgid "Ready"
-msgstr "Spremno"
-
-#: syslog.php
-msgid "Sent"
-msgstr "Poslano"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "Neuspjelo; ponovni pokušaj na čekanju"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "Na čekanju; sljedeća provjera pollera"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "Posljednja provjera ispravnosti"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "Obavijesti e-poštom"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "Još nije provjereno"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "Posljednja poslana obavijest"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "Posljednji primljeni zapisnik"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "Najstarija neobrađena poruka"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "Zapisi obrađeni u posljednjem pokretanju"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "Aktivni radni procesi"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "Konfigurirani radni procesi"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "Razriješena računala"
-
-#: syslog.php
-msgid "Process"
-msgstr "Proces"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "Obrađeni zapisi"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "Vrijeme izvođenja"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "Još nisu zabilježene statistike po procesu. Statistika radnih procesa pojavit će se nakon prvog paralelnog pokretanja."
-
-#: syslog.php
-msgid "Duration"
-msgstr "Trajanje"
-
-#: syslog.php
-msgid "Phase"
-msgstr "Faza"
-
-#: syslog.php
-msgid "Records"
-msgstr "Zapisi"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "Ažuriranja referenci"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "Pravila uklanjanja"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "Procjena uzbuna"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "Dolazni prijenos"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "Obrada izvješća"
-
-#: syslog.php
-msgid "slowest"
-msgstr "najsporije"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "Još nisu zabilježena vremena faza. Vremena faza pojavit će se nakon sljedećeg pokretanja pollera."
-
-#: syslog.php
-msgid "Last run"
-msgstr "Posljednje pokretanje"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "Obrađena pravila"
-
-#: syslog.php
-msgid "Total"
-msgstr "Ukupno"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "Pravila uzbuna"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "Pravila brisanja"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "Aktivirano u posljednjem pokretanju"
-
-#: syslog.php
-msgid "Show more"
-msgstr "Prikaži više"
-
-#: syslog.php
-msgid "Show less"
-msgstr "Prikaži manje"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "Otvori u dijaloškom okviru"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "Ukloni sa stranice"
 
 #: syslog.php
 msgid "Invalid refresh interval."
