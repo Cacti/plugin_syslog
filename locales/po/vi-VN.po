@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-26 10:50+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Vietnamese <https://translate.cacti.net/projects/cacti/syslog/vi/>\n"
@@ -314,12 +314,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "Phân vùng %s với thời gian lưu giữ %s ngày và khoảng tạo trước %s ngày cần %s phân vùng cho mỗi bảng, vượt quá giới hạn %s phân vùng của máy chủ cơ sở dữ liệu này. Hãy giảm thời gian lưu giữ, rút ngắn khoảng tạo trước hoặc chọn phân vùng Hàng ngày."
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "Hàng ngày"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "Hàng giờ"
 
@@ -866,10 +866,98 @@ msgstr "Hủy"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "Làm mới"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "Bản ghi đã xử lý trong lần chạy gần nhất"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "Đồng bộ hóa phân tán"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "Hoạt động bảo trì phân vùng gần đây"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "Số tiến trình worker đã cấu hình"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "Hoạt động bảo trì phân vùng gần đây"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Trạng thái Syslog"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Thời gian lưu giữ Syslog không hợp lệ."
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "Thư viện biểu đồ không khả dụng trên bản cài đặt Cacti này."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1028,13 +1116,14 @@ msgstr "Thứ Bảy và Chủ Nhật"
 msgid "Every day"
 msgstr "Hàng ngày"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "Vô hiệu hóa"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "Không"
 
@@ -1438,7 +1527,8 @@ msgstr "%d Tháng"
 msgid "%d Year"
 msgstr "%d Năm"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "Không bao giờ"
 
@@ -1644,7 +1734,7 @@ msgstr "Cần nhập vị trí khung hợp lệ."
 msgid "A title of up to 128 characters is required."
 msgstr "Cần nhập tiêu đề tối đa 128 ký tự."
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "Kéo để sắp xếp lại thẻ"
 
@@ -1916,6 +2006,487 @@ msgstr "Tên bảng tổng quan"
 msgid "Name"
 msgstr "Tên"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "giây"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "Không có sẵn"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "các thông điệp chưa xử lý đã tồn tại được %s"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "tồn đọng %s thông báo đến"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "ngày"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "ngày"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "giờ"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "giờ"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "phút"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "phút"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "Số hàng trong syslog_incoming"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Kích thước bảng Syslog (dữ liệu + chỉ mục)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Lưu giữ Syslog"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "Lưu giữ cảnh báo"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "Chưa có hoạt động khôi phục nào được ghi nhận."
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "Tạo"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "còn lại"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "tạm hoãn dọn dẹp lưu giữ"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "Lần chạy xử lý gần nhất"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "Đồng bộ hóa phân tán"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "Biên nhận trình thu thập từ xa"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "Lưu trữ và thời gian giữ lại"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "Tình trạng phân vùng"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "Hoạt động bảo trì phân vùng"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "Hoạt động bảo trì phân vùng gần đây"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "Tình trạng luồng xử lý"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "Tiến trình đồng thời"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "Tiến trình xử lý (Worker)"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "Các giai đoạn xử lý"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "Hoạt động của quy tắc"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "Số bản ghi đã xử lý"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "Thời gian chạy thăm dò"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "Đã bắt đầu"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "Đã hoàn thành"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "Thời gian chạy tối thiểu"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "Thời gian chạy trung bình"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "Thời gian chạy tối đa"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "Tỉnh"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "Bản ghi khôi phục đang chờ xử lý"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "Mục đang chờ cũ nhất"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "Lần đồng bộ hóa thành công gần nhất"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "Kích hoạt"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "Không hoạt động"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "Tiến trình xử lý khôi phục"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "Lỗi đồng bộ hóa gần nhất"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "Số lượng lô cuối cùng"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "Bản ghi nhận được gần nhất"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "Poller từ xa"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "Poller từ xa không xác định"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "Chưa nhận được bản ghi nào từ bộ thu thập từ xa."
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "Bảo trì phân vùng bị chặn"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "Việc bảo trì phân vùng đã dừng; dữ liệu ghi tiếp tục đi vào phân vùng an toàn dMaxValue."
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "Phạm vi ngày"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "Bảng"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "số dòng dMaxValue (ước tính)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "kích thước dMaxValue"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "Cấp độ phân vùng"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "%s được chọn trong Cài đặt và có hiệu lực sau khi cli/upgrade_partitioning.php dựng lại các bảng."
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "Lần thử gần nhất"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "Lần bảo trì thành công gần nhất"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "Hoàn thành"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "Đã hoãn"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "Kết quả gần nhất"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "Tiến trình khôi phục"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "Chi tiết"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "Kết quả"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "Phục hồi"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "Thời điểm"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "Chưa có hoạt động bảo trì phân vùng nào được ghi nhận. Hoạt động sẽ xuất hiện sau lần chạy Poller tiếp theo."
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d đã tạo, %d còn lại, %d đã cắt bỏ"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "Không cần hành động nào."
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "Lượng tin tồn đọng đầu vào"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "Đang xử lý"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Bảo trì phân vùng"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "Đồng bộ hóa"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "Cần chú ý"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "Hoạt động tốt"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "Đã tắt xử lý"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "Đang chờ xử lý"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "Tình trạng"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "Sẵn sàng"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "Đã gửi"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "Thất bại; đang chờ thử lại"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "Đang chờ xử lý; lần kiểm tra Poller tiếp theo"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "Kiểm tra trạng thái gần nhất"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "Các thông báo qua email"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "Không kiểm tra"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "Thông báo gửi gần nhất"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "Nhật ký nhận được gần nhất"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "Thông báo chưa xử lý cũ nhất"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "Bản ghi đã xử lý trong lần chạy gần nhất"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "Tiến trình worker đang chạy"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "Số tiến trình worker đã cấu hình"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "Máy chủ đã phân giải"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "Xử lý"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "Bản ghi đã xử lý"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "Thời gian chạy"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "Chưa có thống kê theo từng tiến trình nào được ghi nhận.  Thống kê tiến trình xử lý sẽ xuất hiện sau lần chạy đồng thời đầu tiên."
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "Thời lượng"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "Giai đoạn"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "Bản ghi"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "Cập nhật tham chiếu"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "Các quy tắc loại bỏ"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "Đánh giá cảnh báo"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "Truyền tải đầu vào"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "Xử lý báo cáo"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "chậm nhất"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "Chưa có thời gian từng giai đoạn nào được ghi nhận.  Thời gian giai đoạn sẽ xuất hiện sau lần chạy Poller tiếp theo."
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "Lần chạy gần nhất"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "Quy tắc đã xử lý"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "Tổng"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "Quy tắc cảnh báo"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "Xóa quy tắc"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "Đã kích hoạt ở lần chạy trước"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "Hiển thị thêm"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "Hiển thị ít hơn"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "Mở trong hộp thoại"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "Xóa khỏi trang"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "Ngưỡng bị vi phạm"
@@ -2008,482 +2579,6 @@ msgstr "Trạng thái Syslog"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "Cảnh báo đã chọn"
-
-#: syslog.php
-msgid "seconds"
-msgstr "giây"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "Không có sẵn"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "các thông điệp chưa xử lý đã tồn tại được %s"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "tồn đọng %s thông báo đến"
-
-#: syslog.php
-msgid "day"
-msgstr "ngày"
-
-#: syslog.php
-msgid "days"
-msgstr "ngày"
-
-#: syslog.php
-msgid "hour"
-msgstr "giờ"
-
-#: syslog.php
-msgid "hours"
-msgstr "giờ"
-
-#: syslog.php
-msgid "minute"
-msgstr "phút"
-
-#: syslog.php
-msgid "minutes"
-msgstr "phút"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "Số hàng trong syslog_incoming"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Kích thước bảng Syslog (dữ liệu + chỉ mục)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Lưu giữ Syslog"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "Lưu giữ cảnh báo"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "Chưa có hoạt động khôi phục nào được ghi nhận."
-
-#: syslog.php
-msgid "created"
-msgstr "Tạo"
-
-#: syslog.php
-msgid "remaining"
-msgstr "còn lại"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "tạm hoãn dọn dẹp lưu giữ"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "Lần chạy xử lý gần nhất"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "Đồng bộ hóa phân tán"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "Biên nhận trình thu thập từ xa"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "Lưu trữ và thời gian giữ lại"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "Tình trạng phân vùng"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "Hoạt động bảo trì phân vùng"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "Hoạt động bảo trì phân vùng gần đây"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "Tình trạng luồng xử lý"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "Tiến trình đồng thời"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "Tiến trình xử lý (Worker)"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "Các giai đoạn xử lý"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "Hoạt động của quy tắc"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "Số bản ghi đã xử lý"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "Thời gian chạy thăm dò"
-
-#: syslog.php
-msgid "Started"
-msgstr "Đã bắt đầu"
-
-#: syslog.php
-msgid "Finished"
-msgstr "Đã hoàn thành"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "Thời gian chạy tối thiểu"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "Thời gian chạy trung bình"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "Thời gian chạy tối đa"
-
-#: syslog.php
-msgid "State"
-msgstr "Tỉnh"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "Bản ghi khôi phục đang chờ xử lý"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "Mục đang chờ cũ nhất"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "Lần đồng bộ hóa thành công gần nhất"
-
-#: syslog.php
-msgid "Active"
-msgstr "Kích hoạt"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "Không hoạt động"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "Tiến trình xử lý khôi phục"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "Lỗi đồng bộ hóa gần nhất"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "Số lượng lô cuối cùng"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "Bản ghi nhận được gần nhất"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "Poller từ xa"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "Poller từ xa không xác định"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "Chưa nhận được bản ghi nào từ bộ thu thập từ xa."
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "Bảo trì phân vùng bị chặn"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "Việc bảo trì phân vùng đã dừng; dữ liệu ghi tiếp tục đi vào phân vùng an toàn dMaxValue."
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "Phạm vi ngày"
-
-#: syslog.php
-msgid "Table"
-msgstr "Bảng"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "số dòng dMaxValue (ước tính)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "kích thước dMaxValue"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "Cấp độ phân vùng"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "%s được chọn trong Cài đặt và có hiệu lực sau khi cli/upgrade_partitioning.php dựng lại các bảng."
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "Lần thử gần nhất"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "Lần bảo trì thành công gần nhất"
-
-#: syslog.php
-msgid "Complete"
-msgstr "Hoàn thành"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "Đã hoãn"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "Kết quả gần nhất"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "Tiến trình khôi phục"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "Chi tiết"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "Kết quả"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "Phục hồi"
-
-#: syslog.php
-msgid "When"
-msgstr "Thời điểm"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "Chưa có hoạt động bảo trì phân vùng nào được ghi nhận. Hoạt động sẽ xuất hiện sau lần chạy Poller tiếp theo."
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d đã tạo, %d còn lại, %d đã cắt bỏ"
-
-#: syslog.php
-msgid "No action required."
-msgstr "Không cần hành động nào."
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "Lượng tin tồn đọng đầu vào"
-
-#: syslog.php
-msgid "Processing"
-msgstr "Đang xử lý"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "Bảo trì phân vùng"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "Đồng bộ hóa"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "Cần chú ý"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "Hoạt động tốt"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "Đã tắt xử lý"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "Đang chờ xử lý"
-
-#: syslog.php
-msgid "Health"
-msgstr "Tình trạng"
-
-#: syslog.php
-msgid "Ready"
-msgstr "Sẵn sàng"
-
-#: syslog.php
-msgid "Sent"
-msgstr "Đã gửi"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "Thất bại; đang chờ thử lại"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "Đang chờ xử lý; lần kiểm tra Poller tiếp theo"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "Kiểm tra trạng thái gần nhất"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "Các thông báo qua email"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "Không kiểm tra"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "Thông báo gửi gần nhất"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "Nhật ký nhận được gần nhất"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "Thông báo chưa xử lý cũ nhất"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "Bản ghi đã xử lý trong lần chạy gần nhất"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "Tiến trình worker đang chạy"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "Số tiến trình worker đã cấu hình"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "Máy chủ đã phân giải"
-
-#: syslog.php
-msgid "Process"
-msgstr "Xử lý"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "Bản ghi đã xử lý"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "Thời gian chạy"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "Chưa có thống kê theo từng tiến trình nào được ghi nhận.  Thống kê tiến trình xử lý sẽ xuất hiện sau lần chạy đồng thời đầu tiên."
-
-#: syslog.php
-msgid "Duration"
-msgstr "Thời lượng"
-
-#: syslog.php
-msgid "Phase"
-msgstr "Giai đoạn"
-
-#: syslog.php
-msgid "Records"
-msgstr "Bản ghi"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "Cập nhật tham chiếu"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "Các quy tắc loại bỏ"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "Đánh giá cảnh báo"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "Truyền tải đầu vào"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "Xử lý báo cáo"
-
-#: syslog.php
-msgid "slowest"
-msgstr "chậm nhất"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "Chưa có thời gian từng giai đoạn nào được ghi nhận.  Thời gian giai đoạn sẽ xuất hiện sau lần chạy Poller tiếp theo."
-
-#: syslog.php
-msgid "Last run"
-msgstr "Lần chạy gần nhất"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "Quy tắc đã xử lý"
-
-#: syslog.php
-msgid "Total"
-msgstr "Tổng"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "Quy tắc cảnh báo"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "Xóa quy tắc"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "Đã kích hoạt ở lần chạy trước"
-
-#: syslog.php
-msgid "Show more"
-msgstr "Hiển thị thêm"
-
-#: syslog.php
-msgid "Show less"
-msgstr "Hiển thị ít hơn"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "Mở trong hộp thoại"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "Xóa khỏi trang"
 
 #: syslog.php
 msgid "Invalid refresh interval."
