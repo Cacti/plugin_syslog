@@ -1,0 +1,81 @@
+/*
+ +-------------------------------------------------------------------------+
+ | Copyright (C) 2004-2026 The Cacti Group                                 |
+ |                                                                         |
+ | This program is free software; you can redistribute it and/or           |
+ | modify it under the terms of the GNU General Public License             |
+ | as published by the Free Software Foundation; either version 2          |
+ | of the License, or (at your option) any later version.                  |
+ |                                                                         |
+ | This program is distributed in the hope that it will be useful,         |
+ | but WITHOUT ANY WARRANTY; without even the implied warranty of          |
+ | MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the           |
+ | GNU General Public License for more details.                            |
+ +-------------------------------------------------------------------------+
+ | Cacti: The Complete RRDtool-based Graphing Solution                     |
+ +-------------------------------------------------------------------------+
+ | This code is designed, written, and maintained by the Cacti Group. See  |
+ | about.php and/or the AUTHORS file for specific developer information.   |
+ +-------------------------------------------------------------------------+
+ | http://www.cacti.net/                                                   |
+ +-------------------------------------------------------------------------+
+*/
+
+/* Syslog styles for the Emerald theme. */
+
+.syslogLegend {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(var(--syslog-chip-min, 8ch), 1fr));
+	gap: 4px;
+	width: 100%;
+}
+
+.syslogLegend .syslogLegendItem {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	text-align: center;
+	white-space: nowrap;
+	padding: 4px 6px;
+	border-radius: 3px;
+	color: #eef7f0;
+	font-size: 11px;
+}
+
+.syslogLegend .logEmergency { background-color: #8a2f2f; }
+.syslogLegend .logCritical  { background-color: #863a3c; }
+.syslogLegend .logAlert     { background-color: #8f4339; }
+.syslogLegend .logError     { background-color: #8a5244; }
+.syslogLegend .logWarning   { background-color: #86682f; }
+.syslogLegend .logNotice    { background-color: #35607f; }
+.syslogLegend .logInfo      { background-color: #3d6e33; }
+.syslogLegend .logDebug     { background-color: #4a534e; }
+
+/* The scoped Syslog log view and filter panel derive their surfaces, borders,
+   pills and row tints from the live Cacti theme at runtime by sampling jQuery
+   UI's widget classes (see css/search.css and js/functions.js
+   applySyslogTheme). Emerald ships Dark's jQuery UI styles, so that sampling
+   returns Dark's black surface instead of Emerald's own palette. Map the
+   tokens to the Emerald palette instead; !important lets these win over the
+   inline values the sampling sets. The fallbacks are Emerald's defaults.
+   --search-muted is lighter than --dp-text-muted so placeholders, shown at 0.85
+   opacity, keep 4.5:1 on the card surface. */
+#syslog_form, #syslog_workspace, #syslog_message_details, .syslogSavedDialog, .syslogSavedPrompt,
+.syslogTemplateEditor, .syslogPanelDialog, #syslog_template_builder,
+#syslog_dashboard_form, #syslog_dashboard_grid, #syslog_dashboard_empty, #syslog_dashboard_nopanels,
+#syslog_status_panel, #syslog_status_grid, #syslog_status_dialog {
+	--search-surface: var(--dp-panel, #0e1c14) !important;
+	--search-card: var(--dp-panel-alt, #12231a) !important;
+	--search-text: var(--dp-text, #b8c9be) !important;
+	--search-muted: #91a698 !important;
+	--search-border: var(--dp-border-strong, #2a4733) !important;
+	--search-accent: var(--dp-accent, #6fe05f) !important;
+	--search-tint: var(--dp-elevated, #172b20) !important;
+	--search-primary: var(--dp-accent-deep, #245a22) !important;
+	--search-on-primary: var(--dp-text, #b8c9be) !important;
+}
+
+/* Alert and removal rule filter panel: Emerald border on the row surface. */
+.syslogRuleFilterPanel.ui-widget-content {
+	border-color: var(--dp-border-strong, #2a4733);
+}
