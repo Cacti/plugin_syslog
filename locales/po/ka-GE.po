@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-26 05:53+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Georgian <https://translate.cacti.net/projects/cacti/syslog/ka/>\n"
@@ -314,12 +314,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "%s დანაყოფებად დაყოფა %s დღიანი შენახვითა და %s დღიანი წინასწარი შექმნის ფანჯრით საჭიროებს %s დანაყოფს თითო ცხრილზე, რაც აღემატება ამ მონაცემთა ბაზის სერვერის %s დანაყოფის ლიმიტს. შეამცირეთ შენახვის ვადა, შეამოკლეთ წინასწარი შექმნის ფანჯარა ან აირჩიეთ დღიური დაყოფა."
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "ყოველდღიური"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "საათში ერთხელ"
 
@@ -866,10 +866,98 @@ msgstr "გაუქმება"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "განახლება"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "ბოლო გაშვებისას დამუშავებული ჩანაწერები"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "განაწილებული სინქრონიზაცია"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "დანაყოფების მომსახურების ბოლოდროინდელი აქტივობა"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "კონფიგურირებული სამუშაო პროცესები"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "დანაყოფების მომსახურების ბოლოდროინდელი აქტივობა"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Syslog-ის სტატუსი"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Syslog-ის შენახვის ვადა არასწორია."
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "დიაგრამების ბიბლიოთეკა მიუწვდომელია ამ Cacti ინსტალაციაში."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1028,13 +1116,14 @@ msgstr "შაბათი და კვირა"
 msgid "Every day"
 msgstr "ყოველდღე"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "გათიშულია"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "არცერთი"
 
@@ -1438,7 +1527,8 @@ msgstr "%d თვე"
 msgid "%d Year"
 msgstr "%d წელი"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "არასდროს"
 
@@ -1644,7 +1734,7 @@ msgstr "საჭიროა პანელის სწორი პოზი
 msgid "A title of up to 128 characters is required."
 msgstr "საჭიროა სათაური მაქსიმუმ 128 სიმბოლომდე."
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "გადაათრიეთ ბარათის თანმიმდევრობის შესაცვლელად"
 
@@ -1916,6 +2006,487 @@ msgstr "დაფის სახელი"
 msgid "Name"
 msgstr "სახელი"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "წამი"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "ხელმიუწვდომელია"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "დაუმუშავებელი შეტყობინებები %s ხნისაა"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "%s შემომავალი შეტყობინების დაგროვება"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "დღე"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "დღე"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "საათი"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "საათი"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "წუთი"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "წუთი"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "სტრიქონები syslog_incoming-ში"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Syslog ცხრილის ზომა (მონაცემები + ინდექსები)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Syslog-ის შენახვის ვადა"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "განგაშების შენახვის ვადა"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "აღდგენის აქტივობა ჯერ არ ჩაწერილა."
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "შექმნილია"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "დარჩენილია"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "შენარჩუნება გადავადებულია"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "დამუშავების ბოლო გაშვება"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "განაწილებული სინქრონიზაცია"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "დაშორებული კოლექტორის მიღებები"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "საცავი და შენახვის ვადა"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "დანაყოფების მდგომარეობა"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "დანაყოფების მომსახურების აქტივობა"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "დანაყოფების მომსახურების ბოლოდროინდელი აქტივობა"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "კონვეიერის მდგომარეობა"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "პარალელური სამუშაო პროცესები"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "სამუშაო პროცესები"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "დამუშავების ფაზები"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "წესების აქტივობა"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "დამუშავებული ჩანაწერები"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "გამოკითხვის შესრულების დრო"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "გაეშვა"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "დასრულდა"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "მინიმალური შესრულების დრო"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "საშუალო შესრულების დრო"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "მაქსიმალური შესრულების დრო"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "მდგომარეობა"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "რიგში მყოფი აღდგენის ჩანაწერები"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "უძველესი მომლოდინე"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "ბოლო წარმატებული სინქრონიზაცია"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "აქტიური"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "არააქტიური"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "აღდგენის სამუშაო პროცესი"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "სინქრონიზაციის ბოლო შეცდომა"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "ბოლო პაკეტის რაოდენობა"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "ბოლო მიღებული ჩანაწერი"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "დაშორებული გამომკითხველი"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "უცნობი დაშორებული გამომკითხველი"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "დაშორებული კოლექტორის ჩანაწერები ჯერ არ მიღებულა."
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "დანაყოფების მომსახურება დაბლოკილია"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "დანაყოფების მომსახურება შეჩერებულია; ჩაწერა გრძელდება dMaxValue უსაფრთხოების დანაყოფში."
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "თარიღების დაფარვა"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "ცხრილი"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "dMaxValue მწკრივი (სავარაუდო)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "dMaxValue-ის ზომა"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "დანაყოფებად დაყოფის დონე"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "%s არჩეულია პარამეტრებში და ძალაში შევა მას შემდეგ, რაც cli/upgrade_partitioning.php ხელახლა ააგებს ცხრილებს."
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "ბოლო მცდელობა"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "ბოლო წარმატებული მომსახურება"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "დასრულებულია"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "გადადებული"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "ბოლო შედეგი"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "აღდგენის მიმდინარეობა"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "დეტალები"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "შედეგი"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "აღდგენა"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "როდის"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "დანაყოფების მომსახურების აქტივობა ჯერ არ დაფიქსირებულა. აქტივობა გამოჩნდება გამომკითხველის შემდეგი გაშვების შემდეგ."
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d შეიქმნა, %d დარჩა, %d წაიშალა"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "მოქმედება საჭირო არ არის."
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "შემომავალი რიგი"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "დამუშავება"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "დანაყოფების მომსახურება"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "სინქრონიზაცია"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "საჭიროებს ყურადღებას"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "გამართული"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "დამუშავება გამორთულია"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "დამუშავების მოლოდინში"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "სიჯანსაღე"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "მზად არის"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "გაგზავნილია"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "ჩავარდა; ხელახალი მცდელობა მოლოდინშია"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "მოლოდინშია; გამომკითხველის შემდეგი შემოწმება"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "მდგომარეობის ბოლო შემოწმება"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "ელფოსტის შეტყობინებები"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "ჯერ არ შემოწმებულა"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "ბოლო გაგზავნილი შეტყობინება"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "ბოლოს მიღებული ჟურნალი"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "უძველესი დაუმუშავებელი შეტყობინება"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "ბოლო გაშვებისას დამუშავებული ჩანაწერები"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "გაშვებული სამუშაო პროცესები"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "კონფიგურირებული სამუშაო პროცესები"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "გარკვეული ჰოსტები"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "პროცესი"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "დამუშავებული ჩანაწერები"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "შესრულების დრო"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "თითოეული პროცესის სტატისტიკა ჯერ არ არის ჩაწერილი. სამუშაო პროცესების სტატისტიკა გამოჩნდება პირველი პარალელური გაშვების შემდეგ."
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "ხანგრძლივობა"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "ფაზა"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "ჩანაწერები"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "საცნობარო განახლებები"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "წაშლის წესები"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "განგაშების შეფასება"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "შემომავალი გადატანა"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "ანგარიშების დამუშავება"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "ყველაზე ნელი"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "ფაზების დროები ჯერ არ ჩაწერილა. ფაზების დროები გამომთხოვის შემდეგი გაშვების შემდეგ გამოჩნდება."
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "ბოლო გაშვება"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "დამუშავებული წესები"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "სულ"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "განგაშის წესები"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "წაშლის წესები"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "ბოლო გაშვებაზე ამოქმედებული"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "მეტის ჩვენება"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "ნაკლების ჩვენება"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "დიალოგურ ფანჯარაში გახსნა"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "გვერდიდან წაშლა"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "დარღვეული ზღვრები"
@@ -2008,482 +2579,6 @@ msgstr "Syslog-ის სტატუსი"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "არჩეული განგაში"
-
-#: syslog.php
-msgid "seconds"
-msgstr "წამი"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "ხელმიუწვდომელია"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "დაუმუშავებელი შეტყობინებები %s ხნისაა"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "%s შემომავალი შეტყობინების დაგროვება"
-
-#: syslog.php
-msgid "day"
-msgstr "დღე"
-
-#: syslog.php
-msgid "days"
-msgstr "დღე"
-
-#: syslog.php
-msgid "hour"
-msgstr "საათი"
-
-#: syslog.php
-msgid "hours"
-msgstr "საათი"
-
-#: syslog.php
-msgid "minute"
-msgstr "წუთი"
-
-#: syslog.php
-msgid "minutes"
-msgstr "წუთი"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "სტრიქონები syslog_incoming-ში"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Syslog ცხრილის ზომა (მონაცემები + ინდექსები)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Syslog-ის შენახვის ვადა"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "განგაშების შენახვის ვადა"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "აღდგენის აქტივობა ჯერ არ ჩაწერილა."
-
-#: syslog.php
-msgid "created"
-msgstr "შექმნილია"
-
-#: syslog.php
-msgid "remaining"
-msgstr "დარჩენილია"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "შენარჩუნება გადავადებულია"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "დამუშავების ბოლო გაშვება"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "განაწილებული სინქრონიზაცია"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "დაშორებული კოლექტორის მიღებები"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "საცავი და შენახვის ვადა"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "დანაყოფების მდგომარეობა"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "დანაყოფების მომსახურების აქტივობა"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "დანაყოფების მომსახურების ბოლოდროინდელი აქტივობა"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "კონვეიერის მდგომარეობა"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "პარალელური სამუშაო პროცესები"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "სამუშაო პროცესები"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "დამუშავების ფაზები"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "წესების აქტივობა"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "დამუშავებული ჩანაწერები"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "გამოკითხვის შესრულების დრო"
-
-#: syslog.php
-msgid "Started"
-msgstr "გაეშვა"
-
-#: syslog.php
-msgid "Finished"
-msgstr "დასრულდა"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "მინიმალური შესრულების დრო"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "საშუალო შესრულების დრო"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "მაქსიმალური შესრულების დრო"
-
-#: syslog.php
-msgid "State"
-msgstr "მდგომარეობა"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "რიგში მყოფი აღდგენის ჩანაწერები"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "უძველესი მომლოდინე"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "ბოლო წარმატებული სინქრონიზაცია"
-
-#: syslog.php
-msgid "Active"
-msgstr "აქტიური"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "არააქტიური"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "აღდგენის სამუშაო პროცესი"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "სინქრონიზაციის ბოლო შეცდომა"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "ბოლო პაკეტის რაოდენობა"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "ბოლო მიღებული ჩანაწერი"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "დაშორებული გამომკითხველი"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "უცნობი დაშორებული გამომკითხველი"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "დაშორებული კოლექტორის ჩანაწერები ჯერ არ მიღებულა."
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "დანაყოფების მომსახურება დაბლოკილია"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "დანაყოფების მომსახურება შეჩერებულია; ჩაწერა გრძელდება dMaxValue უსაფრთხოების დანაყოფში."
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "თარიღების დაფარვა"
-
-#: syslog.php
-msgid "Table"
-msgstr "ცხრილი"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "dMaxValue მწკრივი (სავარაუდო)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "dMaxValue-ის ზომა"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "დანაყოფებად დაყოფის დონე"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "%s არჩეულია პარამეტრებში და ძალაში შევა მას შემდეგ, რაც cli/upgrade_partitioning.php ხელახლა ააგებს ცხრილებს."
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "ბოლო მცდელობა"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "ბოლო წარმატებული მომსახურება"
-
-#: syslog.php
-msgid "Complete"
-msgstr "დასრულებულია"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "გადადებული"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "ბოლო შედეგი"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "აღდგენის მიმდინარეობა"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "დეტალები"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "შედეგი"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "აღდგენა"
-
-#: syslog.php
-msgid "When"
-msgstr "როდის"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "დანაყოფების მომსახურების აქტივობა ჯერ არ დაფიქსირებულა. აქტივობა გამოჩნდება გამომკითხველის შემდეგი გაშვების შემდეგ."
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d შეიქმნა, %d დარჩა, %d წაიშალა"
-
-#: syslog.php
-msgid "No action required."
-msgstr "მოქმედება საჭირო არ არის."
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "შემომავალი რიგი"
-
-#: syslog.php
-msgid "Processing"
-msgstr "დამუშავება"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "დანაყოფების მომსახურება"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "სინქრონიზაცია"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "საჭიროებს ყურადღებას"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "გამართული"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "დამუშავება გამორთულია"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "დამუშავების მოლოდინში"
-
-#: syslog.php
-msgid "Health"
-msgstr "სიჯანსაღე"
-
-#: syslog.php
-msgid "Ready"
-msgstr "მზად არის"
-
-#: syslog.php
-msgid "Sent"
-msgstr "გაგზავნილია"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "ჩავარდა; ხელახალი მცდელობა მოლოდინშია"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "მოლოდინშია; გამომკითხველის შემდეგი შემოწმება"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "მდგომარეობის ბოლო შემოწმება"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "ელფოსტის შეტყობინებები"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "ჯერ არ შემოწმებულა"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "ბოლო გაგზავნილი შეტყობინება"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "ბოლოს მიღებული ჟურნალი"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "უძველესი დაუმუშავებელი შეტყობინება"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "ბოლო გაშვებისას დამუშავებული ჩანაწერები"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "გაშვებული სამუშაო პროცესები"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "კონფიგურირებული სამუშაო პროცესები"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "გარკვეული ჰოსტები"
-
-#: syslog.php
-msgid "Process"
-msgstr "პროცესი"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "დამუშავებული ჩანაწერები"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "შესრულების დრო"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "თითოეული პროცესის სტატისტიკა ჯერ არ არის ჩაწერილი. სამუშაო პროცესების სტატისტიკა გამოჩნდება პირველი პარალელური გაშვების შემდეგ."
-
-#: syslog.php
-msgid "Duration"
-msgstr "ხანგრძლივობა"
-
-#: syslog.php
-msgid "Phase"
-msgstr "ფაზა"
-
-#: syslog.php
-msgid "Records"
-msgstr "ჩანაწერები"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "საცნობარო განახლებები"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "წაშლის წესები"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "განგაშების შეფასება"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "შემომავალი გადატანა"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "ანგარიშების დამუშავება"
-
-#: syslog.php
-msgid "slowest"
-msgstr "ყველაზე ნელი"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "ფაზების დროები ჯერ არ ჩაწერილა. ფაზების დროები გამომთხოვის შემდეგი გაშვების შემდეგ გამოჩნდება."
-
-#: syslog.php
-msgid "Last run"
-msgstr "ბოლო გაშვება"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "დამუშავებული წესები"
-
-#: syslog.php
-msgid "Total"
-msgstr "სულ"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "განგაშის წესები"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "წაშლის წესები"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "ბოლო გაშვებაზე ამოქმედებული"
-
-#: syslog.php
-msgid "Show more"
-msgstr "მეტის ჩვენება"
-
-#: syslog.php
-msgid "Show less"
-msgstr "ნაკლების ჩვენება"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "დიალოგურ ფანჯარაში გახსნა"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "გვერდიდან წაშლა"
 
 #: syslog.php
 msgid "Invalid refresh interval."
