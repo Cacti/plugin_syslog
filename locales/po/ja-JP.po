@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-26 05:53+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Japanese <https://translate.cacti.net/projects/cacti/syslog/ja/>\n"
@@ -314,12 +314,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "%s パーティショニング（保持期間 %s 日、事前作成期間 %s 日）ではテーブルあたり %s 個のパーティションが必要となり、このデータベースサーバーの上限である %s パーティションを超過します。保持期間を減らすか、事前作成期間を短くするか、日次 (Daily) パーティショニングを選択してください。"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "毎日"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "毎時"
 
@@ -866,10 +866,98 @@ msgstr "取り消し"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "更新"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "最新実行での処理済みレコード"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "分散同期"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "最近のパーティションメンテナンスアクティビティ"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "設定済みワーカープロセス数"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "最近のパーティションメンテナンスアクティビティ"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Syslog ステータス"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Syslog の保持期間が無効です。"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "この Cacti インストールではグラフ描画ライブラリを利用できません。"
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1028,13 +1116,14 @@ msgstr "土曜日および日曜日"
 msgid "Every day"
 msgstr "毎日"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "無効"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "なし"
 
@@ -1438,7 +1527,8 @@ msgstr "%d ヶ月間の"
 msgid "%d Year"
 msgstr "%d 年間の"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "決して"
 
@@ -1644,7 +1734,7 @@ msgstr "有効なパネル位置が必要です。"
 msgid "A title of up to 128 characters is required."
 msgstr "128 文字以内のタイトルが必要です。"
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "ドラッグしてカードを並べ替え"
 
@@ -1916,6 +2006,487 @@ msgstr "ダッシュボード名"
 msgid "Name"
 msgstr "名前"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "秒"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "予約不可"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "未処理メッセージは %s 経過しています"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "%s 件の受信バックログメッセージ"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "日"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "日"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "時間"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "時間"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "分"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "分"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "syslog_incoming の行数"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Syslog テーブルサイズ（データ + インデックス）"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Syslog 保持期間"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "アラート保持期間"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "復旧アクティビティはまだ記録されていません。"
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "作成済み"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "残り"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "保持データの削除を延期"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "最新の処理実行"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "分散同期"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "リモートコレクター受信記録"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "ストレージと保持期間"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "パーティションの正常性"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "パーティションメンテナンスアクティビティ"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "最近のパーティションメンテナンスアクティビティ"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "パイプラインの正常性"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "並列ワーカー"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "ワーカープロセス"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "処理フェーズ"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "ルールアクティビティ"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "処理済みレコード"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "ポーリング実行時間"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "始めた"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "完了"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "最小実行時間"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "平均実行時間"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "最大実行時間"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "都道府県"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "キュー内の復旧レコード"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "最古の保留"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "最終同期成功"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "アクティブ"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "非アクティブ"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "復旧ワーカー"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "最終同期エラー"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "最終バッチ件数"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "最終レコード受信"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "リモートポーラー"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "不明なリモートポーラー"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "リモートコレクターのレコードはまだ受信されていません。"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "パーティションメンテナンスがブロックされています"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "パーティションのメンテナンスは停止しています。書き込みは dMaxValue セーフティパーティションへ継続されます。"
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "日付範囲"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "テーブル"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "dMaxValue 行数 (推定)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "dMaxValue サイズ"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "パーティショニングレベル"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "設定で %s が選択されており、cli/upgrade_partitioning.php でテーブルを再構築した後に有効になります。"
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "最終試行"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "最終メンテナンス成功"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "完了"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "保留"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "最新の結果"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "復旧の進行状況"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "詳細"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "結果"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "回復"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "日時"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "パーティションメンテナンスのアクティビティはまだ記録されていません。アクティビティは次のポーラー実行後に表示されます。"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d 件作成、%d 件残存、%d 件削除"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "対応は不要です。"
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "受信バックログ"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "処理中"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "パーティションメンテナンス"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "同期"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "対応が必要"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "正常"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "処理無効"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "処理待ち"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "健全性"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "準備完了"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "送信済み"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "失敗。再試行待ち"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "保留中; 次回のポーラーチェック待ち"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "最終ヘルスチェック"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "メール通知"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "未確認"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "最終通知送信"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "最終受信ログ"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "最も古い未処理メッセージ"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "最新実行での処理済みレコード"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "実行中のワーカープロセス"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "設定済みワーカープロセス数"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "解決済みホスト"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "プロセス"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "処理レコード"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "実行時間"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "プロセスごとの統計はまだ記録されていません。ワーカー統計は最初の並列実行後に表示されます。"
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "期間"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "フェーズ"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "記録"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "参照の更新"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "削除ルール"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "アラート評価"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "受信転送"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "レポート処理"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "最遅"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "フェーズの所要時間はまだ記録されていません。フェーズの所要時間は次のポーラー実行後に表示されます。"
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "最終実行"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "処理済みルール"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "合計"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "アラートルール"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "ルールの削除"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "前回実行時に発火"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "さらに表示"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "表示を減らす"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "ダイアログで開く"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "ページから削除"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "超過したしきい値"
@@ -2008,482 +2579,6 @@ msgstr "Syslog ステータス"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "選択したアラート"
-
-#: syslog.php
-msgid "seconds"
-msgstr "秒"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "予約不可"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "未処理メッセージは %s 経過しています"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "%s 件の受信バックログメッセージ"
-
-#: syslog.php
-msgid "day"
-msgstr "日"
-
-#: syslog.php
-msgid "days"
-msgstr "日"
-
-#: syslog.php
-msgid "hour"
-msgstr "時間"
-
-#: syslog.php
-msgid "hours"
-msgstr "時間"
-
-#: syslog.php
-msgid "minute"
-msgstr "分"
-
-#: syslog.php
-msgid "minutes"
-msgstr "分"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "syslog_incoming の行数"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Syslog テーブルサイズ（データ + インデックス）"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Syslog 保持期間"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "アラート保持期間"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "復旧アクティビティはまだ記録されていません。"
-
-#: syslog.php
-msgid "created"
-msgstr "作成済み"
-
-#: syslog.php
-msgid "remaining"
-msgstr "残り"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "保持データの削除を延期"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "最新の処理実行"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "分散同期"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "リモートコレクター受信記録"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "ストレージと保持期間"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "パーティションの正常性"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "パーティションメンテナンスアクティビティ"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "最近のパーティションメンテナンスアクティビティ"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "パイプラインの正常性"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "並列ワーカー"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "ワーカープロセス"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "処理フェーズ"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "ルールアクティビティ"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "処理済みレコード"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "ポーリング実行時間"
-
-#: syslog.php
-msgid "Started"
-msgstr "始めた"
-
-#: syslog.php
-msgid "Finished"
-msgstr "完了"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "最小実行時間"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "平均実行時間"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "最大実行時間"
-
-#: syslog.php
-msgid "State"
-msgstr "都道府県"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "キュー内の復旧レコード"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "最古の保留"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "最終同期成功"
-
-#: syslog.php
-msgid "Active"
-msgstr "アクティブ"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "非アクティブ"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "復旧ワーカー"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "最終同期エラー"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "最終バッチ件数"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "最終レコード受信"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "リモートポーラー"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "不明なリモートポーラー"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "リモートコレクターのレコードはまだ受信されていません。"
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "パーティションメンテナンスがブロックされています"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "パーティションのメンテナンスは停止しています。書き込みは dMaxValue セーフティパーティションへ継続されます。"
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "日付範囲"
-
-#: syslog.php
-msgid "Table"
-msgstr "テーブル"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "dMaxValue 行数 (推定)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "dMaxValue サイズ"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "パーティショニングレベル"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "設定で %s が選択されており、cli/upgrade_partitioning.php でテーブルを再構築した後に有効になります。"
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "最終試行"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "最終メンテナンス成功"
-
-#: syslog.php
-msgid "Complete"
-msgstr "完了"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "保留"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "最新の結果"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "復旧の進行状況"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "詳細"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "結果"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "回復"
-
-#: syslog.php
-msgid "When"
-msgstr "日時"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "パーティションメンテナンスのアクティビティはまだ記録されていません。アクティビティは次のポーラー実行後に表示されます。"
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d 件作成、%d 件残存、%d 件削除"
-
-#: syslog.php
-msgid "No action required."
-msgstr "対応は不要です。"
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "受信バックログ"
-
-#: syslog.php
-msgid "Processing"
-msgstr "処理中"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "パーティションメンテナンス"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "同期"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "対応が必要"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "正常"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "処理無効"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "処理待ち"
-
-#: syslog.php
-msgid "Health"
-msgstr "健全性"
-
-#: syslog.php
-msgid "Ready"
-msgstr "準備完了"
-
-#: syslog.php
-msgid "Sent"
-msgstr "送信済み"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "失敗。再試行待ち"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "保留中; 次回のポーラーチェック待ち"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "最終ヘルスチェック"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "メール通知"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "未確認"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "最終通知送信"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "最終受信ログ"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "最も古い未処理メッセージ"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "最新実行での処理済みレコード"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "実行中のワーカープロセス"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "設定済みワーカープロセス数"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "解決済みホスト"
-
-#: syslog.php
-msgid "Process"
-msgstr "プロセス"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "処理レコード"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "実行時間"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "プロセスごとの統計はまだ記録されていません。ワーカー統計は最初の並列実行後に表示されます。"
-
-#: syslog.php
-msgid "Duration"
-msgstr "期間"
-
-#: syslog.php
-msgid "Phase"
-msgstr "フェーズ"
-
-#: syslog.php
-msgid "Records"
-msgstr "記録"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "参照の更新"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "削除ルール"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "アラート評価"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "受信転送"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "レポート処理"
-
-#: syslog.php
-msgid "slowest"
-msgstr "最遅"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "フェーズの所要時間はまだ記録されていません。フェーズの所要時間は次のポーラー実行後に表示されます。"
-
-#: syslog.php
-msgid "Last run"
-msgstr "最終実行"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "処理済みルール"
-
-#: syslog.php
-msgid "Total"
-msgstr "合計"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "アラートルール"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "ルールの削除"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "前回実行時に発火"
-
-#: syslog.php
-msgid "Show more"
-msgstr "さらに表示"
-
-#: syslog.php
-msgid "Show less"
-msgstr "表示を減らす"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "ダイアログで開く"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "ページから削除"
 
 #: syslog.php
 msgid "Invalid refresh interval."
