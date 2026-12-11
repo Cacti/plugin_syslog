@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Hausa\n"
@@ -313,12 +313,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "Rarraba %s tare da kwanakin riƙewa %s da tagar ƙirƙira kafin lokaci ta kwana %s yana buƙatar sassa %s a kowane teburi, wanda ya wuce iyakar sassa %s na wannan sabar rumbun bayanai. Rage lokacin riƙewa, gajarta tagar ƙirƙira kafin lokaci, ko zaɓi rarraba na Kullum."
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "Kullum"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "Kowace Sa'a"
 
@@ -865,10 +865,98 @@ msgstr "Soke"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "Sabunta"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "Rikodin da aka aiwatar a gudu na baya-bayan nan"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "Daidaitawa mai rarrabuwa"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "Ayyukan kula da ɓangare na baya-bayan nan"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "Tsare-tsaren ma'aikata da aka saita"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "Ayyukan kula da ɓangare na baya-bayan nan"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Matsayin Syslog"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Adadin lokacin adana Syslog ba daidai ba ne."
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "Ɗakin karatun ginshiƙi ba ya samuwa a wannan shigarwar Cacti."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1027,13 +1115,14 @@ msgstr "Asabar da Lahadi"
 msgid "Every day"
 msgstr "Kowace rana"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "An kashe"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "Babu"
 
@@ -1437,7 +1526,8 @@ msgstr "Watanni %d"
 msgid "%d Year"
 msgstr "Shekara %d"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "Ba a Taɓa Ba"
 
@@ -1643,7 +1733,7 @@ msgstr "Ana buƙatar ingantaccen matsayin bango (panel)."
 msgid "A title of up to 128 characters is required."
 msgstr "Ana buƙatar take mai haruffa har zuwa 128."
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "Ja don sake tsara katin"
 
@@ -1915,6 +2005,487 @@ msgstr "Sunan Allon Kulawa"
 msgid "Name"
 msgstr "Suna"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "daƙiƙu"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "Ba Ya Samuwa"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "saƙonnin da ba a sarrafa ba sun kai tsawon %s"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "tarin saƙonni masu shigowa guda %s"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "rana"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "kwanaki"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "sa'a"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "sa'o'i"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "minti"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "mintuna"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "Layuka a cikin syslog_incoming"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Girman teburin Syslog (bayanai + fihirisa)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Adana Syslog"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "Adana faɗakarwa"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "Ba a yi rikodin wani aikin farfaɗowa tukuna ba."
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "an ƙirƙira"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "saura"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "an jinkirta riƙewa"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "Gudanarwar sarrafawa ta baya-bayan nan"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "Daidaitawa mai rarrabuwa"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "Rasitocin mai tattara bayanai na nesa"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "Ma'ajiya da riƙewa"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "Lafiyar ɓangare"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "Aikin kula da ɓangare"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "Ayyukan kula da ɓangare na baya-bayan nan"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "Lafiyar Pipeline"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "Masu aiki a lokaci guda"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "Ayyukan ma'aikata"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "Matakan sarrafawa"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "Ayyukan ƙa'ida"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "Rikodin da aka aiwatar"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "Lokacin aikin tattara bayanai"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "An Fara"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "An gama"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "Mafi ƙarancin lokacin gudanarwa"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "Matsakaicin lokacin aiki"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "Mafi tsawon lokacin aiki"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "Jiha"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "Bayanan Farfaɗowa da ke Cikin Jeri"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "Mafi tsufan da ke jira"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "Daidaitawa ta ƙarshe da ta yi nasara"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "Yana Aiki"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "Ba ya aiki"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "Ma'aikacin farfaɗowa"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "Kuskuren daidaitawa na ƙarshe"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "Adadin Rukuni Na Ƙarshe"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "Bayanin Da Aka Karɓa Na Ƙarshe"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "Mai Tattara Bayanai na Nesa"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "Mai tattara bayanai na nesa da ba a sani ba"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "Ba a karɓi bayanan mai tattarawa na nesa tukuna ba."
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "An toshe kula da ɓangare"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "An dakatar da kula da ɓangare; rubutu zai ci gaba zuwa ɓangaren tsaro na dMaxValue."
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "Iyakar kwanan wata"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "Tebur"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "layukan dMaxValue (ƙiyasi)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "girman dMaxValue"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "Matakin rarraba ɓangarori"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "An zaɓi %s a cikin Saituna kuma zai fara aiki bayan cli/upgrade_partitioning.php ya sake gina teburan."
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "Gwaji na ƙarshe"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "Kulawa ta ƙarshe da ta yi nasara"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "An Kammala"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "An jinkirta"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "Sakamako na baya-bayan nan"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "Ci gaban farfaɗowa"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "Cikakkun Bayanai"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "Sakamako"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "Farfaɗowa"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "Yaushe"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "Ba a yi rikodin wani aikin kula da rabe-raben rumbun bayanai tukuna ba. Ayyukan za su bayyana bayan gudanarwar mai tattara bayanai na gaba."
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "An ƙirƙira %d, saura %d, an rage %d"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "Ba a buƙatar wani mataki."
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "Tarin saƙonni masu shigowa"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "Ana sarrafawa"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Kula da ɓangare"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "Daidaitawa"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "Ana buƙatar kulawa"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "Lafiya lau"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "An kashe sarrafawa"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "Ana jiran sarrafawa"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "Lafiya"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "A shirye"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "An aika"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "Ya kasa; ana jiran sake gwadawa"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "Ana jira; binciken Mai Tattara Bayanai na gaba"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "Duba lafiya na ƙarshe"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "Sanarwoyin imel"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "Ba a duba ba tukuna"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "Sanarwa ta ƙarshe da aka aika"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "Rajista na ƙarshe da aka karɓa"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "Saƙon da ba a sarrafa ba mafi tsufa"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "Rikodin da aka aiwatar a gudu na baya-bayan nan"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "Ayyukan ma'aikata da ke gudana"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "Tsare-tsaren ma'aikata da aka saita"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "Masu Masauki da aka fassara"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "Tsari"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "Rikodin da aka sarrafa"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "Lokacin gudanarwa"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "Ba a yi rikodin ƙididdigar kowane tsari tukuna ba. Ƙididdigar ma'aikata za su bayyana bayan gudanarwar aiki tare ta farko."
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "Tsawon Lokaci"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "Mataki"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "Rikodi"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "Sabuntawar madogara"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "Ƙa'idojin cirewa"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "Tantancewar faɗakarwa"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "Canja wuri mai shigowa"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "Ana sarrafa rahoto"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "mafi jinkiri"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "Ba a yi rikodin lokutan matakai tukuna ba. Lokutan matakai za su bayyana bayan gudanarwar mai tattara bayanai na gaba."
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "Gudanarwa ta ƙarshe"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "Ƙa'idodin da aka sarrafa"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "Jimla"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "Dokokin faɗakarwa"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "Share dokoki"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "An kunna a gudu na ƙarshe"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "Nuna ƙari"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "Nuna ƙasa da haka"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "Buɗe a cikin tagar tattaunawa"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "Cire daga shafi"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "Iyakokin da Aka Keta"
@@ -2007,482 +2578,6 @@ msgstr "Matsayin Syslog"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "Faɗakarwar Da Aka Zaɓa"
-
-#: syslog.php
-msgid "seconds"
-msgstr "daƙiƙu"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "Ba Ya Samuwa"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "saƙonnin da ba a sarrafa ba sun kai tsawon %s"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "tarin saƙonni masu shigowa guda %s"
-
-#: syslog.php
-msgid "day"
-msgstr "rana"
-
-#: syslog.php
-msgid "days"
-msgstr "kwanaki"
-
-#: syslog.php
-msgid "hour"
-msgstr "sa'a"
-
-#: syslog.php
-msgid "hours"
-msgstr "sa'o'i"
-
-#: syslog.php
-msgid "minute"
-msgstr "minti"
-
-#: syslog.php
-msgid "minutes"
-msgstr "mintuna"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "Layuka a cikin syslog_incoming"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Girman teburin Syslog (bayanai + fihirisa)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Adana Syslog"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "Adana faɗakarwa"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "Ba a yi rikodin wani aikin farfaɗowa tukuna ba."
-
-#: syslog.php
-msgid "created"
-msgstr "an ƙirƙira"
-
-#: syslog.php
-msgid "remaining"
-msgstr "saura"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "an jinkirta riƙewa"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "Gudanarwar sarrafawa ta baya-bayan nan"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "Daidaitawa mai rarrabuwa"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "Rasitocin mai tattara bayanai na nesa"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "Ma'ajiya da riƙewa"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "Lafiyar ɓangare"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "Aikin kula da ɓangare"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "Ayyukan kula da ɓangare na baya-bayan nan"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "Lafiyar Pipeline"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "Masu aiki a lokaci guda"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "Ayyukan ma'aikata"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "Matakan sarrafawa"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "Ayyukan ƙa'ida"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "Rikodin da aka aiwatar"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "Lokacin aikin tattara bayanai"
-
-#: syslog.php
-msgid "Started"
-msgstr "An Fara"
-
-#: syslog.php
-msgid "Finished"
-msgstr "An gama"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "Mafi ƙarancin lokacin gudanarwa"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "Matsakaicin lokacin aiki"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "Mafi tsawon lokacin aiki"
-
-#: syslog.php
-msgid "State"
-msgstr "Jiha"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "Bayanan Farfaɗowa da ke Cikin Jeri"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "Mafi tsufan da ke jira"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "Daidaitawa ta ƙarshe da ta yi nasara"
-
-#: syslog.php
-msgid "Active"
-msgstr "Yana Aiki"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "Ba ya aiki"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "Ma'aikacin farfaɗowa"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "Kuskuren daidaitawa na ƙarshe"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "Adadin Rukuni Na Ƙarshe"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "Bayanin Da Aka Karɓa Na Ƙarshe"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "Mai Tattara Bayanai na Nesa"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "Mai tattara bayanai na nesa da ba a sani ba"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "Ba a karɓi bayanan mai tattarawa na nesa tukuna ba."
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "An toshe kula da ɓangare"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "An dakatar da kula da ɓangare; rubutu zai ci gaba zuwa ɓangaren tsaro na dMaxValue."
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "Iyakar kwanan wata"
-
-#: syslog.php
-msgid "Table"
-msgstr "Tebur"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "layukan dMaxValue (ƙiyasi)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "girman dMaxValue"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "Matakin rarraba ɓangarori"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "An zaɓi %s a cikin Saituna kuma zai fara aiki bayan cli/upgrade_partitioning.php ya sake gina teburan."
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "Gwaji na ƙarshe"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "Kulawa ta ƙarshe da ta yi nasara"
-
-#: syslog.php
-msgid "Complete"
-msgstr "An Kammala"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "An jinkirta"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "Sakamako na baya-bayan nan"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "Ci gaban farfaɗowa"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "Cikakkun Bayanai"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "Sakamako"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "Farfaɗowa"
-
-#: syslog.php
-msgid "When"
-msgstr "Yaushe"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "Ba a yi rikodin wani aikin kula da rabe-raben rumbun bayanai tukuna ba. Ayyukan za su bayyana bayan gudanarwar mai tattara bayanai na gaba."
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "An ƙirƙira %d, saura %d, an rage %d"
-
-#: syslog.php
-msgid "No action required."
-msgstr "Ba a buƙatar wani mataki."
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "Tarin saƙonni masu shigowa"
-
-#: syslog.php
-msgid "Processing"
-msgstr "Ana sarrafawa"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "Kula da ɓangare"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "Daidaitawa"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "Ana buƙatar kulawa"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "Lafiya lau"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "An kashe sarrafawa"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "Ana jiran sarrafawa"
-
-#: syslog.php
-msgid "Health"
-msgstr "Lafiya"
-
-#: syslog.php
-msgid "Ready"
-msgstr "A shirye"
-
-#: syslog.php
-msgid "Sent"
-msgstr "An aika"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "Ya kasa; ana jiran sake gwadawa"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "Ana jira; binciken Mai Tattara Bayanai na gaba"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "Duba lafiya na ƙarshe"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "Sanarwoyin imel"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "Ba a duba ba tukuna"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "Sanarwa ta ƙarshe da aka aika"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "Rajista na ƙarshe da aka karɓa"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "Saƙon da ba a sarrafa ba mafi tsufa"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "Rikodin da aka aiwatar a gudu na baya-bayan nan"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "Ayyukan ma'aikata da ke gudana"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "Tsare-tsaren ma'aikata da aka saita"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "Masu Masauki da aka fassara"
-
-#: syslog.php
-msgid "Process"
-msgstr "Tsari"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "Rikodin da aka sarrafa"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "Lokacin gudanarwa"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "Ba a yi rikodin ƙididdigar kowane tsari tukuna ba. Ƙididdigar ma'aikata za su bayyana bayan gudanarwar aiki tare ta farko."
-
-#: syslog.php
-msgid "Duration"
-msgstr "Tsawon Lokaci"
-
-#: syslog.php
-msgid "Phase"
-msgstr "Mataki"
-
-#: syslog.php
-msgid "Records"
-msgstr "Rikodi"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "Sabuntawar madogara"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "Ƙa'idojin cirewa"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "Tantancewar faɗakarwa"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "Canja wuri mai shigowa"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "Ana sarrafa rahoto"
-
-#: syslog.php
-msgid "slowest"
-msgstr "mafi jinkiri"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "Ba a yi rikodin lokutan matakai tukuna ba. Lokutan matakai za su bayyana bayan gudanarwar mai tattara bayanai na gaba."
-
-#: syslog.php
-msgid "Last run"
-msgstr "Gudanarwa ta ƙarshe"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "Ƙa'idodin da aka sarrafa"
-
-#: syslog.php
-msgid "Total"
-msgstr "Jimla"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "Dokokin faɗakarwa"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "Share dokoki"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "An kunna a gudu na ƙarshe"
-
-#: syslog.php
-msgid "Show more"
-msgstr "Nuna ƙari"
-
-#: syslog.php
-msgid "Show less"
-msgstr "Nuna ƙasa da haka"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "Buɗe a cikin tagar tattaunawa"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "Cire daga shafi"
 
 #: syslog.php
 msgid "Invalid refresh interval."
