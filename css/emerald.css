@@ -61,7 +61,9 @@
    --search-muted is lighter than --dp-text-muted so placeholders, shown at 0.85
    opacity, keep 4.5:1 on the card surface. */
 #syslog_form, #syslog_workspace, #syslog_message_details, .syslogSavedDialog, .syslogSavedPrompt,
-.syslogTemplateEditor, .syslogPanelDialog, #syslog_template_builder {
+.syslogTemplateEditor, .syslogPanelDialog, #syslog_template_builder,
+#syslog_dashboard_form, #syslog_dashboard_grid, #syslog_dashboard_empty, #syslog_dashboard_nopanels,
+#syslog_status_panel, #syslog_status_grid, #syslog_status_dialog {
 	--search-surface: var(--dp-panel, #0e1c14) !important;
 	--search-card: var(--dp-panel-alt, #12231a) !important;
 	--search-text: var(--dp-text, #b8c9be) !important;
