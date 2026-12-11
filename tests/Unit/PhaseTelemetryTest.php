@@ -147,7 +147,7 @@ it('renders phase timings with the slowest phase highlighted', function () {
 
 	// The rendering path is a view over syslog_status_phase_telemetry();
 	// assert the source renders each phase and marks the slowest one inline.
-	$source = plugin_test_read_source('syslog.php');
+	$source = plugin_test_read_source('lib/syslog_status.php');
 
 	expect(str_contains($source, 'syslog_status_phase_telemetry()'))->toBeTrue();
 	expect(str_contains($source, '$slowest_phase'))->toBeTrue();

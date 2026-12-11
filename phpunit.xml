@@ -32,6 +32,7 @@
             <file>includes/functions.php</file>
             <file>includes/recommendations.php</file>
             <file>includes/alarmmanager.php</file>
+            <file>includes/intropage.php</file>
             <file>lib/QueryBuilder.php</file>
             <file>lib/syslog_dashboard.php</file>
             <file>lib/syslog_thresholds.php</file>

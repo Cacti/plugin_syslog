@@ -21,9 +21,9 @@ function check_value($actual, $expected) {
 		throw new RuntimeException(var_export([$actual, $expected], true));
 	}
 }
-$source = file_get_contents(__DIR__ . '/../../syslog.php');
+$source = file_get_contents(__DIR__ . '/../../lib/syslog_status.php');
 $start = strpos($source, 'function syslog_status_storage()');
-$end = strpos($source, 'function syslog_status()', $start);
+$end = strpos($source, 'function syslog_status_format_partition_date(', $start);
 eval(substr($source, $start, $end - $start));
 $syslogdb_default = 'status_test';
 $syslog_retentions = ['0' => 'Indefinite', '30' => '1 Month'];

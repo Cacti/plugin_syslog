@@ -1,0 +1,286 @@
+<?php
+/*
+ +-------------------------------------------------------------------------+
+ | Copyright (C) 2004-2026 The Cacti Group                                 |
+ +-------------------------------------------------------------------------+
+ | Cacti: The Complete RRDTool-based Graphing Solution                     |
+ +-------------------------------------------------------------------------+
+*/
+
+/*
+ * Syslog Status cards registered as Intropage panels (includes/intropage.php).
+ *
+ * Intropage's registration API and save_panel_result() are declared by
+ * intropage_panels_test_stubs() only once a test needs them, so the first
+ * test still sees an installation without Intropage.
+ */
+
+syslog_load_plugin_source('includes/functions.php');
+syslog_load_plugin_source('includes/intropage.php');
+
+afterEach(function () {
+	syslog_test_reset_globals();
+});
+
+function intropage_panels_test_stubs(): void {
+	if (!function_exists('intropage_register_panel')) {
+		function intropage_register_panel(array $panel) {
+			$GLOBALS['__intropage']['registered'][] = $panel['panel_id'];
+
+			return test_call_override('intropage_register_panel', [$panel], true);
+		}
+
+		function intropage_get_panel_registrations(string $plugin = ''): array {
+			return test_call_override('intropage_get_panel_registrations', [$plugin], []);
+		}
+
+		function intropage_unregister_panel(string $panel_id): bool {
+			$GLOBALS['__intropage']['unregistered'][] = $panel_id;
+
+			return true;
+		}
+
+		function intropage_unregister_plugin_panels(string $plugin): int {
+			$GLOBALS['__intropage']['plugin_removed'][] = $plugin;
+
+			return 0;
+		}
+
+		function save_panel_result(array $panel, int $user_id = 0): void {
+			$GLOBALS['__intropage']['saved'][] = [$panel, $user_id];
+		}
+	}
+
+	$GLOBALS['__intropage'] = ['registered' => [], 'unregistered' => [], 'plugin_removed' => [], 'saved' => []];
+}
+
+/** Serve settings from $settings and record set_config_option() writes. */
+function intropage_panels_test_settings(array &$settings): void {
+	test_override('read_config_option', function ($name) use (&$settings) {
+		return $settings[$name] ?? '';
+	});
+
+	test_override('set_config_option', function ($name, $value) use (&$settings) {
+		$settings[$name] = $value;
+
+		return true;
+	});
+}
+
+/** The registrations Intropage would report after a full sync. */
+function intropage_panels_test_rows(): array {
+	return array_map(fn ($panel) => ['panel_id' => $panel['panel_id']], syslog_intropage_panels());
+}
+
+it('does nothing when Intropage is not installed', function () {
+	$settings = [];
+	intropage_panels_test_settings($settings);
+
+	syslog_intropage_sync(true);
+
+	expect(function_exists('intropage_register_panel'))->toBeFalse()
+		->and($settings)->toBe([]);
+});
+
+it('defines one valid panel per Syslog Status card', function () {
+	$panels = syslog_intropage_panels();
+	$ids    = array_column($panels, 'panel_id');
+
+	expect($ids)->toBe(array_map(fn ($key) => 'syslog_status_' . $key, array_keys(syslog_status_card_meta())))
+		->and(array_unique($ids))->toHaveCount(12);
+
+	foreach ($panels as $panel) {
+		expect($panel['panel_id'])->toMatch('/^[a-z0-9_]{1,50}$/')
+			->and(is_numeric($panel['panel_id']))->toBeFalse()
+			->and(strlen($panel['name']))->toBeLessThanOrEqual(30)
+			->and(strlen($panel['description']))->toBeLessThanOrEqual(200)
+			->and(strlen($panel['class']))->toBeLessThanOrEqual(30)
+			->and(strlen($panel['update_func']))->toBeLessThanOrEqual(30)
+			->and(strlen($panel['width']))->toBeLessThanOrEqual(20)
+			->and($panel['update_func'])->toBe('syslog_intropage_update')
+			->and(function_exists($panel['update_func']))->toBeTrue()
+			->and($panel['level'])->toBe(0)
+			->and($panel['request_vars'])->toBe([])
+			->and($panel['include_file'])->toBe('plugins/syslog/includes/intropage.php')
+			->and(in_array($panel['height'], ['normal', 'double'], true))->toBeTrue();
+	}
+
+	expect($panels[0]['width'])->toBe('quarter-panel')
+		->and($panels[4]['width'])->toBe('half-panel')
+		->and($panels[6]['name'])->toBe('Recent partition maintenance')
+		->and($panels[7]['height'])->toBe('double')
+		->and($panels[3]['height'])->toBe('normal')
+		->and(is_file(dirname(__DIR__, 2) . '/includes/intropage.php'))->toBeTrue();
+});
+
+it('maps card spans to Intropage widths', function () {
+	expect(syslog_intropage_width(2))->toBe('quarter-panel')
+		->and(syslog_intropage_width(3))->toBe('half-panel')
+		->and(syslog_intropage_width(5))->toBe('half-panel')
+		->and(syslog_intropage_width(6))->toBe('full-panel')
+		->and(syslog_intropage_width(8))->toBe('full-panel');
+});
+
+it('keeps translated names within the byte limit without splitting characters', function () {
+	test_override('__', fn ($text) => str_repeat('é', 40));
+
+	foreach (syslog_intropage_panels() as $panel) {
+		expect(strlen($panel['name']))->toBeLessThanOrEqual(30)
+			->and(mb_check_encoding($panel['name'], 'UTF-8'))->toBeTrue()
+			->and(strlen($panel['description']))->toBeLessThanOrEqual(200);
+	}
+
+	expect(syslog_intropage_truncate('Short', 30))->toBe('Short');
+});
+
+it('registers every panel and stores the sync hash', function () {
+	intropage_panels_test_stubs();
+	$settings = [];
+	intropage_panels_test_settings($settings);
+
+	syslog_intropage_sync();
+
+	expect($GLOBALS['__intropage']['registered'])->toBe(array_column(syslog_intropage_panels(), 'panel_id'))
+		->and($settings['syslog_intropage_sync'])->toMatch('/^[0-9a-f]{40}$/');
+});
+
+it('skips an unchanged sync unless forced or a registration is missing', function () {
+	intropage_panels_test_stubs();
+	$settings = [];
+	intropage_panels_test_settings($settings);
+	$rows = intropage_panels_test_rows();
+	test_override('intropage_get_panel_registrations', function () use (&$rows) {
+		return $rows;
+	});
+
+	syslog_intropage_sync();
+	$GLOBALS['__intropage']['registered'] = [];
+
+	syslog_intropage_sync();
+	expect($GLOBALS['__intropage']['registered'])->toBe([]);
+
+	syslog_intropage_sync(true);
+	expect($GLOBALS['__intropage']['registered'])->toHaveCount(12);
+
+	$GLOBALS['__intropage']['registered'] = [];
+	array_pop($rows);
+	syslog_intropage_sync();
+	expect($GLOBALS['__intropage']['registered'])->toHaveCount(12);
+
+	$GLOBALS['__intropage']['registered'] = [];
+	$rows = intropage_panels_test_rows();
+	$settings['syslog_intropage_sync'] = 'stale';
+	syslog_intropage_sync();
+	expect($GLOBALS['__intropage']['registered'])->toHaveCount(12);
+});
+
+it('logs a rejected panel and retries on the next sync', function () {
+	intropage_panels_test_stubs();
+	$settings = [];
+	$logged   = [];
+	intropage_panels_test_settings($settings);
+	test_override('intropage_register_panel', fn ($panel) => $panel['panel_id'] === 'syslog_status_rules' ? ['Too long.'] : true);
+	test_override('cacti_log', function ($message, $output, $environ) use (&$logged) {
+		$logged[] = [$message, $environ];
+	});
+
+	syslog_intropage_sync();
+
+	expect($settings)->not->toHaveKey('syslog_intropage_sync')
+		->and($logged)->toBe([['WARNING: Unable to register Intropage panel syslog_status_rules: Too long.', 'SYSLOG']]);
+
+	$logged = [];
+	test_override('intropage_register_panel', fn ($panel) => false);
+	syslog_intropage_sync();
+
+	expect($logged)->toHaveCount(12)
+		->and($logged[0][0])->toEndWith('unknown error');
+});
+
+it('unregisters panels that are no longer defined', function () {
+	intropage_panels_test_stubs();
+	$settings = [];
+	intropage_panels_test_settings($settings);
+	test_override('intropage_get_panel_registrations', fn () => array_merge(intropage_panels_test_rows(), [['panel_id' => 'syslog_status_retired'], ['panel_id' => '']]));
+
+	syslog_intropage_sync();
+
+	expect($GLOBALS['__intropage']['unregistered'])->toBe(['syslog_status_retired']);
+});
+
+it('removes its panels and the sync hash on uninstall', function () {
+	intropage_panels_test_stubs();
+
+	syslog_intropage_unregister();
+
+	$delete = array_values(array_filter($GLOBALS['__test_db_calls'], fn ($call) => $call['fn'] === 'db_execute_prepared'));
+
+	expect($GLOBALS['__intropage']['plugin_removed'])->toBe(['syslog'])
+		->and($delete)->toHaveCount(1)
+		->and($delete[0]['sql'])->toContain('DELETE FROM settings')
+		->and($delete[0]['params'])->toBe(['syslog_intropage_sync']);
+});
+
+it('maps card severities to Intropage alarms', function ($severity, $alarm) {
+	expect(syslog_intropage_alarm($severity))->toBe($alarm);
+})->with([
+	['down', 'red'], ['crit', 'red'], ['critical', 'red'], ['error', 'red'],
+	['warn', 'yellow'], ['warning', 'yellow'], ['recovering', 'yellow'],
+	['up', 'green'], ['OK', 'green'],
+	['none', 'grey'], ['', 'grey'], ['unknown', 'grey'],
+]);
+
+it('replaces a card body that does not fit the panel data column', function () {
+	$small = syslog_intropage_result('<table></table>', 'up');
+	$large = syslog_intropage_result(str_repeat('x', SYSLOG_INTROPAGE_MAX_HTML + 1), 'down');
+
+	expect($small)->toBe(['data' => '<table></table>', 'alarm' => 'green'])
+		->and(strlen(syslog_intropage_result(str_repeat('x', SYSLOG_INTROPAGE_MAX_HTML), 'up')['data']))->toBe(SYSLOG_INTROPAGE_MAX_HTML)
+		->and($large['alarm'])->toBe('red')
+		->and($large['data'])->toContain('This card is too large to show here.')
+		->and($large['data'])->toContain('/cacti/plugins/syslog/syslog.php?tab=status')
+		->and(strlen($large['data']))->toBeLessThan(1000);
+});
+
+it('maps only registered panel ids to card keys', function () {
+	expect(syslog_intropage_card_key('syslog_status_collector_health'))->toBe('collector_health')
+		->and(syslog_intropage_card_key('syslog_status_unknown'))->toBe('')
+		->and(syslog_intropage_card_key('plugin_syslog'))->toBe('');
+});
+
+it('shows a grey notice for unknown, disconnected and unused cards', function () {
+	$GLOBALS['config']['poller_id'] = 2;
+
+	$unknown = syslog_intropage_render('', true);
+	$offline = syslog_intropage_render('storage', false);
+	$unused  = syslog_intropage_render('remote_collectors', true);
+
+	expect($unknown['alarm'])->toBe('grey')
+		->and($unknown['data'])->toContain('no longer exists')
+		->and($offline['alarm'])->toBe('grey')
+		->and($offline['data'])->toContain('The Syslog database is unavailable.')
+		->and($unused['alarm'])->toBe('grey')
+		->and($unused['data'])->toContain('This card is not in use on this installation.');
+});
+
+it('saves the card body without the Status card chrome for the requested user', function () {
+	intropage_panels_test_stubs();
+	$GLOBALS['syslog_cnn']       = (object) [];
+	$GLOBALS['syslogdb_default'] = 'syslog';
+
+	syslog_intropage_update(['id' => 7, 'panel_id' => 'syslog_status_workers'], 0);
+	syslog_intropage_update(['id' => 8, 'panel_id' => 'syslog_status_missing'], 3);
+
+	[$panel, $user_id] = $GLOBALS['__intropage']['saved'][0];
+
+	expect($user_id)->toBe(0)
+		->and($panel['id'])->toBe(7)
+		->and($panel['alarm'])->toBe('grey')
+		->and($panel['data'])->toContain('Worker processes running')
+		->and($panel['data'])->not->toContain('ccCardHeader')
+		->and($panel['data'])->not->toContain('ccTool')
+		->and($GLOBALS['__intropage']['saved'][1][1])->toBe(3)
+		->and($GLOBALS['__intropage']['saved'][1][0]['data'])->toContain('no longer exists');
+
+	unset($GLOBALS['syslog_cnn']);
+});

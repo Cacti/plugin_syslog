@@ -10,36 +10,13 @@
 /*
  * Collector health metrics on the Syslog Status tab.
  *
- * syslog.php is a page, not a library, so the functions under test are
- * extracted from the source and evaluated (the pattern
- * DefaultDateReappliedTest and the status_storage regression script use).
+ * The Status card helpers live in lib/syslog_status.php, a plain function
+ * library shared by syslog.php and the Intropage panels, so it is loaded as is.
  * The queries must run against the real Syslog database connection with
  * the configured incoming-table field mappings, degrade to 'Unavailable'
  * instead of invented values when data cannot be read, and warn when the
  * data looks stale or the backlog exceeds the configured threshold.
  */
-
-function collector_health_extract_function(string $name): string {
-	static $source = null;
-
-	if ($source === null) {
-		$source = plugin_test_read_source('syslog.php');
-	}
-
-	$start = strpos($source, "function $name(");
-
-	if ($start === false) {
-		throw new RuntimeException("Function $name not found in syslog.php");
-	}
-
-	$end = strpos($source, "\n}", $start);
-
-	if ($end === false) {
-		throw new RuntimeException("Function body of $name not terminated");
-	}
-
-	return substr($source, $start, $end - $start + 2);
-}
 
 function collector_health_load_functions(): void {
 	static $loaded = false;
@@ -48,13 +25,7 @@ function collector_health_load_functions(): void {
 		return;
 	}
 
-	foreach (['syslog_status_collector_health', 'syslog_status_collector_unavailable', 'syslog_status_format_age', 'syslog_status_format_count'] as $name) {
-		$code = collector_health_extract_function($name);
-
-		if (!function_exists($name)) {
-			eval($code);
-		}
-	}
+	require_once dirname(__DIR__, 2) . '/lib/syslog_status.php';
 
 	// The default-threshold constants come from includes/functions.php,
 	// which every test loads first; they are not redeclared here so a
@@ -287,6 +258,7 @@ it('warns about old queued messages even while new messages arrive', function ()
 
 it('defines the default threshold constants in includes/functions.php, not after syslog.php dispatches (#491)', function () {
 	$page      = plugin_test_read_source('syslog.php');
+	$status    = plugin_test_read_source('lib/syslog_status.php');
 	$functions = plugin_test_read_source('includes/functions.php');
 
 	// A define() in syslog.php runs only when execution reaches it, which is
@@ -294,6 +266,8 @@ it('defines the default threshold constants in includes/functions.php, not after
 	// constants are not.
 	expect($page)->not->toContain("define('SYSLOG_COLLECTOR_STALE_SECONDS'")
 		->and($page)->not->toContain("define('SYSLOG_COLLECTOR_BACKLOG_THRESHOLD'")
+		->and($status)->not->toContain("define('SYSLOG_COLLECTOR_STALE_SECONDS'")
+		->and($status)->not->toContain("define('SYSLOG_COLLECTOR_BACKLOG_THRESHOLD'")
 		->and($functions)->toContain("define('SYSLOG_COLLECTOR_STALE_SECONDS', 300);")
 		->and($functions)->toContain("define('SYSLOG_COLLECTOR_BACKLOG_THRESHOLD', 10000);");
 

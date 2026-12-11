@@ -267,14 +267,7 @@ it('renders pipeline problems and notification status in the existing Status car
 	$GLOBALS['pipeline_fixture']['status']['partition_maintenance_blocked'] = '1';
 	$GLOBALS['pipeline_fixture']['status']['partition_maintenance_reason'] = '<script>alert(1)</script>';
 	$GLOBALS['pipeline_fixture']['status']['pipeline_health_monitor'] = json_encode(['checked' => time(), 'notification' => 'failed']);
-	$source = plugin_test_read_source('syslog.php');
-	foreach (['syslog_status_data', 'syslog_status_workers', 'syslog_status_pipeline', 'syslog_status_card_meta', 'syslog_status_available_cards', 'syslog_status_replication', 'syslog_status_render_card', 'syslog_status_card_body', 'syslog_status_collector_health', 'syslog_status_collector_unavailable', 'syslog_status_format_age', 'syslog_status_format_count', 'syslog_status_format_time'] as $name) {
-		if (!function_exists($name)) {
-			$start = strpos($source, "function $name(");
-			$end = strpos($source, "\n}", $start);
-			eval(substr($source, $start, $end - $start + 2));
-		}
-	}
+	require_once dirname(__DIR__, 2) . '/lib/syslog_status.php';
 	$GLOBALS['pipeline_fixture']['queries'] = [];
 	syslog_status_card_meta();
 	expect($GLOBALS['pipeline_fixture']['queries'])->toBeEmpty();

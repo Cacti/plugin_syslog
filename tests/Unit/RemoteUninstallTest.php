@@ -30,7 +30,7 @@ it('drops all remote plugin tables only for a full uninstall on the main poller'
 		'function syslog_determine_config() {} function syslog_connect() {} ' .
 		'function isset_request_var($name) { return $name === "uninstall_method"; } ' .
 		'function get_nfilter_request_var($name) { return ' . var_export($method, true) . '; } ' .
-		'function syslog_db_execute($sql) { return true; } ' .
+		'function syslog_db_execute($sql) { return true; } function db_execute_prepared($sql, $params = []) { return true; } ' .
 		'function api_plugin_drop_remote_table($table) { $GLOBALS["drops"][] = $table; } ' .
 		$body . ' plugin_syslog_uninstall(); echo json_encode($drops);';
 	$file = tempnam(sys_get_temp_dir(), 'syslog-uninstall-');

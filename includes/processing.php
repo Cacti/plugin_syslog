@@ -77,6 +77,12 @@ function syslog_poller_bottom(): void {
 		return;
 	}
 
+	// Intropage runs on the main data collector only.
+	if ((int) ($config['poller_id'] ?? 1) <= 1) {
+		include_once(dirname(__DIR__) . '/includes/intropage.php');
+		syslog_intropage_sync();
+	}
+
 	if (syslog_config_safe()) {
 		if (!syslog_connect()) {
 			cacti_log('ERROR: Syslog database or schema is unavailable; skipping processing.', false, 'SYSLOG');
