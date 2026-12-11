@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Afrikaans\n"
@@ -313,12 +313,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "%s-partisionering met %s dae se bewaring en 'n %s-dae voorafskepvenster benodig %s partisies per tabel, wat hierdie databasisbediener se perk van %s partisies oorskry. Verminder die bewaring, verkort die voorafskepvenster, of kies Daaglikse partisionering."
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "Daagliks"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "Uurliks"
 
@@ -865,10 +865,98 @@ msgstr "Kanselleer"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "Verfris"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "Rekords verwerk in jongste lopie"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "Verspreide sinchronisasie"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "Onlangse partisie-instandhoudingsaktiwiteit"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "Gekonfigureerde werkerprosesse"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "Onlangse partisie-instandhoudingsaktiwiteit"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Syslog-status"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Die Syslog-retensie is ongeldig."
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "Diagrambiblioteek is nie op hierdie Cacti-installasie beskikbaar nie."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1027,13 +1115,14 @@ msgstr "Saterdag en Sondag"
 msgid "Every day"
 msgstr "Elke dag"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "Gedeaktiveer"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "Geen"
 
@@ -1437,7 +1526,8 @@ msgstr "%d maande"
 msgid "%d Year"
 msgstr "%d jaar"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "Nooit"
 
@@ -1643,7 +1733,7 @@ msgstr "'n Geldige paneelposisie word vereis."
 msgid "A title of up to 128 characters is required."
 msgstr "'n Titel van tot 128 karakters word vereis."
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "Sleep om kaart te herrangskik"
 
@@ -1915,6 +2005,487 @@ msgstr "Kontroleskermnaam"
 msgid "Name"
 msgstr "Naam"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "sekondes"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "Onbeskikbaar"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "onverwerkte boodskappe is %s oud"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "inkomende agterstand van %s boodskappe"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "dag"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "dae"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "uur"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "ure"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "minuut"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "minute"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "Rye in syslog_incoming"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Syslog-tabelgrootte (data + indekse)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Syslog-bewaring"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "Alarmretensie"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "Nog geen herstelaktiwiteit aangeteken nie."
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "geskep"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "oorblywend"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "retensie uitgestel"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "Jongste verwerkingslopie"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "Verspreide sinchronisasie"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "Ontvangsbewyse van afgeleë versamelaar"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "Berging en behoud"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "Partisiegesondheid"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "Aktiwiteit vir partisie-onderhoud"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "Onlangse partisie-instandhoudingsaktiwiteit"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "Pyplyngesondheid"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "Parallelle werkers"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "Werkerprosesse"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "Verwerkingsfases"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "Reëlaktiwiteit"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "Rekords verwerk"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "Polling-looptyd"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "Begin"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "Voltooi"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "Minimum looptyd"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "Gemiddelde looptyd"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "Maksimum looptyd"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "Staat"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "Herstelrekords in tou"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "Oudste hangend"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "Laaste suksesvolle sinchronisasie"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "Aktief"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "Onaktief"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "Herstelwerker"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "Laaste sinchronisasiefout"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "Laaste bondeltelling"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "Laaste rekord ontvang"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "Afgeleë Poller"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "Onbekende afgeleë poller"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "Nog geen afgeleë insamelaarrekords is ontvang nie."
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "Partisie-onderhoud geblokkeer"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "Partisie-onderhoud is gestop; skryfbewerkings gaan voort in die dMaxValue-veiligheidspartisie."
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "Datumdekking"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "Tabel"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "dMaxValue-rye (geskat)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "dMaxValue-grootte"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "Partisioneringsvlak"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "%s is in Instellings gekies en tree in werking nadat cli/upgrade_partitioning.php die tabelle herbou het."
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "Laaste poging"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "Laaste suksesvolle instandhouding"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "Voltooi"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "Uitgestel"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "Jongste uitslag"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "Herstelvordering"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "Besonderhede"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "Uitkoms"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "Herstel"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "Wanneer"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "Nog geen partisie-instandhoudingsaktiwiteit aangeteken nie. Aktiwiteit verskyn ná die volgende poller-uitvoering."
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d geskep, %d oor, %d gesnoei"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "Geen aksie nodig nie."
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "Inkomende agterstand"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "Verwerking"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Partisie-onderhoud"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "Sinchronisasie"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "Aandag vereis"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "Gesond"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "Verwerking gedeaktiveer"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "Wag vir verwerking"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "Gesondheid"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "Gereed"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "Gestuur"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "Misluk; herprobeer hangende"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "Hangend; volgende poller-kontrole"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "Laaste gesondheidstoets"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "E-poskennisgewings"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "Nog nie nagegaan nie"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "Laaste kennisgewing gestuur"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "Laaste ontvange log"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "Oudste onverwerkte boodskap"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "Rekords verwerk in jongste lopie"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "Werkerprosesse wat loop"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "Gekonfigureerde werkerprosesse"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "Gashere opgelos"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "Proses"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "Rekords hanteer"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "Looptyd"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "Nog geen statistieke per proses aangeteken nie. Werkerstatistieke verskyn ná die eerste parallelle uitvoering."
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "Duur"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "Fase"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "Rekords"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "Verwysingsopdaterings"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "Verwyderingsreëls"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "Alarmevaluering"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "Inkomende oordrag"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "Verslagverwerking"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "stadigste"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "Nog geen fasetydsberekeninge aangeteken nie. Fasetydsberekeninge verskyn ná die volgende poller-uitvoering."
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "Laaste lopie"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "Reëls verwerk"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "Totaal"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "Alarmreëls"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "Skrap reëls"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "By laaste lopie geaktiveer"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "Wys meer"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "Wys minder"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "Maak in 'n dialoog oop"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "Verwyder vanaf bladsy"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "Oorskryde drempels"
@@ -2007,482 +2578,6 @@ msgstr "Syslog-status"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "Geselekteerde Alarm"
-
-#: syslog.php
-msgid "seconds"
-msgstr "sekondes"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "Onbeskikbaar"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "onverwerkte boodskappe is %s oud"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "inkomende agterstand van %s boodskappe"
-
-#: syslog.php
-msgid "day"
-msgstr "dag"
-
-#: syslog.php
-msgid "days"
-msgstr "dae"
-
-#: syslog.php
-msgid "hour"
-msgstr "uur"
-
-#: syslog.php
-msgid "hours"
-msgstr "ure"
-
-#: syslog.php
-msgid "minute"
-msgstr "minuut"
-
-#: syslog.php
-msgid "minutes"
-msgstr "minute"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "Rye in syslog_incoming"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Syslog-tabelgrootte (data + indekse)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Syslog-bewaring"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "Alarmretensie"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "Nog geen herstelaktiwiteit aangeteken nie."
-
-#: syslog.php
-msgid "created"
-msgstr "geskep"
-
-#: syslog.php
-msgid "remaining"
-msgstr "oorblywend"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "retensie uitgestel"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "Jongste verwerkingslopie"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "Verspreide sinchronisasie"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "Ontvangsbewyse van afgeleë versamelaar"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "Berging en behoud"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "Partisiegesondheid"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "Aktiwiteit vir partisie-onderhoud"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "Onlangse partisie-instandhoudingsaktiwiteit"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "Pyplyngesondheid"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "Parallelle werkers"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "Werkerprosesse"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "Verwerkingsfases"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "Reëlaktiwiteit"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "Rekords verwerk"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "Polling-looptyd"
-
-#: syslog.php
-msgid "Started"
-msgstr "Begin"
-
-#: syslog.php
-msgid "Finished"
-msgstr "Voltooi"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "Minimum looptyd"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "Gemiddelde looptyd"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "Maksimum looptyd"
-
-#: syslog.php
-msgid "State"
-msgstr "Staat"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "Herstelrekords in tou"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "Oudste hangend"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "Laaste suksesvolle sinchronisasie"
-
-#: syslog.php
-msgid "Active"
-msgstr "Aktief"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "Onaktief"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "Herstelwerker"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "Laaste sinchronisasiefout"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "Laaste bondeltelling"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "Laaste rekord ontvang"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "Afgeleë Poller"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "Onbekende afgeleë poller"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "Nog geen afgeleë insamelaarrekords is ontvang nie."
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "Partisie-onderhoud geblokkeer"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "Partisie-onderhoud is gestop; skryfbewerkings gaan voort in die dMaxValue-veiligheidspartisie."
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "Datumdekking"
-
-#: syslog.php
-msgid "Table"
-msgstr "Tabel"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "dMaxValue-rye (geskat)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "dMaxValue-grootte"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "Partisioneringsvlak"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "%s is in Instellings gekies en tree in werking nadat cli/upgrade_partitioning.php die tabelle herbou het."
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "Laaste poging"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "Laaste suksesvolle instandhouding"
-
-#: syslog.php
-msgid "Complete"
-msgstr "Voltooi"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "Uitgestel"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "Jongste uitslag"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "Herstelvordering"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "Besonderhede"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "Uitkoms"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "Herstel"
-
-#: syslog.php
-msgid "When"
-msgstr "Wanneer"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "Nog geen partisie-instandhoudingsaktiwiteit aangeteken nie. Aktiwiteit verskyn ná die volgende poller-uitvoering."
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d geskep, %d oor, %d gesnoei"
-
-#: syslog.php
-msgid "No action required."
-msgstr "Geen aksie nodig nie."
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "Inkomende agterstand"
-
-#: syslog.php
-msgid "Processing"
-msgstr "Verwerking"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "Partisie-onderhoud"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "Sinchronisasie"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "Aandag vereis"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "Gesond"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "Verwerking gedeaktiveer"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "Wag vir verwerking"
-
-#: syslog.php
-msgid "Health"
-msgstr "Gesondheid"
-
-#: syslog.php
-msgid "Ready"
-msgstr "Gereed"
-
-#: syslog.php
-msgid "Sent"
-msgstr "Gestuur"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "Misluk; herprobeer hangende"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "Hangend; volgende poller-kontrole"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "Laaste gesondheidstoets"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "E-poskennisgewings"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "Nog nie nagegaan nie"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "Laaste kennisgewing gestuur"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "Laaste ontvange log"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "Oudste onverwerkte boodskap"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "Rekords verwerk in jongste lopie"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "Werkerprosesse wat loop"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "Gekonfigureerde werkerprosesse"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "Gashere opgelos"
-
-#: syslog.php
-msgid "Process"
-msgstr "Proses"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "Rekords hanteer"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "Looptyd"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "Nog geen statistieke per proses aangeteken nie. Werkerstatistieke verskyn ná die eerste parallelle uitvoering."
-
-#: syslog.php
-msgid "Duration"
-msgstr "Duur"
-
-#: syslog.php
-msgid "Phase"
-msgstr "Fase"
-
-#: syslog.php
-msgid "Records"
-msgstr "Rekords"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "Verwysingsopdaterings"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "Verwyderingsreëls"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "Alarmevaluering"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "Inkomende oordrag"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "Verslagverwerking"
-
-#: syslog.php
-msgid "slowest"
-msgstr "stadigste"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "Nog geen fasetydsberekeninge aangeteken nie. Fasetydsberekeninge verskyn ná die volgende poller-uitvoering."
-
-#: syslog.php
-msgid "Last run"
-msgstr "Laaste lopie"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "Reëls verwerk"
-
-#: syslog.php
-msgid "Total"
-msgstr "Totaal"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "Alarmreëls"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "Skrap reëls"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "By laaste lopie geaktiveer"
-
-#: syslog.php
-msgid "Show more"
-msgstr "Wys meer"
-
-#: syslog.php
-msgid "Show less"
-msgstr "Wys minder"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "Maak in 'n dialoog oop"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "Verwyder vanaf bladsy"
 
 #: syslog.php
 msgid "Invalid refresh interval."
