@@ -153,6 +153,13 @@ of the Syslog **Dashboard** tab are not registered.
   every installation. Where they do not apply (synchronization disabled, or
   not the main data collector) the panel shows a "not in use" notice with a
   grey alarm.
+- Each panel starts at the normal Intropage height, and content fits the
+  Intropage "Number of lines" setting for that height (twice that for double
+  height, three times for triple). Every table header, table row and note
+  counts as one line. When a card has more, notes are dropped first, then
+  table rows. A "+N more" line links to the Status tab, and that line counts
+  toward the total. Enlarging the panel shows more rows. The Status tab
+  itself always shows every row.
 - The panels have no Site filter and declare no request variables.
 - Intropage loads only the shared Card API stylesheet, so each panel starts
   with one link to `css/intropage.css`. Every rule in that file is scoped to

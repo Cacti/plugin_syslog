@@ -75,7 +75,7 @@ function syslog_intropage_panels(): array {
 			'class'        => 'syslog',
 			'level'        => defined('PANEL_SYSTEM') ? PANEL_SYSTEM : 0,
 			'width'        => 'quarter-panel',
-			'height'       => ($card['expandable'] || $key === 'collector_health') ? 'double' : 'normal',
+			'height'       => 'normal',
 			'refresh'      => 300,
 			'trefresh'     => 0,
 			'alarm'        => 'grey',
@@ -225,8 +225,8 @@ function syslog_intropage_alarm(string $severity): string {
 function syslog_intropage_notice(string $text): string {
 	global $config;
 
-	return '<p class="syslogStatusEmpty">' . html_escape($text) . '</p>'
-		. '<p><a class="linkEditMain" href="' . html_escape(($config['url_path'] ?? '/') . 'plugins/syslog/syslog.php?tab=status') . '">' . __esc('Open Syslog Status', 'syslog') . '</a></p>';
+	return '<p class="syslogStatusEmpty">' . html_escape($text)
+		. ' <a class="linkEditMain" href="' . html_escape(($config['url_path'] ?? '/') . 'plugins/syslog/syslog.php?tab=status') . '">' . __esc('Open Syslog Status', 'syslog') . '</a></p>';
 }
 
 /**
@@ -302,14 +302,28 @@ function syslog_intropage_connect(): bool {
 }
 
 /**
+ * The number of rows a panel may show, following Intropage's own panels: the
+ * user's "Number of lines" setting, doubled or tripled for taller panels.
+ *
+ * @param array $panel   The Intropage panel row.
+ * @param int   $user_id The user the panel is refreshed for.
+ *
+ * @return int The row budget.
+ */
+function syslog_intropage_lines(array $panel, int $user_id): int {
+	return function_exists('get_panel_lines_count') ? get_panel_lines_count((string) ($panel['height'] ?? 'normal'), (int) $user_id) : 5;
+}
+
+/**
  * Render a Syslog Status card for Intropage.
  *
  * @param string $key       The card key, or '' for an unknown panel.
  * @param bool   $connected Whether the Syslog database is connected.
+ * @param int    $lines     The row budget for the card body.
  *
  * @return array{data: string, alarm: string}
  */
-function syslog_intropage_render(string $key, bool $connected): array {
+function syslog_intropage_render(string $key, bool $connected, int $lines = 5): array {
 	if ($key === '') {
 		return syslog_intropage_result(syslog_intropage_notice(__('This Syslog Status card no longer exists.', 'syslog')), 'none');
 	}
@@ -322,7 +336,7 @@ function syslog_intropage_render(string $key, bool $connected): array {
 		return syslog_intropage_result(syslog_intropage_notice(__('This card is not in use on this installation.', 'syslog')), 'none');
 	}
 
-	return syslog_intropage_result(syslog_status_card_body($key), syslog_status_card_severity($key));
+	return syslog_intropage_result(syslog_status_card_body($key, $lines), syslog_status_card_severity($key));
 }
 
 /**
@@ -335,7 +349,7 @@ function syslog_intropage_render(string $key, bool $connected): array {
  */
 function syslog_intropage_update(array $panel, int $user_id): void {
 	$key    = syslog_intropage_card_key((string) ($panel['panel_id'] ?? ''));
-	$result = syslog_intropage_render($key, $key !== '' && syslog_intropage_connect());
+	$result = syslog_intropage_render($key, $key !== '' && syslog_intropage_connect(), syslog_intropage_lines($panel, $user_id));
 
 	$panel['data']  = $result['data'];
 	$panel['alarm'] = $result['alarm'];

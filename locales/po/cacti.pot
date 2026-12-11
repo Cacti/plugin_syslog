@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-11 10:36-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>>\n"
 "Language-Team: Cacti Developers <developers@cacti.net>\n"
@@ -2440,6 +2440,11 @@ msgstr ""
 
 #: lib/syslog_status.php
 msgid "Fired last run"
+msgstr ""
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
 msgstr ""
 
 #: lib/syslog_status.php

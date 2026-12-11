@@ -46,7 +46,13 @@ function intropage_panels_test_stubs(): void {
 			return 0;
 		}
 
-		function save_panel_result(array $panel, int $user_id = 0): void {
+		function get_panel_lines_count(string $height, int $user_id): int {
+			$lines = test_call_override('intropage_lines', [$user_id], 5);
+
+			return $height === 'double' ? $lines * 2 : ($height === 'triple' ? $lines * 3 : $lines);
+		}
+
+				function save_panel_result(array $panel, int $user_id = 0): void {
 			$GLOBALS['__intropage']['saved'][] = [$panel, $user_id];
 		}
 	}
@@ -82,6 +88,11 @@ it('does nothing when Intropage is not installed', function () {
 		->and($settings)->toBe([]);
 });
 
+it('budgets five rows when Intropage cannot report the panel lines', function () {
+	expect(function_exists('get_panel_lines_count'))->toBeFalse()
+		->and(syslog_intropage_lines(['height' => 'triple'], 3))->toBe(5);
+});
+
 it('defines one valid panel per Syslog Status card', function () {
 	$panels = syslog_intropage_panels();
 	$ids    = array_column($panels, 'panel_id');
@@ -102,13 +113,11 @@ it('defines one valid panel per Syslog Status card', function () {
 			->and($panel['level'])->toBe(0)
 			->and($panel['request_vars'])->toBe([])
 			->and($panel['include_file'])->toBe('plugins/syslog/includes/intropage.php')
-			->and(in_array($panel['height'], ['normal', 'double'], true))->toBeTrue();
+			->and($panel['height'])->toBe('normal');
 	}
 
 	expect(array_unique(array_column($panels, 'width')))->toBe(['quarter-panel'])
 		->and($panels[6]['name'])->toBe('Recent partition maintenance')
-		->and($panels[7]['height'])->toBe('double')
-		->and($panels[3]['height'])->toBe('normal')
 		->and(is_file(dirname(__DIR__, 2) . '/includes/intropage.php'))->toBeTrue();
 });
 
@@ -282,6 +291,66 @@ it('shows a grey notice for unknown, disconnected and unused cards', function ()
 		expect(substr_count($result['data'], '<link'))->toBe(1)
 			->and($result['data'])->toStartWith(syslog_intropage_css_link() . '<div class="syslogIntropagePanel">');
 	}
+});
+
+it('budgets rows from the user\'s Intropage line count and panel height', function () {
+	intropage_panels_test_stubs();
+	$users = [];
+	test_override('intropage_lines', function ($user_id) use (&$users) {
+		$users[] = $user_id;
+
+		return 4;
+	});
+
+	expect(syslog_intropage_lines(['height' => 'normal'], 7))->toBe(4)
+		->and(syslog_intropage_lines([], 7))->toBe(4)
+		->and(syslog_intropage_lines(['height' => 'double'], 7))->toBe(8)
+		->and(syslog_intropage_lines(['height' => 'triple'], 7))->toBe(12)
+		->and($users)->toBe([7, 7, 7, 7]);
+});
+
+it('cuts notes first, keeps one data row and counts every hidden row', function () {
+	$table = '<table class="syslogStatusTable"><thead><tr><th>H</th></tr></thead><tbody><tr><td>1</td></tr><tr><td>2</td></tr><tr><td>3</td></tr></tbody></table>';
+	$kv    = '<table class="syslogStatusTable syslogStatusKv"><tbody><tr><td>a</td></tr><tr><td>b</td></tr></tbody></table>';
+	$html  = $table . '<p class="syslogStatusNote">n</p>' . $kv;
+
+	expect(syslog_status_limit_rows($html, 7))->toBe($html)
+		->and(syslog_status_limit_rows($html, 100))->toBe($html);
+
+	$six = syslog_status_limit_rows($html, 6);
+	$one = syslog_status_limit_rows($html, 1);
+
+	expect($six)->toStartWith($table . '<table class="syslogStatusTable syslogStatusKv"><tbody><tr><td>a</td></tr></tbody></table><p class="syslogStatusMore">')
+		->and($six)->not->toContain('syslogStatusNote')
+		->and($six)->toContain('+2 more')
+		->and($one)->toStartWith('<table class="syslogStatusTable"><thead><tr><th>H</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table><p class="syslogStatusMore">')
+		->and($one)->toContain('/cacti/plugins/syslog/syslog.php?tab=status')
+		->and($one)->toContain('+5 more')
+		->and(substr_count($one, '<table'))->toBe(1);
+});
+
+it('fits a long table card into a normal panel with a +N more link', function () {
+	intropage_panels_test_stubs();
+	$GLOBALS['syslog_cnn']       = (object) [];
+	$GLOBALS['syslogdb_default'] = 'syslog';
+	test_override('db_table_exists', fn () => true);
+	test_override('db_fetch_cell', fn () => 7);
+	test_override('db_fetch_assoc', fn () => array_map(fn ($i) => ['name' => 'stats_syslog_child_' . $i, 'value' => json_encode(['child' => $i, 'moved' => $i, 'resolved' => $i, 'runtime' => 1])], range(1, 7)));
+
+	$dashboard = syslog_status_card_body('worker_processes');
+
+	syslog_intropage_update(['id' => 9, 'panel_id' => 'syslog_status_worker_processes', 'height' => 'normal'], 0);
+
+	$data = $GLOBALS['__intropage']['saved'][0][0]['data'];
+
+	expect(substr_count($dashboard, '<tr'))->toBe(8)
+		->and($dashboard)->not->toContain('more')
+		->and(substr_count($data, '<tr'))->toBe(4)
+		->and(substr_count($data, '<p'))->toBe(1)
+		->and($data)->toContain('+4 more')
+		->and($data)->toContain('syslogStatusMore');
+
+	unset($GLOBALS['syslog_cnn']);
 });
 
 it('saves the card body without the Status card chrome for the requested user', function () {

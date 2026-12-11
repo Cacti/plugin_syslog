@@ -465,11 +465,13 @@ function syslog_status_pipeline(): array {
 /**
  * Render the inner body HTML of a single Status card.
  *
- * @param string $key The card identifier.
+ * @param string   $key   The card identifier.
+ * @param int|null $limit Optional row budget for the whole body (see
+ *                        syslog_status_limit_rows()); null renders every row.
  *
  * @return string The card body HTML (empty for an unknown key).
  */
-function syslog_status_card_body(string $key): string {
+function syslog_status_card_body(string $key, ?int $limit = null): string {
 	$status       = syslog_status_data();
 	$worker_stats = syslog_status_workers();
 
@@ -697,7 +699,81 @@ function syslog_status_card_body(string $key): string {
 			break;
 	}
 
-	return (string) ob_get_clean();
+	$html = (string) ob_get_clean();
+
+	return $limit === null ? $html : syslog_status_limit_rows($html, $limit);
+}
+
+/**
+ * Fit a rendered card body into a row budget.
+ *
+ * Every table header, table row and note paragraph counts as one row. When
+ * the body does not fit, notes are dropped first, then table rows are cut
+ * (the first table keeps at least one data row and later tables are dropped
+ * once the budget is spent), and one "+N more" line linking to the Status
+ * tab is appended; that line is part of the budget.
+ *
+ * @param string $html  The card body from syslog_status_card_body().
+ * @param int    $limit The row budget.
+ *
+ * @return string The body, unchanged when it already fits.
+ */
+function syslog_status_limit_rows(string $html, int $limit): string {
+	global $config;
+
+	preg_match_all('#<table\b.*?</table>|<p\b.*?</p>#s', $html, $matches);
+
+	$blocks = [];
+	$total  = 0;
+
+	foreach ($matches[0] as $block) {
+		if (strncmp($block, '<table', 6) !== 0) {
+			$blocks[] = ['note' => $block];
+			$total++;
+
+			continue;
+		}
+
+		$split = strpos($block, '<tbody>') + 7;
+
+		preg_match_all('#<tr\b.*?</tr>#s', substr($block, $split), $rows);
+
+		$head     = strpos($block, '<thead>') !== false ? 1 : 0;
+		$blocks[] = ['open' => substr($block, 0, $split), 'head' => $head, 'rows' => $rows[0]];
+		$total   += $head + count($rows[0]);
+	}
+
+	if ($total <= $limit) {
+		return $html;
+	}
+
+	$budget = $limit - 1;
+	$hidden = 0;
+	$first  = true;
+	$out    = '';
+
+	foreach ($blocks as $block) {
+		if (isset($block['note'])) {
+			$hidden++;
+
+			continue;
+		}
+
+		$room = $budget - $block['head'];
+		$show = $first ? max(1, $room) : max(0, $room);
+		$show = min($show, count($block['rows']));
+
+		if ($show > 0) {
+			$out .= $block['open'] . implode('', array_slice($block['rows'], 0, $show)) . '</tbody></table>';
+			$budget -= $block['head'] + $show;
+		}
+
+		$hidden += count($block['rows']) - $show;
+		$first   = false;
+	}
+
+	return $out . '<p class="syslogStatusMore"><a class="linkEditMain" href="' . html_escape(($config['url_path'] ?? '/') . 'plugins/syslog/syslog.php?tab=status') . '">'
+		. html_escape(__('+%s more', number_format($hidden), 'syslog')) . '</a></p>';
 }
 
 /**

@@ -93,3 +93,9 @@
 .syslogIntropagePanel .syslogStatusNoteLabel {
 	font-weight: 600;
 }
+
+.syslogIntropagePanel .syslogStatusMore {
+	margin: 4px 8px;
+	font-size: 12px;
+	opacity: 0.72;
+}
