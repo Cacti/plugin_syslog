@@ -152,8 +152,11 @@ function syslog_intropage_sync(bool $force = false): void {
 			$ok = false;
 
 			cacti_log('WARNING: Unable to register Intropage panel ' . $panel_id . ': ' . (is_array($result) ? implode(' ', $result) : 'unknown error'), false, 'SYSLOG');
-		} elseif (is_array($previous) && (int) ($previous['level'] ?? $panel['level']) !== (int) $panel['level']) {
-			syslog_intropage_drop_system_data($panel_id);
+		} elseif (!syslog_intropage_drop_system_data($panel_id)) {
+			// Leave the hash unsaved so the next poller run retries.
+			$ok = false;
+
+			cacti_log('WARNING: Unable to remove the shared Intropage data of panel ' . $panel_id, false, 'SYSLOG');
 		}
 	}
 
@@ -171,32 +174,44 @@ function syslog_intropage_sync(bool $force = false): void {
 }
 
 /**
- * Drop the shared data row (user 0) a panel kept while it was a system panel,
- * together with the dashboard placements that point at it, so the rendering
- * made without a realm check is not served after the panel became per user.
- * Intropage's registration apply only adds the new owner's row.
+ * Drop any shared data row (user 0) of a panel, left from when the panel was
+ * a system panel, together with the dashboard placements that point at it,
+ * so a rendering made without a realm check is never served for a per-user
+ * panel. Intropage's registration apply only adds the new owner's row. This
+ * runs on every sync, not only on the level change, so a failed cleanup is
+ * retried.
  *
  * @param string $panel_id The Intropage panel id.
  *
- * @return void
+ * @return bool True when no shared data row remains.
  */
-function syslog_intropage_drop_system_data(string $panel_id): void {
+function syslog_intropage_drop_system_data(string $panel_id): bool {
 	$rows = db_fetch_assoc_prepared('SELECT id
 		FROM plugin_intropage_panel_data
 		WHERE panel_id = ?
 		AND user_id = ?',
 		[$panel_id, 0]);
 
-	foreach (is_array($rows) ? $rows : [] as $row) {
-		db_execute_prepared('DELETE FROM plugin_intropage_panel_dashboard
-			WHERE panel_id = ?',
-			[(int) $row['id']]);
+	if (!is_array($rows)) {
+		return false;
 	}
 
-	db_execute_prepared('DELETE FROM plugin_intropage_panel_data
+	if (!cacti_sizeof($rows)) {
+		return true;
+	}
+
+	$ok = true;
+
+	foreach ($rows as $row) {
+		$ok = db_execute_prepared('DELETE FROM plugin_intropage_panel_dashboard
+			WHERE panel_id = ?',
+			[(int) $row['id']]) && $ok;
+	}
+
+	return db_execute_prepared('DELETE FROM plugin_intropage_panel_data
 		WHERE panel_id = ?
 		AND user_id = ?',
-		[$panel_id, 0]);
+		[$panel_id, 0]) && $ok;
 }
 
 /**

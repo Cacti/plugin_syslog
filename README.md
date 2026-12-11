@@ -151,7 +151,8 @@ of the Syslog **Dashboard** tab are not registered.
 - Earlier releases registered the panels as system panels with one shared
   rendering. The next sync re-registers them per user and deletes that shared
   rendering and the dashboard placements that pointed to it, so users add the
-  panels to their dashboards again. A panel an administrator disabled in
+  panels to their dashboards again. If that cleanup fails, the next poller
+  run tries again. A panel an administrator disabled in
   Intropage stays disabled when it is re-registered.
 - The Pipeline health panel's alarm follows the pipeline state (green when
   healthy, yellow while waiting for processing, red when attention is

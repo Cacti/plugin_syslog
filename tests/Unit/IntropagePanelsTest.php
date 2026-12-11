@@ -461,11 +461,57 @@ it('drops the shared system data and keeps disabled panels disabled when the lev
 		->and($registered['syslog_status_latest_run']['enabled'])->toBeTrue()
 		->and($registered['syslog_status_replication']['enabled'])->toBeFalse()
 		->and($registered['syslog_status_storage']['enabled'])->toBeTrue()
-		->and(array_column($writes, 'params'))->toBe([
-			[31], [32], ['syslog_status_latest_run', 0],
-			['syslog_status_replication', 0],
-		])
+		->and(array_column($writes, 'params'))->toBe([[31], [32], ['syslog_status_latest_run', 0]])
 		->and($writes[0]['sql'])->toContain('DELETE FROM plugin_intropage_panel_dashboard')
 		->and($writes[2]['sql'])->toContain('DELETE FROM plugin_intropage_panel_data')
 		->and($writes[2]['sql'])->toContain('user_id = ?');
+});
+
+it('retries the shared data cleanup until it succeeds before saving the hash', function () {
+	intropage_panels_test_stubs();
+	$settings = [];
+	$logged   = [];
+	$fail     = true;
+	$remains  = true;
+	intropage_panels_test_settings($settings);
+	test_override('intropage_get_panel_registrations', fn () => array_map(fn ($row) => $row + ['level' => 1, 'enabled' => 1], intropage_panels_test_rows()));
+	test_override('cacti_log', function ($message) use (&$logged) {
+		$logged[] = $message;
+	});
+	test_override('db_fetch_assoc_prepared', function ($sql, $params) use (&$remains) {
+		if ($params === ['syslog_status_rules', 0]) {
+			return $remains ? [['id' => 40]] : [];
+		}
+
+		return $params === ['syslog_status_phases', 0] ? false : [];
+	});
+	test_override('db_execute_prepared', function ($sql, $params) use (&$fail, &$remains) {
+		if ($params === ['syslog_status_rules', 0]) {
+			$remains = $fail;
+
+			return !$fail;
+		}
+
+		return true;
+	});
+
+	syslog_intropage_sync();
+
+	expect($settings)->not->toHaveKey('syslog_intropage_sync')
+		->and($logged)->toBe([
+			'WARNING: Unable to remove the shared Intropage data of panel syslog_status_phases',
+			'WARNING: Unable to remove the shared Intropage data of panel syslog_status_rules',
+		]);
+
+	$logged = [];
+	$fail   = false;
+	test_override('db_fetch_assoc_prepared', function ($sql, $params) use (&$remains) {
+		return $params === ['syslog_status_rules', 0] && $remains ? [['id' => 40]] : [];
+	});
+
+	syslog_intropage_sync();
+
+	expect($logged)->toBe([])
+		->and($remains)->toBeFalse()
+		->and($settings)->toHaveKey('syslog_intropage_sync');
 });
