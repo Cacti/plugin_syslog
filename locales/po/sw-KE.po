@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Swahili\n"
@@ -313,12 +313,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "Ugawaji wa %s wenye siku %s za uhifadhi na dirisha la kuunda mapema la siku %s unahitaji vigawanyo %s kwa kila jedwali, jambo linalozidi kikomo cha seva hii ya hifadhidata cha vigawanyo %s. Punguza muda wa uhifadhi, fupisha dirisha la kuunda mapema, au chagua ugawaji wa Kila Siku."
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "Kila Siku"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "Kila Saa"
 
@@ -865,10 +865,98 @@ msgstr "Ghairi"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "Onyesha Upya"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "Rekodi zilizochakatwa katika uendeshaji wa hivi karibuni"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "Usawazishaji uliosambazwa"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "Shughuli za hivi karibuni za matengenezo ya sehemu"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "Michakato ya wafanyakazi iliyosanidiwa"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "Shughuli za hivi karibuni za matengenezo ya sehemu"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Hali ya Syslog"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Muda wa kuhifadhi Syslog si sahihi."
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "Maktaba ya chati haipatikani kwenye usakinishaji huu wa Cacti."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1027,13 +1115,14 @@ msgstr "Jumamosi na Jumapili"
 msgid "Every day"
 msgstr "Kila siku"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "Imezimwa"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "Hakuna"
 
@@ -1437,7 +1526,8 @@ msgstr "Miezi %d"
 msgid "%d Year"
 msgstr "Mwaka %d"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "Kamwe"
 
@@ -1643,7 +1733,7 @@ msgstr "Nafasi halali ya paneli inahitajika."
 msgid "A title of up to 128 characters is required."
 msgstr "Kichwa chenye hadi vibambo 128 kinahitajika."
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "Buruta ili kupanga upya kadi"
 
@@ -1915,6 +2005,487 @@ msgstr "Jina la Dashibodi"
 msgid "Name"
 msgstr "Jina"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "sekunde"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "Haipatikani"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "ujumbe ambao haujachakatwa una muda wa %s"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "mlundikano unaoingia wa ujumbe %s"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "siku"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "siku"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "saa"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "saa"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "dakika"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "dakika"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "Safu mlalo katika syslog_incoming"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Ukubwa wa jedwali la Syslog (data + faharasa)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Uhifadhi wa Syslog"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "Uhifadhi wa tahadhari"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "Hakuna shughuli ya urejeshaji iliyorekodiwa bado."
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "imeundwa"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "zinazosalia"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "uhifadhi umeahirishwa"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "Uendeshaji wa uchakataji wa hivi punde"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "Usawazishaji uliosambazwa"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "Risiti za kikusanyaji cha mbali"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "Uhifadhi na utunzaji"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "Afya ya sehemu"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "Shughuli ya matengenezo ya sehemu"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "Shughuli za hivi karibuni za matengenezo ya sehemu"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "Afya ya mtiririko wa uchakataji"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "Wachakataji sambamba"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "Michakato ya wafanyakazi"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "Awamu za uchakataji"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "Shughuli ya kanuni"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "Rekodi zilizochakatwa"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "Muda wa uendeshaji wa ukusanyaji"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "Ilianza"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "Imekamilika"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "Muda wa chini zaidi wa utekelezaji"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "Muda wa wastani wa utekelezaji"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "Muda wa juu wa uendeshaji"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "Jimbo"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "Rekodi za Urejeshaji Zilizopangwa kwenye Foleni"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "Ya zamani zaidi inayosubiri"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "Usawazishaji wa mwisho uliofaulu"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "Amilifu"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "Haifanyi kazi"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "Mfanyakazi wa urejesho"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "Hitilafu ya mwisho ya usawazishaji"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "Idadi ya Kundi la Mwisho"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "Rekodi ya Mwisho Iliyopokelewa"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "Kikusanyaji cha Mbali"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "Kikusanyaji cha mbali kisichojulikana"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "Hakuna rekodi za mkusanyaji wa mbali zilizopokelewa bado."
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "Matengenezo ya sehemu yamezuiwa"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "Matengenezo ya sehemu yamesimama; uandishi unaendelea katika sehemu ya usalama ya dMaxValue."
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "Upeo wa tarehe"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "Jedwali"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "safu mlalo za dMaxValue (makadirio)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "ukubwa wa dMaxValue"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "Kiwango cha ugawanyaji wa sehemu"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "%s imechaguliwa katika Mipangilio na itaanza kutumika baada ya cli/upgrade_partitioning.php kujenga upya majedwali."
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "Jaribio la mwisho"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "Matengenezo ya mwisho yaliyofaulu"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "Imekamilika"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "Imeahirishwa"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "Matokeo ya hivi punde"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "Maendeleo ya urejesho"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "Maelezo"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "Matokeo"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "Urejeshaji"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "Lini"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "Hakuna shughuli ya matengenezo ya kizigeu iliyorekodiwa bado. Shughuli huonekana baada ya uendeshaji ujao wa kikusanyaji."
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d zimeundwa, %d zimesalia, %d zimeondolewa"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "Hakuna hatua inayohitajika."
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "Mrundikano unaoingia"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "Inachakata"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Matengenezo ya sehemu"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "Usawazishaji"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "Uangalifu unahitajika"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "Yenye Afya"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "Uchakataji umezimwa"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "Inasubiri uchakataji"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "Afya"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "Tayari"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "Imetumwa"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "Imeshindwa; inasubiri kujaribu tena"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "Inasubiri; ukaguzi ujao wa kikusanyaji"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "Ukaguzi wa mwisho wa afya"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "Arifa za Barua Pepe"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "Haijakaguliwa bado"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "Arifa ya mwisho iliyotumwa"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "Kumbukumbu ya mwisho iliyopokelewa"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "Ujumbe wa zamani zaidi ambao haujachakatwa"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "Rekodi zilizochakatwa katika uendeshaji wa hivi karibuni"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "Michakato ya wafanyakazi inayoendelea"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "Michakato ya wafanyakazi iliyosanidiwa"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "Vipangishi vilivyotatuliwa"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "Mchakato"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "Rekodi zilizoshughulikiwa"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "Muda wa uendeshaji"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "Hakuna takwimu za kila mchakato zilizorekodiwa bado. Takwimu za mfanyakazi huonekana baada ya uendeshaji wa kwanza sambamba."
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "Muda"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "Awamu"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "Rekodi"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "Masasisho ya marejeleo"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "Kanuni za uondoaji"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "Tathmini ya tahadhari"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "Uhamisho unaoingia"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "Uchakataji wa ripoti"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "ya polepole zaidi"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "Hakuna nyakati za awamu zilizorekodiwa bado. Nyakati za awamu huonekana baada ya uendeshaji ujao wa kikusanyaji."
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "Uendeshaji wa mwisho"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "Kanuni zilizochakatwa"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "Jumla"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "Kanuni za tahadhari"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "Futa kanuni"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "Iliwashwa mwendesho uliopita"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "Onyesha zaidi"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "Onyesha machache"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "Fungua katika kidirisha"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "Ondoa kwenye ukurasa"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "Vizingiti Vilivyokiukwa"
@@ -2007,482 +2578,6 @@ msgstr "Hali ya Syslog"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "Arifa Iliyochaguliwa"
-
-#: syslog.php
-msgid "seconds"
-msgstr "sekunde"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "Haipatikani"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "ujumbe ambao haujachakatwa una muda wa %s"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "mlundikano unaoingia wa ujumbe %s"
-
-#: syslog.php
-msgid "day"
-msgstr "siku"
-
-#: syslog.php
-msgid "days"
-msgstr "siku"
-
-#: syslog.php
-msgid "hour"
-msgstr "saa"
-
-#: syslog.php
-msgid "hours"
-msgstr "saa"
-
-#: syslog.php
-msgid "minute"
-msgstr "dakika"
-
-#: syslog.php
-msgid "minutes"
-msgstr "dakika"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "Safu mlalo katika syslog_incoming"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Ukubwa wa jedwali la Syslog (data + faharasa)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Uhifadhi wa Syslog"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "Uhifadhi wa tahadhari"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "Hakuna shughuli ya urejeshaji iliyorekodiwa bado."
-
-#: syslog.php
-msgid "created"
-msgstr "imeundwa"
-
-#: syslog.php
-msgid "remaining"
-msgstr "zinazosalia"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "uhifadhi umeahirishwa"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "Uendeshaji wa uchakataji wa hivi punde"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "Usawazishaji uliosambazwa"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "Risiti za kikusanyaji cha mbali"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "Uhifadhi na utunzaji"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "Afya ya sehemu"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "Shughuli ya matengenezo ya sehemu"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "Shughuli za hivi karibuni za matengenezo ya sehemu"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "Afya ya mtiririko wa uchakataji"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "Wachakataji sambamba"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "Michakato ya wafanyakazi"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "Awamu za uchakataji"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "Shughuli ya kanuni"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "Rekodi zilizochakatwa"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "Muda wa uendeshaji wa ukusanyaji"
-
-#: syslog.php
-msgid "Started"
-msgstr "Ilianza"
-
-#: syslog.php
-msgid "Finished"
-msgstr "Imekamilika"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "Muda wa chini zaidi wa utekelezaji"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "Muda wa wastani wa utekelezaji"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "Muda wa juu wa uendeshaji"
-
-#: syslog.php
-msgid "State"
-msgstr "Jimbo"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "Rekodi za Urejeshaji Zilizopangwa kwenye Foleni"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "Ya zamani zaidi inayosubiri"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "Usawazishaji wa mwisho uliofaulu"
-
-#: syslog.php
-msgid "Active"
-msgstr "Amilifu"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "Haifanyi kazi"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "Mfanyakazi wa urejesho"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "Hitilafu ya mwisho ya usawazishaji"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "Idadi ya Kundi la Mwisho"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "Rekodi ya Mwisho Iliyopokelewa"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "Kikusanyaji cha Mbali"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "Kikusanyaji cha mbali kisichojulikana"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "Hakuna rekodi za mkusanyaji wa mbali zilizopokelewa bado."
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "Matengenezo ya sehemu yamezuiwa"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "Matengenezo ya sehemu yamesimama; uandishi unaendelea katika sehemu ya usalama ya dMaxValue."
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "Upeo wa tarehe"
-
-#: syslog.php
-msgid "Table"
-msgstr "Jedwali"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "safu mlalo za dMaxValue (makadirio)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "ukubwa wa dMaxValue"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "Kiwango cha ugawanyaji wa sehemu"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "%s imechaguliwa katika Mipangilio na itaanza kutumika baada ya cli/upgrade_partitioning.php kujenga upya majedwali."
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "Jaribio la mwisho"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "Matengenezo ya mwisho yaliyofaulu"
-
-#: syslog.php
-msgid "Complete"
-msgstr "Imekamilika"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "Imeahirishwa"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "Matokeo ya hivi punde"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "Maendeleo ya urejesho"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "Maelezo"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "Matokeo"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "Urejeshaji"
-
-#: syslog.php
-msgid "When"
-msgstr "Lini"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "Hakuna shughuli ya matengenezo ya kizigeu iliyorekodiwa bado. Shughuli huonekana baada ya uendeshaji ujao wa kikusanyaji."
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d zimeundwa, %d zimesalia, %d zimeondolewa"
-
-#: syslog.php
-msgid "No action required."
-msgstr "Hakuna hatua inayohitajika."
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "Mrundikano unaoingia"
-
-#: syslog.php
-msgid "Processing"
-msgstr "Inachakata"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "Matengenezo ya sehemu"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "Usawazishaji"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "Uangalifu unahitajika"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "Yenye Afya"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "Uchakataji umezimwa"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "Inasubiri uchakataji"
-
-#: syslog.php
-msgid "Health"
-msgstr "Afya"
-
-#: syslog.php
-msgid "Ready"
-msgstr "Tayari"
-
-#: syslog.php
-msgid "Sent"
-msgstr "Imetumwa"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "Imeshindwa; inasubiri kujaribu tena"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "Inasubiri; ukaguzi ujao wa kikusanyaji"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "Ukaguzi wa mwisho wa afya"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "Arifa za Barua Pepe"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "Haijakaguliwa bado"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "Arifa ya mwisho iliyotumwa"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "Kumbukumbu ya mwisho iliyopokelewa"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "Ujumbe wa zamani zaidi ambao haujachakatwa"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "Rekodi zilizochakatwa katika uendeshaji wa hivi karibuni"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "Michakato ya wafanyakazi inayoendelea"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "Michakato ya wafanyakazi iliyosanidiwa"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "Vipangishi vilivyotatuliwa"
-
-#: syslog.php
-msgid "Process"
-msgstr "Mchakato"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "Rekodi zilizoshughulikiwa"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "Muda wa uendeshaji"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "Hakuna takwimu za kila mchakato zilizorekodiwa bado. Takwimu za mfanyakazi huonekana baada ya uendeshaji wa kwanza sambamba."
-
-#: syslog.php
-msgid "Duration"
-msgstr "Muda"
-
-#: syslog.php
-msgid "Phase"
-msgstr "Awamu"
-
-#: syslog.php
-msgid "Records"
-msgstr "Rekodi"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "Masasisho ya marejeleo"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "Kanuni za uondoaji"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "Tathmini ya tahadhari"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "Uhamisho unaoingia"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "Uchakataji wa ripoti"
-
-#: syslog.php
-msgid "slowest"
-msgstr "ya polepole zaidi"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "Hakuna nyakati za awamu zilizorekodiwa bado. Nyakati za awamu huonekana baada ya uendeshaji ujao wa kikusanyaji."
-
-#: syslog.php
-msgid "Last run"
-msgstr "Uendeshaji wa mwisho"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "Kanuni zilizochakatwa"
-
-#: syslog.php
-msgid "Total"
-msgstr "Jumla"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "Kanuni za tahadhari"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "Futa kanuni"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "Iliwashwa mwendesho uliopita"
-
-#: syslog.php
-msgid "Show more"
-msgstr "Onyesha zaidi"
-
-#: syslog.php
-msgid "Show less"
-msgstr "Onyesha machache"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "Fungua katika kidirisha"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "Ondoa kwenye ukurasa"
 
 #: syslog.php
 msgid "Invalid refresh interval."
