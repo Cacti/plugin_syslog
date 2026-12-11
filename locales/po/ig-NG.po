@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Igbo\n"
@@ -313,12 +313,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "Nkewa %s nwere ụbọchị %s nke njigide na oge mmepụta tupu oge eruo nke ụbọchị %s chọrọ nkewa %s maka tebụl ọ bụla, nke karịrị oke nkewa %s nke sava nchekwa data a. Belata oge njigide, mee ka oge mmepụta tupu oge eruo dị mkpụmkpụ, ma ọ bụ họrọ nkewa Kwa Ụbọchị."
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "Kwa Ụbọchị"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "Kwa Awa"
 
@@ -865,10 +865,98 @@ msgstr "Kagbuo"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "Megharịa"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "Ndekọ ndị ahaziri n'ọrụ kacha ọhụrụ"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "Mmekọrịta ekesara"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "Ọrụ ndozi nkebi na-adịbeghị anya"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "Usoro ndị ọrụ a haziri ahazi"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "Ọrụ ndozi nkebi na-adịbeghị anya"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Ọnọdụ Syslog"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Nchekwa oge Syslog ezighị ezi."
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "Ọba akwụkwọ chaatị adịghị na nrụnye Cacti a."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1027,13 +1115,14 @@ msgstr "Satọdee na Sọnde"
 msgid "Every day"
 msgstr "Kwa ụbọchị"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "Gbanyụrụ"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "Ọ Dịghị Nke Ọ Bụla"
 
@@ -1437,7 +1526,8 @@ msgstr "Ọnwa %d"
 msgid "%d Year"
 msgstr "Afọ %d"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "Ọ dịtụbeghị"
 
@@ -1643,7 +1733,7 @@ msgstr "Ọnọdụ ogwe ziri ezi dị mkpa."
 msgid "A title of up to 128 characters is required."
 msgstr "Isiokwu ruru mkpụrụedemede 128 dị mkpa."
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "Dọrọ ka ị hazigharịa kaadị"
 
@@ -1915,6 +2005,487 @@ msgstr "Aha Bọọdụ njikwa"
 msgid "Name"
 msgstr "Aha"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "sekọnd"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "Adịghị"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "ozi ndị a na-ahazibeghị adịla %s"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "nkwakọba ozi %s na-abata"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "ụbọchị"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "ụbọchị"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "awa"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "awa"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "nkeji"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "nkeji"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "Ahịrị dị na syslog_incoming"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Ogo tebụl Syslog (data + ndekọ)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Nchekwa Syslog"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "Nchekwa ịma ọkwa"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "Edekọbeghị ọrụ mgbake ugbu a."
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "emepụtara"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "fọdụrụ"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "e yigharịrị njide"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "Ọrụ nhazi kacha ọhụrụ"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "Mmekọrịta ekesara"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "Nnata onye nchịkọta dị n'ebe dị anya"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "Nchekwa na njigide"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "Ahụike nkewa"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "Ọrụ nlekọta nkewa"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "Ọrụ ndozi nkebi na-adịbeghị anya"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "Ahụike pipeline"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "Ndị ọrụ na-arụkọ n'otu oge"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "Usoro ndị ọrụ"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "Ọkwa nhazi"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "Ọrụ iwu"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "Ndekọ ndị ahaziri"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "Oge ọrụ nnyocha"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "Malitere"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "Emechara"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "Oge ọrụ kachasị nta"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "Nkezi oge ọrụ"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "Oge ọrụ kacha elu"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "Steeti"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "Ndekọ Nweghachi Dị n'Ahịrị"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "Nke kasị ochie na-echere"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "Mmekọrịta ikpeazụ gara nke ọma"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "Na-arụ Ọrụ"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "Anaghị arụ ọrụ"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "Onye ọrụ ngbake"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "Njehie mmekọrịta ikpeazụ"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "Ọnụọgụgụ Nchịkọta Ikpeazụ"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "Ndekọ Ikpeazụ Anatara"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "Poller Dị N'ebe Dị Anya"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "Poller dịpụrụ adịpụ amaghị"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "Anatabeghị ndekọ onye nchịkọta dịpụrụ adịpụ ugbu a."
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "E gbochiri nlekọta nkewa"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "Akwụsịla nlekọta nkewa; ide ihe na-aga n'ihu na nkewa nchekwa dMaxValue."
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "Oge ụbọchị kpuchiri"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "Tebụl"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "ahịrị dMaxValue (atụmatụ)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "nha dMaxValue"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "Ọkwa nkewa"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "A họọrọ %s na Ntọala ma ọ ga-amalite ịrụ ọrụ mgbe cli/upgrade_partitioning.php wughachisịrị tebụl ndị ahụ."
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "Mgbalị ikpeazụ"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "Nlekọta ikpeazụ gara nke ọma"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "Emechara"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "Ebugharịrị"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "Nsonaazụ kacha ọhụrụ"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "Ọganihu ngbake"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "Nkọwa"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "Nsonaazụ"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "Mgbake"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "Mgbe"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "Edekọbeghị ọrụ mmezi nkewa ugbu a. Ọrụ na-apụta mgbe poller gbasịrị ọsọ na-esote."
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d e mepụtara, %d fọdụrụ, %d e kpochapụrụ"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "Ọ dịghị ihe achọrọ ime."
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "Nkwakọba na-abata"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "Na-ahazi"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Nlekọta nkewa"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "Mmekọrịta"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "Achọrọ nlebara anya"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "Ahụike Dị Mma"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "Nhazi gbanyụrụ"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "Na-eche nhazi"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "Ahụike"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "Dị njikere"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "Ezigara"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "Ọ dara; a na-eche nnwale ọzọ"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "Na-eche; nlele poller na-esote"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "Nnyocha ahụike ikpeazụ"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "Ọkwa ozi-e gasị"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "Enyochabeghị ya"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "Ọkwa ikpeazụ e zipụrụ"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "Ndekọ ikpeazụ a natara"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "Ozi a na-ahazibeghị nke kasị ochie"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "Ndekọ ndị ahaziri n'ọrụ kacha ọhụrụ"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "Usoro ndị ọrụ na-agba ọsọ"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "Usoro ndị ọrụ a haziri ahazi"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "Ndị nnabata a chọpụtara"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "Usoro ọrụ"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "Ndekọ ndị ejirila"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "Oge ịgba ọsọ"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "Edekọbeghị ọnụọgụgụ nke usoro ọ bụla ugbu a.  Ọnụọgụgụ onye ọrụ na-apụta mgbe ọsọ nhata mbụ gasịrị."
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "Ogologo Oge"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "Agba"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "Ndekọ"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "Mmelite ntụaka"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "Iwu mwepụ gasị"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "Nyocha ịma ọkwa"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "Mbufe na-abata"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "Nhazi akụkọ"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "kachasị nwayọọ"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "Edekọbeghị oge nke nzọụkwụ ugbu a.  Oge nke nzọụkwụ na-apụta mgbe poller gbasịrị ọsọ na-esote."
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "Ọrụ ikpeazụ"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "Iwu a haziri"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "Ngụkọta"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "Iwu ịma ọkwa"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "Hichapụ iwu gasị"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "Gbara na ngba ikpeazụ"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "Gosi karịa"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "Gosi nke nta"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "Mepee na mkparịta ụka"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "Wepụ na ibe"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "Ọnụ ụzọ Emebiri"
@@ -2007,482 +2578,6 @@ msgstr "Ọnọdụ Syslog"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "Mkpu A Họọrọ"
-
-#: syslog.php
-msgid "seconds"
-msgstr "sekọnd"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "Adịghị"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "ozi ndị a na-ahazibeghị adịla %s"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "nkwakọba ozi %s na-abata"
-
-#: syslog.php
-msgid "day"
-msgstr "ụbọchị"
-
-#: syslog.php
-msgid "days"
-msgstr "ụbọchị"
-
-#: syslog.php
-msgid "hour"
-msgstr "awa"
-
-#: syslog.php
-msgid "hours"
-msgstr "awa"
-
-#: syslog.php
-msgid "minute"
-msgstr "nkeji"
-
-#: syslog.php
-msgid "minutes"
-msgstr "nkeji"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "Ahịrị dị na syslog_incoming"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Ogo tebụl Syslog (data + ndekọ)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Nchekwa Syslog"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "Nchekwa ịma ọkwa"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "Edekọbeghị ọrụ mgbake ugbu a."
-
-#: syslog.php
-msgid "created"
-msgstr "emepụtara"
-
-#: syslog.php
-msgid "remaining"
-msgstr "fọdụrụ"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "e yigharịrị njide"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "Ọrụ nhazi kacha ọhụrụ"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "Mmekọrịta ekesara"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "Nnata onye nchịkọta dị n'ebe dị anya"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "Nchekwa na njigide"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "Ahụike nkewa"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "Ọrụ nlekọta nkewa"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "Ọrụ ndozi nkebi na-adịbeghị anya"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "Ahụike pipeline"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "Ndị ọrụ na-arụkọ n'otu oge"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "Usoro ndị ọrụ"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "Ọkwa nhazi"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "Ọrụ iwu"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "Ndekọ ndị ahaziri"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "Oge ọrụ nnyocha"
-
-#: syslog.php
-msgid "Started"
-msgstr "Malitere"
-
-#: syslog.php
-msgid "Finished"
-msgstr "Emechara"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "Oge ọrụ kachasị nta"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "Nkezi oge ọrụ"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "Oge ọrụ kacha elu"
-
-#: syslog.php
-msgid "State"
-msgstr "Steeti"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "Ndekọ Nweghachi Dị n'Ahịrị"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "Nke kasị ochie na-echere"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "Mmekọrịta ikpeazụ gara nke ọma"
-
-#: syslog.php
-msgid "Active"
-msgstr "Na-arụ Ọrụ"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "Anaghị arụ ọrụ"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "Onye ọrụ ngbake"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "Njehie mmekọrịta ikpeazụ"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "Ọnụọgụgụ Nchịkọta Ikpeazụ"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "Ndekọ Ikpeazụ Anatara"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "Poller Dị N'ebe Dị Anya"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "Poller dịpụrụ adịpụ amaghị"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "Anatabeghị ndekọ onye nchịkọta dịpụrụ adịpụ ugbu a."
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "E gbochiri nlekọta nkewa"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "Akwụsịla nlekọta nkewa; ide ihe na-aga n'ihu na nkewa nchekwa dMaxValue."
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "Oge ụbọchị kpuchiri"
-
-#: syslog.php
-msgid "Table"
-msgstr "Tebụl"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "ahịrị dMaxValue (atụmatụ)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "nha dMaxValue"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "Ọkwa nkewa"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "A họọrọ %s na Ntọala ma ọ ga-amalite ịrụ ọrụ mgbe cli/upgrade_partitioning.php wughachisịrị tebụl ndị ahụ."
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "Mgbalị ikpeazụ"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "Nlekọta ikpeazụ gara nke ọma"
-
-#: syslog.php
-msgid "Complete"
-msgstr "Emechara"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "Ebugharịrị"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "Nsonaazụ kacha ọhụrụ"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "Ọganihu ngbake"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "Nkọwa"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "Nsonaazụ"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "Mgbake"
-
-#: syslog.php
-msgid "When"
-msgstr "Mgbe"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "Edekọbeghị ọrụ mmezi nkewa ugbu a. Ọrụ na-apụta mgbe poller gbasịrị ọsọ na-esote."
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d e mepụtara, %d fọdụrụ, %d e kpochapụrụ"
-
-#: syslog.php
-msgid "No action required."
-msgstr "Ọ dịghị ihe achọrọ ime."
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "Nkwakọba na-abata"
-
-#: syslog.php
-msgid "Processing"
-msgstr "Na-ahazi"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "Nlekọta nkewa"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "Mmekọrịta"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "Achọrọ nlebara anya"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "Ahụike Dị Mma"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "Nhazi gbanyụrụ"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "Na-eche nhazi"
-
-#: syslog.php
-msgid "Health"
-msgstr "Ahụike"
-
-#: syslog.php
-msgid "Ready"
-msgstr "Dị njikere"
-
-#: syslog.php
-msgid "Sent"
-msgstr "Ezigara"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "Ọ dara; a na-eche nnwale ọzọ"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "Na-eche; nlele poller na-esote"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "Nnyocha ahụike ikpeazụ"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "Ọkwa ozi-e gasị"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "Enyochabeghị ya"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "Ọkwa ikpeazụ e zipụrụ"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "Ndekọ ikpeazụ a natara"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "Ozi a na-ahazibeghị nke kasị ochie"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "Ndekọ ndị ahaziri n'ọrụ kacha ọhụrụ"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "Usoro ndị ọrụ na-agba ọsọ"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "Usoro ndị ọrụ a haziri ahazi"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "Ndị nnabata a chọpụtara"
-
-#: syslog.php
-msgid "Process"
-msgstr "Usoro ọrụ"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "Ndekọ ndị ejirila"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "Oge ịgba ọsọ"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "Edekọbeghị ọnụọgụgụ nke usoro ọ bụla ugbu a.  Ọnụọgụgụ onye ọrụ na-apụta mgbe ọsọ nhata mbụ gasịrị."
-
-#: syslog.php
-msgid "Duration"
-msgstr "Ogologo Oge"
-
-#: syslog.php
-msgid "Phase"
-msgstr "Agba"
-
-#: syslog.php
-msgid "Records"
-msgstr "Ndekọ"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "Mmelite ntụaka"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "Iwu mwepụ gasị"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "Nyocha ịma ọkwa"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "Mbufe na-abata"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "Nhazi akụkọ"
-
-#: syslog.php
-msgid "slowest"
-msgstr "kachasị nwayọọ"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "Edekọbeghị oge nke nzọụkwụ ugbu a.  Oge nke nzọụkwụ na-apụta mgbe poller gbasịrị ọsọ na-esote."
-
-#: syslog.php
-msgid "Last run"
-msgstr "Ọrụ ikpeazụ"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "Iwu a haziri"
-
-#: syslog.php
-msgid "Total"
-msgstr "Ngụkọta"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "Iwu ịma ọkwa"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "Hichapụ iwu gasị"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "Gbara na ngba ikpeazụ"
-
-#: syslog.php
-msgid "Show more"
-msgstr "Gosi karịa"
-
-#: syslog.php
-msgid "Show less"
-msgstr "Gosi nke nta"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "Mepee na mkparịta ụka"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "Wepụ na ibe"
 
 #: syslog.php
 msgid "Invalid refresh interval."
