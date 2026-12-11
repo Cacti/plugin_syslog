@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-28 02:00+0000\n"
 "Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
 "Language-Team: Latvian <https://translate.cacti.net/projects/cacti/syslog/lv/>\n"
@@ -313,12 +313,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "%s particionēšanai ar %s dienu glabāšanas termiņu un %s dienu iepriekšējas izveides logu nepieciešamas %s partīcijas katrai tabulai, kas pārsniedz šī datubāzes servera ierobežojumu (%s partīcijas). Samaziniet glabāšanas termiņu, saīsiniet iepriekšējas izveides logu vai izvēlieties ikdienas particionēšanu."
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "Ikdienas"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "Ikstundas"
 
@@ -865,10 +865,98 @@ msgstr "Atcelt"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "Atsvaidzināt"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "Pēdējā ciklā apstrādātie ieraksti"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "Izkliedētā sinhronizācija"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "Nesenā partīciju uzturēšanas aktivitāte"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "Konfigurētie darba procesi"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "Nesenā partīciju uzturēšanas aktivitāte"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Syslog statuss"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Syslog glabāšanas termiņš nav derīgs."
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "Diagrammu bibliotēka šajā Cacti instalācijā nav pieejama."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1027,13 +1115,14 @@ msgstr "Sestdiena un svētdiena"
 msgid "Every day"
 msgstr "Katru dienu"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "Atspējots"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "Nav"
 
@@ -1437,7 +1526,8 @@ msgstr "%d mēneši"
 msgid "%d Year"
 msgstr "%d gads"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "Nekad"
 
@@ -1643,7 +1733,7 @@ msgstr "Nepieciešama derīga paneļa pozīcija."
 msgid "A title of up to 128 characters is required."
 msgstr "Nepieciešams virsraksts līdz 128 rakstzīmēm."
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "Velciet, lai mainītu kartītes secību"
 
@@ -1915,6 +2005,487 @@ msgstr "Informācijas paneļa nosaukums"
 msgid "Name"
 msgstr "Nosaukums"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "sekundes"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "Nav pieejams"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "neapstrādātie ziņojumi ir %s veci"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "ienākošais %s ziņojumu uzkrājums"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "diena"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "dienas"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "stunda"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "stundas"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "minūte"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "minūtes"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "Rindas tabulā syslog_incoming"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Syslog tabulas izmērs (dati + indeksi)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Syslog glabāšanas ilgums"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "Trauksmju glabāšanas ilgums"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "Atgūšanas aktivitāte vēl nav reģistrēta."
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "izveidoti"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "atlikuši"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "glabāšanas tīrīšana atlikta"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "Pēdējais apstrādes cikls"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "Izkliedētā sinhronizācija"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "Attālo savācēju saņemtie dati"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "Krātuve un glabāšanas ilgums"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "Partīciju stāvoklis"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "Partīciju uzturēšanas aktivitāte"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "Nesenā partīciju uzturēšanas aktivitāte"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "Apstrādes konveijera stāvoklis"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "Paralēlie darba procesi"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "Darba procesi"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "Apstrādes posmi"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "Kārtulu aktivitāte"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "Apstrādātie ieraksti"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "Aptaujas izpildes laiks"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "Sākts"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "Pabeigts"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "Minimālais izpildes laiks"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "Vidējais izpildes laiks"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "Maksimālais izpildes laiks"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "Stāvoklis"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "Rindā esošie atgūšanas ieraksti"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "Vecākais gaidošais"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "Pēdējā veiksmīgā sinhronizācija"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "Aktīvs"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "Neaktīvs"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "Atgūšanas darba process"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "Pēdējā sinhronizācijas kļūda"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "Pēdējās paketes skaits"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "Pēdējais saņemtais ieraksts"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "Attālais aptaujātājs"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "Nezināms attālais aptaujātājs"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "No attālajiem savācējiem vēl nav saņemts neviens ieraksts."
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "Partīciju uzturēšana bloķēta"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "Partīciju uzturēšana ir apturēta; ierakstīšana turpinās dMaxValue drošības partīcijā."
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "Datumu pārklājums"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "Tabula"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "dMaxValue rindas (aptuveni)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "dMaxValue izmērs"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "Particionēšanas līmenis"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "Iestatījumos ir izvēlēts %s, un tas stājas spēkā pēc tam, kad cli/upgrade_partitioning.php pārbūvē tabulas."
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "Pēdējais mēģinājums"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "Pēdējā veiksmīgā uzturēšana"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "Pabeigts"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "Atlikts"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "Pēdējais rezultāts"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "Atgūšanas gaita"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "Detaļas"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "Rezultāts"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "Atgūšana"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "Kad"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "Partīciju uzturēšanas aktivitāte vēl nav reģistrēta. Aktivitāte parādīsies pēc nākamās aptaujātāja darbības."
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d izveidoti, %d atlikuši, %d iztīrīti"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "Darbība nav nepieciešama."
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "Ienākošais uzkrājums"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "Apstrāde"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Partīciju uzturēšana"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "Sinhronizācija"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "Nepieciešama uzmanība"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "Kārtībā"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "Apstrāde atspējota"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "Gaida apstrādi"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "Darbspēja"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "Gatavs"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "Nosūtīts"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "Neizdevās; gaida atkārtotu mēģinājumu"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "Gaida; nākamā aptaujātāja pārbaude"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "Pēdējā darbspējas pārbaude"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "E-pasta paziņojumi"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "Vēl nav pārbaudīts"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "Pēdējais nosūtītais paziņojums"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "Pēdējais saņemtais žurnāls"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "Vecākais neapstrādātais ziņojums"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "Pēdējā ciklā apstrādātie ieraksti"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "Darbojošies darba procesi"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "Konfigurētie darba procesi"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "Atrisinātie resursdatori"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "Process"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "Apstrādātie ieraksti"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "Izpildes laiks"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "Statistika pa procesiem vēl nav reģistrēta. Darba procesu statistika parādīsies pēc pirmā paralēlā cikla."
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "Ilgums"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "Posms"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "Ieraksti"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "Atsauču atjauninājumi"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "Noņemšanas kārtulas"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "Trauksmju izvērtēšana"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "Ienākošo datu pārsūtīšana"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "Atskaišu apstrāde"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "lēnākais"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "Posmu izpildes laiki vēl nav reģistrēti. Posmu izpildes laiki parādīsies pēc nākamās aptaujātāja darbības."
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "Pēdējā izpilde"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "Apstrādātās kārtulas"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "Kopā"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "Trauksmes kārtulas"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "Dzēšanas kārtulas"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "Nostrādāja pēdējā izpildē"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "Rādīt vairāk"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "Rādīt mazāk"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "Atvērt dialoglodziņā"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "Noņemt no lapas"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "Pārkāptie sliekšņi"
@@ -2007,482 +2578,6 @@ msgstr "Syslog statuss"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "Atlasītā trauksme"
-
-#: syslog.php
-msgid "seconds"
-msgstr "sekundes"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "Nav pieejams"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "neapstrādātie ziņojumi ir %s veci"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "ienākošais %s ziņojumu uzkrājums"
-
-#: syslog.php
-msgid "day"
-msgstr "diena"
-
-#: syslog.php
-msgid "days"
-msgstr "dienas"
-
-#: syslog.php
-msgid "hour"
-msgstr "stunda"
-
-#: syslog.php
-msgid "hours"
-msgstr "stundas"
-
-#: syslog.php
-msgid "minute"
-msgstr "minūte"
-
-#: syslog.php
-msgid "minutes"
-msgstr "minūtes"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "Rindas tabulā syslog_incoming"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Syslog tabulas izmērs (dati + indeksi)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Syslog glabāšanas ilgums"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "Trauksmju glabāšanas ilgums"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "Atgūšanas aktivitāte vēl nav reģistrēta."
-
-#: syslog.php
-msgid "created"
-msgstr "izveidoti"
-
-#: syslog.php
-msgid "remaining"
-msgstr "atlikuši"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "glabāšanas tīrīšana atlikta"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "Pēdējais apstrādes cikls"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "Izkliedētā sinhronizācija"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "Attālo savācēju saņemtie dati"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "Krātuve un glabāšanas ilgums"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "Partīciju stāvoklis"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "Partīciju uzturēšanas aktivitāte"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "Nesenā partīciju uzturēšanas aktivitāte"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "Apstrādes konveijera stāvoklis"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "Paralēlie darba procesi"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "Darba procesi"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "Apstrādes posmi"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "Kārtulu aktivitāte"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "Apstrādātie ieraksti"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "Aptaujas izpildes laiks"
-
-#: syslog.php
-msgid "Started"
-msgstr "Sākts"
-
-#: syslog.php
-msgid "Finished"
-msgstr "Pabeigts"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "Minimālais izpildes laiks"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "Vidējais izpildes laiks"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "Maksimālais izpildes laiks"
-
-#: syslog.php
-msgid "State"
-msgstr "Stāvoklis"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "Rindā esošie atgūšanas ieraksti"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "Vecākais gaidošais"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "Pēdējā veiksmīgā sinhronizācija"
-
-#: syslog.php
-msgid "Active"
-msgstr "Aktīvs"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "Neaktīvs"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "Atgūšanas darba process"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "Pēdējā sinhronizācijas kļūda"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "Pēdējās paketes skaits"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "Pēdējais saņemtais ieraksts"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "Attālais aptaujātājs"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "Nezināms attālais aptaujātājs"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "No attālajiem savācējiem vēl nav saņemts neviens ieraksts."
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "Partīciju uzturēšana bloķēta"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "Partīciju uzturēšana ir apturēta; ierakstīšana turpinās dMaxValue drošības partīcijā."
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "Datumu pārklājums"
-
-#: syslog.php
-msgid "Table"
-msgstr "Tabula"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "dMaxValue rindas (aptuveni)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "dMaxValue izmērs"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "Particionēšanas līmenis"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "Iestatījumos ir izvēlēts %s, un tas stājas spēkā pēc tam, kad cli/upgrade_partitioning.php pārbūvē tabulas."
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "Pēdējais mēģinājums"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "Pēdējā veiksmīgā uzturēšana"
-
-#: syslog.php
-msgid "Complete"
-msgstr "Pabeigts"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "Atlikts"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "Pēdējais rezultāts"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "Atgūšanas gaita"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "Detaļas"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "Rezultāts"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "Atgūšana"
-
-#: syslog.php
-msgid "When"
-msgstr "Kad"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "Partīciju uzturēšanas aktivitāte vēl nav reģistrēta. Aktivitāte parādīsies pēc nākamās aptaujātāja darbības."
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d izveidoti, %d atlikuši, %d iztīrīti"
-
-#: syslog.php
-msgid "No action required."
-msgstr "Darbība nav nepieciešama."
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "Ienākošais uzkrājums"
-
-#: syslog.php
-msgid "Processing"
-msgstr "Apstrāde"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "Partīciju uzturēšana"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "Sinhronizācija"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "Nepieciešama uzmanība"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "Kārtībā"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "Apstrāde atspējota"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "Gaida apstrādi"
-
-#: syslog.php
-msgid "Health"
-msgstr "Darbspēja"
-
-#: syslog.php
-msgid "Ready"
-msgstr "Gatavs"
-
-#: syslog.php
-msgid "Sent"
-msgstr "Nosūtīts"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "Neizdevās; gaida atkārtotu mēģinājumu"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "Gaida; nākamā aptaujātāja pārbaude"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "Pēdējā darbspējas pārbaude"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "E-pasta paziņojumi"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "Vēl nav pārbaudīts"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "Pēdējais nosūtītais paziņojums"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "Pēdējais saņemtais žurnāls"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "Vecākais neapstrādātais ziņojums"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "Pēdējā ciklā apstrādātie ieraksti"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "Darbojošies darba procesi"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "Konfigurētie darba procesi"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "Atrisinātie resursdatori"
-
-#: syslog.php
-msgid "Process"
-msgstr "Process"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "Apstrādātie ieraksti"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "Izpildes laiks"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "Statistika pa procesiem vēl nav reģistrēta. Darba procesu statistika parādīsies pēc pirmā paralēlā cikla."
-
-#: syslog.php
-msgid "Duration"
-msgstr "Ilgums"
-
-#: syslog.php
-msgid "Phase"
-msgstr "Posms"
-
-#: syslog.php
-msgid "Records"
-msgstr "Ieraksti"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "Atsauču atjauninājumi"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "Noņemšanas kārtulas"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "Trauksmju izvērtēšana"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "Ienākošo datu pārsūtīšana"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "Atskaišu apstrāde"
-
-#: syslog.php
-msgid "slowest"
-msgstr "lēnākais"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "Posmu izpildes laiki vēl nav reģistrēti. Posmu izpildes laiki parādīsies pēc nākamās aptaujātāja darbības."
-
-#: syslog.php
-msgid "Last run"
-msgstr "Pēdējā izpilde"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "Apstrādātās kārtulas"
-
-#: syslog.php
-msgid "Total"
-msgstr "Kopā"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "Trauksmes kārtulas"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "Dzēšanas kārtulas"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "Nostrādāja pēdējā izpildē"
-
-#: syslog.php
-msgid "Show more"
-msgstr "Rādīt vairāk"
-
-#: syslog.php
-msgid "Show less"
-msgstr "Rādīt mazāk"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "Atvērt dialoglodziņā"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "Noņemt no lapas"
 
 #: syslog.php
 msgid "Invalid refresh interval."
