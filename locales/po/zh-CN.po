@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-25 10:18+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Chinese (Simplified Han script) <https://translate.cacti.net/projects/cacti/syslog/zh_Hans/>\n"
@@ -314,12 +314,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "采用 %s 分区并配合 %s 天保留期和 %s 天预创建窗口时，每张表需要 %s 个分区，超出了此数据库服务器 %s 个分区的上限。请缩短保留期、缩短预创建窗口或选择按天分区。"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "每天"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "每小时"
 
@@ -866,10 +866,98 @@ msgstr "取消"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "刷新"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "最近一次运行处理的记录数"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "分布式同步"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "最近的分区维护活动"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "已配置的工作进程数"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "最近的分区维护活动"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Syslog 状态"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Syslog 保留期无效。"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "当前 Cacti 安装中图表库不可用。"
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1028,13 +1116,14 @@ msgstr "周六和周日"
 msgid "Every day"
 msgstr "每天"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "禁用"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "无"
 
@@ -1438,7 +1527,8 @@ msgstr "%d 个月"
 msgid "%d Year"
 msgstr "%d 年"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "从不"
 
@@ -1644,7 +1734,7 @@ msgstr "必须指定有效的面板位置。"
 msgid "A title of up to 128 characters is required."
 msgstr "必须填写不超过 128 个字符的标题。"
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "拖动以重新排序卡片"
 
@@ -1916,6 +2006,487 @@ msgstr "仪表板名称"
 msgid "Name"
 msgstr "名称"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "秒"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "不可用"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "未处理的消息已有 %s"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "传入积压 %s 条消息"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "天"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "天"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "小时"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "小时"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "分钟"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "分钟"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "syslog_incoming 表中的行数"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Syslog 表大小（数据 + 索引）"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Syslog 保留"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "告警保留"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "尚无恢复活动记录。"
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "创建"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "剩余"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "保留已延迟"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "最新处理运行"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "分布式同步"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "远程收集器回执"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "存储和保留"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "分区健康状况"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "分区维护活动"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "最近的分区维护活动"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "管道健康状况"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "并行工作进程"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "工作进程"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "处理阶段"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "规则活动"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "已处理记录数"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "轮询运行时间"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "已开始"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "已完成"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "最小运行时间"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "平均运行时间"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "最大运行时间"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "状态"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "排队的恢复记录"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "最早待处理"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "上次成功同步"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "活跃"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "非活动"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "恢复工作进程"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "上次同步错误"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "上次批处理计数"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "最后接收的记录"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "远程轮询器"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "未知的远程轮询器"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "尚未收到任何远程采集器记录。"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "分区维护受阻"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "分区维护已停止；写入将继续进入 dMaxValue 安全分区。"
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "日期覆盖范围"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "表"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "dMaxValue 行（估算）"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "dMaxValue 大小"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "分区级别"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "已在设置中选择 %s，将在 cli/upgrade_partitioning.php 重建数据表后生效。"
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "上次尝试"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "上次成功维护"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "完成"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "已延迟"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "最新结果"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "恢复进度"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "详情"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "结果"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "恢复"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "时间"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "尚无分区维护活动记录。活动将在下次轮询器运行后显示。"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "已创建 %d 个，剩余 %d 个，已清理 %d 个"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "无需操作。"
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "传入积压"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "正在处理"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "分区维护"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "同步"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "需要注意"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "健康"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "处理已禁用"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "等待处理"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "健康状态"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "就绪"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "已发送"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "失败；等待重试"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "待处理；下次轮询器检查"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "上次健康检查"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "电子邮件通知"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "尚未检查"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "上次发送的通知"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "最后接收的日志"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "最早未处理消息"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "最近一次运行处理的记录数"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "正在运行的工作进程"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "已配置的工作进程数"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "已解析主机"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "处理"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "已处理记录数"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "运行时长"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "尚无按进程统计的数据记录。工作进程统计信息将在首次并行运行后显示。"
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "期间"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "阶段"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "记录"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "参考更新"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "删除规则"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "告警评估"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "传入传输"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "报告处理"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "最慢"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "尚无阶段计时记录。阶段计时将在下次轮询器运行后显示。"
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "上次运行"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "已处理规则数"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "一共"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "告警规则"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "删除规则"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "上次运行已触发"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "显示更多"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "收起"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "在对话框中打开"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "从页面移除"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "越限阈值"
@@ -2008,482 +2579,6 @@ msgstr "Syslog 状态"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "选定的警报"
-
-#: syslog.php
-msgid "seconds"
-msgstr "秒"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "不可用"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "未处理的消息已有 %s"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "传入积压 %s 条消息"
-
-#: syslog.php
-msgid "day"
-msgstr "天"
-
-#: syslog.php
-msgid "days"
-msgstr "天"
-
-#: syslog.php
-msgid "hour"
-msgstr "小时"
-
-#: syslog.php
-msgid "hours"
-msgstr "小时"
-
-#: syslog.php
-msgid "minute"
-msgstr "分钟"
-
-#: syslog.php
-msgid "minutes"
-msgstr "分钟"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "syslog_incoming 表中的行数"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Syslog 表大小（数据 + 索引）"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Syslog 保留"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "告警保留"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "尚无恢复活动记录。"
-
-#: syslog.php
-msgid "created"
-msgstr "创建"
-
-#: syslog.php
-msgid "remaining"
-msgstr "剩余"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "保留已延迟"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "最新处理运行"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "分布式同步"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "远程收集器回执"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "存储和保留"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "分区健康状况"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "分区维护活动"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "最近的分区维护活动"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "管道健康状况"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "并行工作进程"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "工作进程"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "处理阶段"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "规则活动"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "已处理记录数"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "轮询运行时间"
-
-#: syslog.php
-msgid "Started"
-msgstr "已开始"
-
-#: syslog.php
-msgid "Finished"
-msgstr "已完成"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "最小运行时间"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "平均运行时间"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "最大运行时间"
-
-#: syslog.php
-msgid "State"
-msgstr "状态"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "排队的恢复记录"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "最早待处理"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "上次成功同步"
-
-#: syslog.php
-msgid "Active"
-msgstr "活跃"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "非活动"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "恢复工作进程"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "上次同步错误"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "上次批处理计数"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "最后接收的记录"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "远程轮询器"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "未知的远程轮询器"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "尚未收到任何远程采集器记录。"
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "分区维护受阻"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "分区维护已停止；写入将继续进入 dMaxValue 安全分区。"
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "日期覆盖范围"
-
-#: syslog.php
-msgid "Table"
-msgstr "表"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "dMaxValue 行（估算）"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "dMaxValue 大小"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "分区级别"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "已在设置中选择 %s，将在 cli/upgrade_partitioning.php 重建数据表后生效。"
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "上次尝试"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "上次成功维护"
-
-#: syslog.php
-msgid "Complete"
-msgstr "完成"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "已延迟"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "最新结果"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "恢复进度"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "详情"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "结果"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "恢复"
-
-#: syslog.php
-msgid "When"
-msgstr "时间"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "尚无分区维护活动记录。活动将在下次轮询器运行后显示。"
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "已创建 %d 个，剩余 %d 个，已清理 %d 个"
-
-#: syslog.php
-msgid "No action required."
-msgstr "无需操作。"
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "传入积压"
-
-#: syslog.php
-msgid "Processing"
-msgstr "正在处理"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "分区维护"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "同步"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "需要注意"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "健康"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "处理已禁用"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "等待处理"
-
-#: syslog.php
-msgid "Health"
-msgstr "健康状态"
-
-#: syslog.php
-msgid "Ready"
-msgstr "就绪"
-
-#: syslog.php
-msgid "Sent"
-msgstr "已发送"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "失败；等待重试"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "待处理；下次轮询器检查"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "上次健康检查"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "电子邮件通知"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "尚未检查"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "上次发送的通知"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "最后接收的日志"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "最早未处理消息"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "最近一次运行处理的记录数"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "正在运行的工作进程"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "已配置的工作进程数"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "已解析主机"
-
-#: syslog.php
-msgid "Process"
-msgstr "处理"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "已处理记录数"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "运行时长"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "尚无按进程统计的数据记录。工作进程统计信息将在首次并行运行后显示。"
-
-#: syslog.php
-msgid "Duration"
-msgstr "期间"
-
-#: syslog.php
-msgid "Phase"
-msgstr "阶段"
-
-#: syslog.php
-msgid "Records"
-msgstr "记录"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "参考更新"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "删除规则"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "告警评估"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "传入传输"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "报告处理"
-
-#: syslog.php
-msgid "slowest"
-msgstr "最慢"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "尚无阶段计时记录。阶段计时将在下次轮询器运行后显示。"
-
-#: syslog.php
-msgid "Last run"
-msgstr "上次运行"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "已处理规则数"
-
-#: syslog.php
-msgid "Total"
-msgstr "一共"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "告警规则"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "删除规则"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "上次运行已触发"
-
-#: syslog.php
-msgid "Show more"
-msgstr "显示更多"
-
-#: syslog.php
-msgid "Show less"
-msgstr "收起"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "在对话框中打开"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "从页面移除"
 
 #: syslog.php
 msgid "Invalid refresh interval."
