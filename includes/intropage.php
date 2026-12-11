@@ -307,7 +307,7 @@ function syslog_intropage_connect(?callable $connect = null): bool {
 
 			$connect = 'syslog_connect';
 		}
-		// @codeCoverageIgnoreEnd
+		/** @codeCoverageIgnoreEnd */
 
 		$ready = (bool) $connect();
 	}
