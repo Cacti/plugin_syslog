@@ -57,13 +57,15 @@
    applySyslogTheme). Emerald ships Dark's jQuery UI styles, so that sampling
    returns Dark's black surface instead of Emerald's own palette. Map the
    tokens to the Emerald palette instead; !important lets these win over the
-   inline values the sampling sets. The fallbacks are Emerald's defaults. */
+   inline values the sampling sets. The fallbacks are Emerald's defaults.
+   --search-muted is lighter than --dp-text-muted so placeholders, shown at 0.85
+   opacity, keep 4.5:1 on the card surface. */
 #syslog_form, #syslog_workspace, #syslog_message_details, .syslogSavedDialog, .syslogSavedPrompt,
-.syslogTemplateEditor, .syslogPanelDialog {
+.syslogTemplateEditor, .syslogPanelDialog, #syslog_template_builder {
 	--search-surface: var(--dp-panel, #0e1c14) !important;
 	--search-card: var(--dp-panel-alt, #12231a) !important;
 	--search-text: var(--dp-text, #b8c9be) !important;
-	--search-muted: var(--dp-text-muted, #74897c) !important;
+	--search-muted: #91a698 !important;
 	--search-border: var(--dp-border-strong, #2a4733) !important;
 	--search-accent: var(--dp-accent, #6fe05f) !important;
 	--search-tint: var(--dp-elevated, #172b20) !important;
