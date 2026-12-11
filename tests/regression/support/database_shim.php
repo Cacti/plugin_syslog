@@ -366,7 +366,7 @@ function db_fetch_assoc_prepared($sql, $params = [], ...$args) {
 	return str_contains($sql, 'plugin_realms') ? [['id' => 1]] : [];
 }
 
-function is_realm_allowed($realm) {
+function is_realm_allowed($realm, $check_user = false) {
 	return true;
 }
 

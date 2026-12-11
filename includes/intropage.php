@@ -125,7 +125,7 @@ function syslog_intropage_sync(bool $force = false): void {
 
 	$panels  = syslog_intropage_panels();
 	$version = function_exists('plugin_syslog_version') ? (string) (plugin_syslog_version()['version'] ?? '') : '';
-	$hash    = sha1((string) json_encode($panels) . $version);
+	$hash    = hash('sha256', (string) json_encode($panels) . $version);
 	$current = intropage_get_panel_registrations('syslog');
 
 	if (!$force && read_config_option('syslog_intropage_sync', true) === $hash && cacti_sizeof($current) === cacti_sizeof($panels)) {

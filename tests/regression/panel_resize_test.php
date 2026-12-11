@@ -4,7 +4,7 @@
 $_SESSION['sess_user_id'] = 1;
 
 function __($text, ...$args) { return $text; }
-function get_filter_request_var($name, $filter = null) {
+function get_filter_request_var($name, $filter = FILTER_VALIDATE_INT, $options = []) {
 	return $GLOBALS['request'][$name] ?? false;
 }
 function get_nfilter_request_var($name) {

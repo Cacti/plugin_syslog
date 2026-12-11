@@ -141,7 +141,7 @@ it('registers every panel and stores the sync hash', function () {
 	syslog_intropage_sync();
 
 	expect($GLOBALS['__intropage']['registered'])->toBe(array_column(syslog_intropage_panels(), 'panel_id'))
-		->and($settings['syslog_intropage_sync'])->toMatch('/^[0-9a-f]{40}$/');
+		->and($settings['syslog_intropage_sync'])->toBe(hash('sha256', (string) json_encode(syslog_intropage_panels()) . plugin_syslog_version()['version']));
 });
 
 it('skips an unchanged sync unless forced or a registration is missing', function () {

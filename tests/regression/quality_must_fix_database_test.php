@@ -41,7 +41,7 @@ function cacti_sizeof($value) { return is_array($value) ? count($value) : 0; }
 function __($text, ...$args) { return $text; }
 function raise_message(...$args) {}
 function get_username($id) { return 'alice'; }
-function get_filter_request_var($name, ...$args) { return $GLOBALS['request'][$name] ?? ''; }
+function get_filter_request_var($name, $filter = FILTER_VALIDATE_INT, $options = []) { return $GLOBALS['request'][$name] ?? ''; }
 function get_nfilter_request_var($name) { return $GLOBALS['request'][$name] ?? ''; }
 require $root . '/includes/database.php';
 require $root . '/includes/functions.php';

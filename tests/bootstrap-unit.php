@@ -513,8 +513,8 @@ if (!function_exists('cacti_process_registry_row_is_local')) {
 }
 
 if (!function_exists('is_realm_allowed')) {
-	function is_realm_allowed($realm) {
-		return test_call_override('is_realm_allowed', [$realm], true);
+	function is_realm_allowed($realm, $check_user = false) {
+		return test_call_override('is_realm_allowed', [$realm, $check_user], true);
 	}
 }
 
@@ -611,7 +611,7 @@ if (!function_exists('get_nfilter_request_var')) {
 }
 
 if (!function_exists('get_filter_request_var')) {
-	function get_filter_request_var($name, $filter = FILTER_DEFAULT, $options = []) {
+	function get_filter_request_var($name, $filter = FILTER_VALIDATE_INT, $options = []) {
 		return test_call_override('get_filter_request_var', [$name, $filter, $options], $GLOBALS['request'][$name] ?? '');
 	}
 }
