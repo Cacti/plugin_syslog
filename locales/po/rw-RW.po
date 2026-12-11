@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Kinyarwanda\n"
@@ -313,12 +313,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "Igabanyamice rya %s rifite iminsi %s yo kubika n'iminsi %s yo guteganya kurema mbere rikeneye ibice %s kuri buri mbonerahamwe, bikaba birenga umubare ntarengwa wa seriveri y'ububiko bw'amakuru w'ibice %s. Gabanya iminsi yo kubika, uhine igihe cyo kurema mbere, cyangwa uhitemo igabanyamice rya Buri munsi."
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "Buri munsi"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "Buri saha"
 
@@ -865,10 +865,98 @@ msgstr "Hagarika"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "Vugurura"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "Inyandiko zakozwe mu ikora riheruka"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "Ihuza ritatanyijwe"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "Igikorwa giheruka cyo kubungabunga ibice"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "Ibikorwa by'abakozi byagenwe"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "Igikorwa giheruka cyo kubungabunga ibice"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Imiterere ya Syslog"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Igihe cyo kubika amakuru ya Syslog ntabwo cyemewe."
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "Isomero ry'ibishushanyo mbonera ntiriboneka kuri iyi Cacti yashyizweho."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1027,13 +1115,14 @@ msgstr "Kuwa Gatandatu no ku Cyumweru"
 msgid "Every day"
 msgstr "Buri munsi"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "Byahagaritswe"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "Nta na kimwe"
 
@@ -1437,7 +1526,8 @@ msgstr "Amezi %d"
 msgid "%d Year"
 msgstr "Umwaka %d"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "Nta na rimwe"
 
@@ -1643,7 +1733,7 @@ msgstr "Umwanya w'agace wemewe urakenewe."
 msgid "A title of up to 128 characters is required."
 msgstr "Umutwe utarengeje inyuguti 128 urakenewe."
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "Kurura kugira ngo uhindure urutonde rw'ikarita"
 
@@ -1915,6 +2005,487 @@ msgstr "Izina ry'ikibaho cy'ibikorwa"
 msgid "Name"
 msgstr "Izina"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "amasegonda"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "Ntibiboneka"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "ubutumwa butaratunganywa bumaze %s"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "ibirarane by'ubutumwa %s bwinjira"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "umunsi"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "iminsi"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "isaha"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "amasaha"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "umunota"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "iminota"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "Imirongo iri muri syslog_incoming"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Ingano y'imbonerahamwe ya Syslog (amakuru + ibirango)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Igihe cyo kubika Syslog"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "Igihe cyo kubika integuza"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "Nta gikorwa cyo gusubiza mu buryo kirandikwa."
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "byakozwe"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "bisigaye"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "igihe cyo kubika cyimuriwe imbere"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "Ikora ry'itunganya riheruka"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "Ihuza ritatanyijwe"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "Inyemezakwakira z'ikusanyamakuru ryo kure"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "Ububiko n'igihe cyo kubigumana"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "Ubuzima bw'ibice"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "Igikorwa cyo kubungabunga ibice"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "Igikorwa giheruka cyo kubungabunga ibice"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "Ubuzima bw'umuyoboro w'amakuru"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "Abakozi bakora icyarimwe"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "Ibikorwa by'abakozi"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "Ibyiciro by'itunganya"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "Ibikorwa by'itegeko"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "Inyandiko zakozwe"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "Igihe cyo gukusanya amakuru"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "Byatangiye"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "Byarangiye"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "Igihe gito cyo gukora"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "Igihe cy'impuzandengo cyo gukora"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "Igihe ntarengwa cyo gukora"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "Intara cyangwa Leta"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "Inyandiko zo kugarura ziri ku murongo"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "Igitegereje gishaje kurusha ibindi"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "Ihuzwa rya nyuma ryagenze neza"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "Irakora"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "Ntibikora"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "Umukozi wo kugarura"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "Ikosa rya nyuma ry'ihuzwa"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "Umubare w'itsinda rya nyuma"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "Inyandiko ya nyuma yakiriwe"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "Ikusanyamakuru ryo Kure"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "Ikusanyamakuru rya kure ritazwi"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "Nta nyandiko z'ikusanyamakuru rya kure zirakirwa."
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "Kubungabunga ibice kwazitiwe"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "Kubungabunga ibice kwahagaritswe; kwandika bikomeza mu gice cy'umutekano cya dMaxValue."
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "Igihe cy'amatariki"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "Imbonerahamwe"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "imirongo ya dMaxValue (igereranywa)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "ingano ya dMaxValue"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "Urwego rwo kugabanya mu bice"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "%s cyatoranyijwe mu Magenamiterere kandi kizatangira gukora nyuma y'uko cli/upgrade_partitioning.php yubaka bundi bushya imbonerahamwe."
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "Igerageza rya nyuma"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "Ibungabunga rya nyuma ryagenze neza"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "Byarangiye"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "Byimuriwe ikindi gihe"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "Ibyavuyemo biheruka"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "Aho kugarura bigeze"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "Ibisobanuro birambuye"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "Icyavuyemo"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "Gusubira ku murongo"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "Ryari"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "Nta gikorwa cyo gusana ibice by'ububiko kirandikwa. Ibikorwa bigaragara nyuma y'ikora rikurikira ry'ikusanyamakuru."
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d byahanzwe, %d bisigaye, %d byahanaguwe"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "Nta gikorwa gisabwa."
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "Ibirarane byinjira"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "Birimo gutunganywa"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Kubungabunga ibice"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "Ihuza ry'amakuru"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "Bisaba kwitabwaho"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "Bimeze neza"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "Itunganya ryahagaritswe"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "Bitegereje gutunganywa"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "Ubuzima"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "Biriteguye"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "Byoherejwe"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "Byanze; birategereje kongera kugeragezwa"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "Bitegereje; igenzura rikurikira ry'Ikusanyamakuru"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "Igenzura ry'ubuzima rya nyuma"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "Amamenyesha ya Imeyili"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "Ntabwo birasuzumwa"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "Imenyekanisha rya nyuma ryoherejwe"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "Inyandiko y'ibikorwa yakiriwe bwa nyuma"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "Ubutumwa budatunganyijwe bushaje kurusha ubundi"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "Inyandiko zakozwe mu ikora riheruka"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "Ibikorwa by'abakozi birimo gukora"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "Ibikorwa by'abakozi byagenwe"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "Ba Mwakirizi basobanuwe"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "Igikorwa"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "Inyandiko zatunganyijwe"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "Igihe cyo gukora"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "Nta mibare ya buri gikorwa irandikwa. Imibare y'ibikora igaragara nyuma y'ikora rya mbere rikorwa icyarimwe."
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "Igihe byamaze"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "Icyiciro"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "Inyandiko"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "Ivugurura ry'ibyifashishwa"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "Amategeko yo gukuraho"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "Isuzuma ry'integuza"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "Ihererekanya ryinjira"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "Itunganywa rya raporo"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "bitinda cyane"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "Nta bihe by'ibyiciro birandikwa. Ibihe by'ibyiciro bigaragara nyuma y'ikora rikurikira ry'ikusanyamakuru."
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "Ikora rya nyuma"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "Amategeko yatunganyijwe"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "Igiteranyo"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "Amategeko y'integuza"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "Siba amategeko"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "Byatanzwe ku nshuro iheruka"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "Erekana byinshi"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "Erekana bike"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "Fungurira mu kadirishya k'ikiganiro"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "Kura ku rupapuro"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "Inzego ntarengwa zarenze"
@@ -2007,482 +2578,6 @@ msgstr "Imiterere ya Syslog"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "Impuruza Yahiswemo"
-
-#: syslog.php
-msgid "seconds"
-msgstr "amasegonda"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "Ntibiboneka"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "ubutumwa butaratunganywa bumaze %s"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "ibirarane by'ubutumwa %s bwinjira"
-
-#: syslog.php
-msgid "day"
-msgstr "umunsi"
-
-#: syslog.php
-msgid "days"
-msgstr "iminsi"
-
-#: syslog.php
-msgid "hour"
-msgstr "isaha"
-
-#: syslog.php
-msgid "hours"
-msgstr "amasaha"
-
-#: syslog.php
-msgid "minute"
-msgstr "umunota"
-
-#: syslog.php
-msgid "minutes"
-msgstr "iminota"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "Imirongo iri muri syslog_incoming"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Ingano y'imbonerahamwe ya Syslog (amakuru + ibirango)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Igihe cyo kubika Syslog"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "Igihe cyo kubika integuza"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "Nta gikorwa cyo gusubiza mu buryo kirandikwa."
-
-#: syslog.php
-msgid "created"
-msgstr "byakozwe"
-
-#: syslog.php
-msgid "remaining"
-msgstr "bisigaye"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "igihe cyo kubika cyimuriwe imbere"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "Ikora ry'itunganya riheruka"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "Ihuza ritatanyijwe"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "Inyemezakwakira z'ikusanyamakuru ryo kure"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "Ububiko n'igihe cyo kubigumana"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "Ubuzima bw'ibice"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "Igikorwa cyo kubungabunga ibice"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "Igikorwa giheruka cyo kubungabunga ibice"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "Ubuzima bw'umuyoboro w'amakuru"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "Abakozi bakora icyarimwe"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "Ibikorwa by'abakozi"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "Ibyiciro by'itunganya"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "Ibikorwa by'itegeko"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "Inyandiko zakozwe"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "Igihe cyo gukusanya amakuru"
-
-#: syslog.php
-msgid "Started"
-msgstr "Byatangiye"
-
-#: syslog.php
-msgid "Finished"
-msgstr "Byarangiye"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "Igihe gito cyo gukora"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "Igihe cy'impuzandengo cyo gukora"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "Igihe ntarengwa cyo gukora"
-
-#: syslog.php
-msgid "State"
-msgstr "Intara cyangwa Leta"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "Inyandiko zo kugarura ziri ku murongo"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "Igitegereje gishaje kurusha ibindi"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "Ihuzwa rya nyuma ryagenze neza"
-
-#: syslog.php
-msgid "Active"
-msgstr "Irakora"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "Ntibikora"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "Umukozi wo kugarura"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "Ikosa rya nyuma ry'ihuzwa"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "Umubare w'itsinda rya nyuma"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "Inyandiko ya nyuma yakiriwe"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "Ikusanyamakuru ryo Kure"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "Ikusanyamakuru rya kure ritazwi"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "Nta nyandiko z'ikusanyamakuru rya kure zirakirwa."
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "Kubungabunga ibice kwazitiwe"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "Kubungabunga ibice kwahagaritswe; kwandika bikomeza mu gice cy'umutekano cya dMaxValue."
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "Igihe cy'amatariki"
-
-#: syslog.php
-msgid "Table"
-msgstr "Imbonerahamwe"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "imirongo ya dMaxValue (igereranywa)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "ingano ya dMaxValue"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "Urwego rwo kugabanya mu bice"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "%s cyatoranyijwe mu Magenamiterere kandi kizatangira gukora nyuma y'uko cli/upgrade_partitioning.php yubaka bundi bushya imbonerahamwe."
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "Igerageza rya nyuma"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "Ibungabunga rya nyuma ryagenze neza"
-
-#: syslog.php
-msgid "Complete"
-msgstr "Byarangiye"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "Byimuriwe ikindi gihe"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "Ibyavuyemo biheruka"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "Aho kugarura bigeze"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "Ibisobanuro birambuye"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "Icyavuyemo"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "Gusubira ku murongo"
-
-#: syslog.php
-msgid "When"
-msgstr "Ryari"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "Nta gikorwa cyo gusana ibice by'ububiko kirandikwa. Ibikorwa bigaragara nyuma y'ikora rikurikira ry'ikusanyamakuru."
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d byahanzwe, %d bisigaye, %d byahanaguwe"
-
-#: syslog.php
-msgid "No action required."
-msgstr "Nta gikorwa gisabwa."
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "Ibirarane byinjira"
-
-#: syslog.php
-msgid "Processing"
-msgstr "Birimo gutunganywa"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "Kubungabunga ibice"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "Ihuza ry'amakuru"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "Bisaba kwitabwaho"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "Bimeze neza"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "Itunganya ryahagaritswe"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "Bitegereje gutunganywa"
-
-#: syslog.php
-msgid "Health"
-msgstr "Ubuzima"
-
-#: syslog.php
-msgid "Ready"
-msgstr "Biriteguye"
-
-#: syslog.php
-msgid "Sent"
-msgstr "Byoherejwe"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "Byanze; birategereje kongera kugeragezwa"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "Bitegereje; igenzura rikurikira ry'Ikusanyamakuru"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "Igenzura ry'ubuzima rya nyuma"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "Amamenyesha ya Imeyili"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "Ntabwo birasuzumwa"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "Imenyekanisha rya nyuma ryoherejwe"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "Inyandiko y'ibikorwa yakiriwe bwa nyuma"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "Ubutumwa budatunganyijwe bushaje kurusha ubundi"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "Inyandiko zakozwe mu ikora riheruka"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "Ibikorwa by'abakozi birimo gukora"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "Ibikorwa by'abakozi byagenwe"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "Ba Mwakirizi basobanuwe"
-
-#: syslog.php
-msgid "Process"
-msgstr "Igikorwa"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "Inyandiko zatunganyijwe"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "Igihe cyo gukora"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "Nta mibare ya buri gikorwa irandikwa. Imibare y'ibikora igaragara nyuma y'ikora rya mbere rikorwa icyarimwe."
-
-#: syslog.php
-msgid "Duration"
-msgstr "Igihe byamaze"
-
-#: syslog.php
-msgid "Phase"
-msgstr "Icyiciro"
-
-#: syslog.php
-msgid "Records"
-msgstr "Inyandiko"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "Ivugurura ry'ibyifashishwa"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "Amategeko yo gukuraho"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "Isuzuma ry'integuza"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "Ihererekanya ryinjira"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "Itunganywa rya raporo"
-
-#: syslog.php
-msgid "slowest"
-msgstr "bitinda cyane"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "Nta bihe by'ibyiciro birandikwa. Ibihe by'ibyiciro bigaragara nyuma y'ikora rikurikira ry'ikusanyamakuru."
-
-#: syslog.php
-msgid "Last run"
-msgstr "Ikora rya nyuma"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "Amategeko yatunganyijwe"
-
-#: syslog.php
-msgid "Total"
-msgstr "Igiteranyo"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "Amategeko y'integuza"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "Siba amategeko"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "Byatanzwe ku nshuro iheruka"
-
-#: syslog.php
-msgid "Show more"
-msgstr "Erekana byinshi"
-
-#: syslog.php
-msgid "Show less"
-msgstr "Erekana bike"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "Fungurira mu kadirishya k'ikiganiro"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "Kura ku rupapuro"
 
 #: syslog.php
 msgid "Invalid refresh interval."
