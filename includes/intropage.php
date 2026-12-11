@@ -276,29 +276,43 @@ function syslog_intropage_result(string $html, string $severity): array {
 }
 
 /**
- * Make sure the Syslog database is connected, as the Intropage poller and
- * dashboard do not load the Syslog pages that normally connect it.
+ * Make sure the Syslog database is connected and its schema is ready, as the
+ * Intropage poller and dashboard do not load the Syslog pages that normally
+ * connect it.
  *
- * @return bool True when the Syslog database connection is ready.
+ * syslog_connect() can leave $syslog_cnn populated yet return false when the
+ * schema repair fails, so its result, not the handle, decides readiness. The
+ * result is kept for the rest of the process so the other panels of the same
+ * refresh neither query incomplete tables nor retry the repair.
+ *
+ * @param callable|null $connect The connector; null uses syslog_connect(). A
+ *                               connector also discards the remembered result.
+ *
+ * @return bool True when the Syslog database is ready.
  */
-function syslog_intropage_connect(): bool {
-	global $syslog_cnn;
+function syslog_intropage_connect(?callable $connect = null): bool {
+	static $ready = null;
 
-	if (empty($syslog_cnn)) {
-		// Only reachable in a live Cacti process; the unit harness provides
-		// the connection up front.
-		// @codeCoverageIgnoreStart
-		if (!function_exists('syslog_connect')) {
-			include_once(dirname(__DIR__) . '/setup.php');
-		}
-
-		if (!syslog_connect() || empty($syslog_cnn)) {
-			return false;
-		}
-		// @codeCoverageIgnoreEnd
+	if ($connect !== null) {
+		$ready = null;
 	}
 
-	return true;
+	if ($ready === null) {
+		// Only reachable in a live Cacti process; unit tests pass a connector.
+		// @codeCoverageIgnoreStart
+		if ($connect === null) {
+			if (!function_exists('syslog_connect')) {
+				include_once(dirname(__DIR__) . '/setup.php');
+			}
+
+			$connect = 'syslog_connect';
+		}
+		// @codeCoverageIgnoreEnd
+
+		$ready = (bool) $connect();
+	}
+
+	return $ready;
 }
 
 /**

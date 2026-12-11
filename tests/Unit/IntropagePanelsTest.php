@@ -331,7 +331,7 @@ it('cuts notes first, keeps one data row and counts every hidden row', function 
 
 it('fits a long table card into a normal panel with a +N more link', function () {
 	intropage_panels_test_stubs();
-	$GLOBALS['syslog_cnn']       = (object) [];
+	syslog_intropage_connect(fn () => true);
 	$GLOBALS['syslogdb_default'] = 'syslog';
 	test_override('db_table_exists', fn () => true);
 	test_override('db_fetch_cell', fn () => 7);
@@ -349,13 +349,11 @@ it('fits a long table card into a normal panel with a +N more link', function ()
 		->and(substr_count($data, '<p'))->toBe(1)
 		->and($data)->toContain('+4 more')
 		->and($data)->toContain('syslogStatusMore');
-
-	unset($GLOBALS['syslog_cnn']);
 });
 
 it('saves the card body without the Status card chrome for the requested user', function () {
 	intropage_panels_test_stubs();
-	$GLOBALS['syslog_cnn']       = (object) [];
+	syslog_intropage_connect(fn () => true);
 	$GLOBALS['syslogdb_default'] = 'syslog';
 
 	syslog_intropage_update(['id' => 7, 'panel_id' => 'syslog_status_workers'], 0);
@@ -372,6 +370,32 @@ it('saves the card body without the Status card chrome for the requested user', 
 		->and(substr_count($panel['data'], '<link'))->toBe(1)
 		->and($GLOBALS['__intropage']['saved'][1][1])->toBe(3)
 		->and($GLOBALS['__intropage']['saved'][1][0]['data'])->toContain('no longer exists');
+});
+
+it('keeps every panel unavailable after the Syslog schema repair fails', function () {
+	intropage_panels_test_stubs();
+	$calls = 0;
+
+	// syslog_connect() leaves the handle populated when the repair fails.
+	$GLOBALS['syslog_cnn'] = (object) [];
+
+	expect(syslog_intropage_connect(function () use (&$calls) {
+		$calls++;
+
+		return false;
+	}))->toBeFalse();
+
+	syslog_intropage_update(['id' => 1, 'panel_id' => 'syslog_status_workers'], 0);
+	syslog_intropage_update(['id' => 2, 'panel_id' => 'syslog_status_storage'], 0);
+
+	expect($calls)->toBe(1)
+		->and(array_column(array_column($GLOBALS['__intropage']['saved'], 0), 'alarm'))->toBe(['grey', 'grey']);
+
+	foreach ($GLOBALS['__intropage']['saved'] as [$panel]) {
+		expect($panel['data'])->toContain('The Syslog database is unavailable.')
+			->and($panel['data'])->not->toContain('syslogStatusTable');
+	}
 
 	unset($GLOBALS['syslog_cnn']);
+	syslog_intropage_connect(fn () => true);
 });
