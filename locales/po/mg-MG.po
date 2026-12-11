@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Malagasy\n"
@@ -313,12 +313,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "Ny fizarazarana %s miaraka amin'ny fitazonana %s andro sy vanim-potoana famoronana mialoha %s andro dia mila fizarazaran-tabilao %s isaky ny tabilao, izay mihoatra ny fetra %s amin'ity mpizara tahiry ity. Ahenao ny faharetan'ny fitazonana, hafohezo ny vanim-potoana famoronana mialoha, na misafidiana fizarazarana Isan'andro."
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "Isan'andro"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "Isan'ora"
 
@@ -865,10 +865,98 @@ msgstr "Foano"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "Havaozy"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "Firaketana voahodina tamin'ny fandehanana farany"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "Fampifanarahana voazara"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "Asa fikojakojana fizarana vao haingana"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "Fomba fiasa mpiasa voarindra"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "Asa fikojakojana fizarana vao haingana"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "Sata Syslog"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "Tsy manan-kery ny fe-potoana fitahirizana Syslog."
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "Tsy misy ny tahirim-pikirakirana tabilao sary amin'ity fametrahana Cacti ity."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1027,13 +1115,14 @@ msgstr "Asabotsy sy Alahady"
 msgid "Every day"
 msgstr "Isan'andro"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "Tsy mavitrika"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "Tsy misy"
 
@@ -1437,7 +1526,8 @@ msgstr "%d Volana"
 msgid "%d Year"
 msgstr "%d taona"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "Tsy mihitsy"
 
@@ -1643,7 +1733,7 @@ msgstr "Ilaina ny toerana misy tontonana manan-kery."
 msgid "A title of up to 128 characters is required."
 msgstr "Ilaina ny lohateny misy tarehintsoratra hatramin'ny 128."
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "Tariho hanovana ny filaharan'ny karatra"
 
@@ -1915,6 +2005,487 @@ msgstr "Anaran'ny takelaka fanaraha-maso"
 msgid "Name"
 msgstr "Anarana"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "segondra"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "Tsy misy"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "efa %s izay ny hafatra tsy voakarakara"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "andian-kafatra %s miditra mbola miandry"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "andro"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "andro"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "ora"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "ora"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "minitra"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "minitra"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "Andalana ao amin'ny syslog_incoming"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "Haben'ny tabilao Syslog (angona + tondro)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "Fitehirizana Syslog"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "Fitazonana ny fampandrenesana"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "Tsy mbola misy hetsika fanarenana voarakitra."
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "voaforona"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "sisa tavela"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "nahemotra ny fitazonana"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "Fampandehanana fanodinana farany"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "Fampifanarahana voazara"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "Fanamarinana fandraisan'ny mpanangona lavitra"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "Fitahirizana sy fihazonana"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "Fahasalaman'ny fizarana"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "Asa fikojakojana ny fizarana"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "Asa fikojakojana fizarana vao haingana"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "Fahasalaman'ny pipeline"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "Mpiasa mifanindran-dalana"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "Fizotry ny mpiasa"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "Dingam-panodinana"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "Hetsika amin'ny fitsipika"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "Firaketana voahodina"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "Faharetan'ny fanaovana Poller"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "Natomboka"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "Vita"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "Fotoam-pandehanana farafahakeliny"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "Fotoam-pandehanana antonony"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "Faharetan'ny fiasana farany ambony"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "Faritany"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "Firaketana fanarenana miandry ao anaty filaharana"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "Miandry tranainy indrindra"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "Fampifanarahana nahomby farany"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "Mavitrika"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "Tsy miasa"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "Mpiasa fanarenana"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "Hadisoana tamin'ny fampifanarahana farany"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "Isan'ny andiany farany"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "Firaketana voaray farany"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "Poller lavitra"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "Poller lavitra tsy fantatra"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "Tsy mbola nisy firaketana avy amin'ny mpanangona lavitra voaray."
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "Voasakana ny fikojakojana ny fizarana"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "Nijanona ny fikojakojana ny fizarana; mitohy ao amin'ny fizarana fiarovana dMaxValue ny fanoratana."
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "Daty voarakotra"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "Tabilao"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "andalana dMaxValue (tombanana)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "haben'ny dMaxValue"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "Ambaratongan'ny fizarana"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "%s no voafidy ao amin'ny Fandrindrana ary manomboka manan-kery rehefa avy manamboatra indray ireo tabilao ny cli/upgrade_partitioning.php."
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "Andrana farany"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "Fikojakojana nahomby farany"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "Vita"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "Nahemotra"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "Vokatra farany"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "Fivoaran'ny fanarenana"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "Antsipiriany"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "Vokatra"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "Fanarenana"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "Rahoviana"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "Tsy mbola misy hetsika fikojakojana fizarazaran-kapila voarakitra. Hiseho ny hetsika aorian'ny fiasan'ny Poller manaraka."
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d voaforona, %d sisa tavela, %d nesorina"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "Tsy misy hetsika ilaina."
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "Lahatra miditra miandry"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "Fanodinana"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Fikojakojana ny fizarana"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "Fampifanarahana"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "Mitaky fitandremana"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "Salama"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "Fanodinana tsy mavitrika"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "Miandry fanodinana"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "Fahasalamana"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "Vonona"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "Voalefa"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "Tsy nahomby; miandry fanandramana indray"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "Miandry; fanamarinana Poller manaraka"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "Fanamarinana fahasalamana farany"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "Fampandrenesana amin'ny mailaka"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "Mbola tsy nohamarinina"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "Fampandrenesana nalefa farany"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "Firaketana voaray farany"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "Hafatra tsy mbola voakarakara tranainy indrindra"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "Firaketana voahodina tamin'ny fandehanana farany"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "Fizotry ny mpiasa mandeha"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "Fomba fiasa mpiasa voarindra"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "Mpampiantrano voavaha"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "Dingana"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "Firaketana nokarakaraina"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "Fotoana fampandehanana"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "Tsy mbola misy antontan'isa isaky ny fizotra voarakitra. Hiseho ny antontan'isan'ny mpiasa aorian'ny fandehanana mirazotra voalohany."
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "Faharetana"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "Dingana"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "Firaketana"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "Fanavaozana tsiahy"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "Fitsipika fanalana"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "Fanombanana ny fampandrenesana"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "Famindrana miditra"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "Fikarakarana ny tatitra"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "miadana indrindra"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "Tsy mbola misy fe-potoanan'ny dingana voarakitra. Hiseho ny fe-potoanan'ny dingana aorian'ny fiasan'ny Poller manaraka."
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "Fampandehanana farany"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "Fitsipika voakarakara"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "Fitambarany"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "Fitsipika fampandrenesana"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "Fafao ny fitsipika"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "Nipoitra tamin'ny fandehanana farany"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "Asehoy bebe kokoa"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "Asehoy kely kokoa"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "Sokafy ao anaty boaty fifampiresahana"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "Esory ao amin'ny pejy"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "Fetra nihoatra"
@@ -2007,482 +2578,6 @@ msgstr "Sata Syslog"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "Fanairana voafidy"
-
-#: syslog.php
-msgid "seconds"
-msgstr "segondra"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "Tsy misy"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "efa %s izay ny hafatra tsy voakarakara"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "andian-kafatra %s miditra mbola miandry"
-
-#: syslog.php
-msgid "day"
-msgstr "andro"
-
-#: syslog.php
-msgid "days"
-msgstr "andro"
-
-#: syslog.php
-msgid "hour"
-msgstr "ora"
-
-#: syslog.php
-msgid "hours"
-msgstr "ora"
-
-#: syslog.php
-msgid "minute"
-msgstr "minitra"
-
-#: syslog.php
-msgid "minutes"
-msgstr "minitra"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "Andalana ao amin'ny syslog_incoming"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "Haben'ny tabilao Syslog (angona + tondro)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "Fitehirizana Syslog"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "Fitazonana ny fampandrenesana"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "Tsy mbola misy hetsika fanarenana voarakitra."
-
-#: syslog.php
-msgid "created"
-msgstr "voaforona"
-
-#: syslog.php
-msgid "remaining"
-msgstr "sisa tavela"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "nahemotra ny fitazonana"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "Fampandehanana fanodinana farany"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "Fampifanarahana voazara"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "Fanamarinana fandraisan'ny mpanangona lavitra"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "Fitahirizana sy fihazonana"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "Fahasalaman'ny fizarana"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "Asa fikojakojana ny fizarana"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "Asa fikojakojana fizarana vao haingana"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "Fahasalaman'ny pipeline"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "Mpiasa mifanindran-dalana"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "Fizotry ny mpiasa"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "Dingam-panodinana"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "Hetsika amin'ny fitsipika"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "Firaketana voahodina"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "Faharetan'ny fanaovana Poller"
-
-#: syslog.php
-msgid "Started"
-msgstr "Natomboka"
-
-#: syslog.php
-msgid "Finished"
-msgstr "Vita"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "Fotoam-pandehanana farafahakeliny"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "Fotoam-pandehanana antonony"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "Faharetan'ny fiasana farany ambony"
-
-#: syslog.php
-msgid "State"
-msgstr "Faritany"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "Firaketana fanarenana miandry ao anaty filaharana"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "Miandry tranainy indrindra"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "Fampifanarahana nahomby farany"
-
-#: syslog.php
-msgid "Active"
-msgstr "Mavitrika"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "Tsy miasa"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "Mpiasa fanarenana"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "Hadisoana tamin'ny fampifanarahana farany"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "Isan'ny andiany farany"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "Firaketana voaray farany"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "Poller lavitra"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "Poller lavitra tsy fantatra"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "Tsy mbola nisy firaketana avy amin'ny mpanangona lavitra voaray."
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "Voasakana ny fikojakojana ny fizarana"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "Nijanona ny fikojakojana ny fizarana; mitohy ao amin'ny fizarana fiarovana dMaxValue ny fanoratana."
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "Daty voarakotra"
-
-#: syslog.php
-msgid "Table"
-msgstr "Tabilao"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "andalana dMaxValue (tombanana)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "haben'ny dMaxValue"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "Ambaratongan'ny fizarana"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "%s no voafidy ao amin'ny Fandrindrana ary manomboka manan-kery rehefa avy manamboatra indray ireo tabilao ny cli/upgrade_partitioning.php."
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "Andrana farany"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "Fikojakojana nahomby farany"
-
-#: syslog.php
-msgid "Complete"
-msgstr "Vita"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "Nahemotra"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "Vokatra farany"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "Fivoaran'ny fanarenana"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "Antsipiriany"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "Vokatra"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "Fanarenana"
-
-#: syslog.php
-msgid "When"
-msgstr "Rahoviana"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "Tsy mbola misy hetsika fikojakojana fizarazaran-kapila voarakitra. Hiseho ny hetsika aorian'ny fiasan'ny Poller manaraka."
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d voaforona, %d sisa tavela, %d nesorina"
-
-#: syslog.php
-msgid "No action required."
-msgstr "Tsy misy hetsika ilaina."
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "Lahatra miditra miandry"
-
-#: syslog.php
-msgid "Processing"
-msgstr "Fanodinana"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "Fikojakojana ny fizarana"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "Fampifanarahana"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "Mitaky fitandremana"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "Salama"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "Fanodinana tsy mavitrika"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "Miandry fanodinana"
-
-#: syslog.php
-msgid "Health"
-msgstr "Fahasalamana"
-
-#: syslog.php
-msgid "Ready"
-msgstr "Vonona"
-
-#: syslog.php
-msgid "Sent"
-msgstr "Voalefa"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "Tsy nahomby; miandry fanandramana indray"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "Miandry; fanamarinana Poller manaraka"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "Fanamarinana fahasalamana farany"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "Fampandrenesana amin'ny mailaka"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "Mbola tsy nohamarinina"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "Fampandrenesana nalefa farany"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "Firaketana voaray farany"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "Hafatra tsy mbola voakarakara tranainy indrindra"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "Firaketana voahodina tamin'ny fandehanana farany"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "Fizotry ny mpiasa mandeha"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "Fomba fiasa mpiasa voarindra"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "Mpampiantrano voavaha"
-
-#: syslog.php
-msgid "Process"
-msgstr "Dingana"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "Firaketana nokarakaraina"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "Fotoana fampandehanana"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "Tsy mbola misy antontan'isa isaky ny fizotra voarakitra. Hiseho ny antontan'isan'ny mpiasa aorian'ny fandehanana mirazotra voalohany."
-
-#: syslog.php
-msgid "Duration"
-msgstr "Faharetana"
-
-#: syslog.php
-msgid "Phase"
-msgstr "Dingana"
-
-#: syslog.php
-msgid "Records"
-msgstr "Firaketana"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "Fanavaozana tsiahy"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "Fitsipika fanalana"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "Fanombanana ny fampandrenesana"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "Famindrana miditra"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "Fikarakarana ny tatitra"
-
-#: syslog.php
-msgid "slowest"
-msgstr "miadana indrindra"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "Tsy mbola misy fe-potoanan'ny dingana voarakitra. Hiseho ny fe-potoanan'ny dingana aorian'ny fiasan'ny Poller manaraka."
-
-#: syslog.php
-msgid "Last run"
-msgstr "Fampandehanana farany"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "Fitsipika voakarakara"
-
-#: syslog.php
-msgid "Total"
-msgstr "Fitambarany"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "Fitsipika fampandrenesana"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "Fafao ny fitsipika"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "Nipoitra tamin'ny fandehanana farany"
-
-#: syslog.php
-msgid "Show more"
-msgstr "Asehoy bebe kokoa"
-
-#: syslog.php
-msgid "Show less"
-msgstr "Asehoy kely kokoa"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "Sokafy ao anaty boaty fifampiresahana"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "Esory ao amin'ny pejy"
 
 #: syslog.php
 msgid "Invalid refresh interval."
