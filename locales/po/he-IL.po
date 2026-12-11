@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:05-0500\n"
+"POT-Creation-Date: 2026-12-11 12:06-0500\n"
 "PO-Revision-Date: 2026-11-26 05:53+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Hebrew (Israel) <https://translate.cacti.net/projects/cacti/syslog/he_IL/>\n"
@@ -314,12 +314,12 @@ msgid "%s partitioning with %s days of retention and a %s day pre-create window 
 msgstr "חלוקה למחיצות %s עם שמירה של %s ימים וחלון יצירה מראש של %s ימים דורשת %s מחיצות לטבלה, מה שחורג ממגבלת שרת מסד הנתונים של %s מחיצות. הקטן את משך השמירה, קצר את חלון היצירה מראש, או בחר בחלוקה יומית למחיצות."
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Daily"
 msgstr "יומי"
 
 #: includes/functions.php includes/installer.php includes/settings.php
-#: syslog.php
+#: lib/syslog_status.php
 msgid "Hourly"
 msgstr "שעתי"
 
@@ -866,10 +866,98 @@ msgstr "ביטול"
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
 msgstr ""
 
-#: includes/installer.php lib/syslog_dashboard.php lib/syslog_thresholds.php
-#: syslog.php
+#: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
+#: lib/syslog_thresholds.php syslog.php
 msgid "Refresh"
 msgstr "רענן"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Records processed in latest run"
+msgid "Records processed and runtimes of the latest Syslog processing run."
+msgstr "רשומות שעובדו בריצה האחרונה"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Distributed synchronization"
+msgid "Distributed Syslog synchronization state and recovery queue."
+msgstr "סנכרון מבוזר"
+
+#: includes/intropage.php
+msgid "Last batch received from each Remote Data Collector."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Syslog incoming queue, table size and retention settings."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Date coverage and dMaxValue partition use of the Syslog tables."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Latest Syslog partition maintenance attempt and recovery progress."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent Syslog partition maintenance runs and their outcomes."
+msgstr "פעילות תחזוקת מחיצות אחרונה"
+
+#: includes/intropage.php
+msgid "Syslog processing, backlog, synchronization and partition health."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Configured worker processes"
+msgid "Running and configured Syslog worker processes."
+msgstr "תהליכי עבודה מוגדרים"
+
+#: includes/intropage.php
+msgid "Records and hosts handled by each Syslog worker process."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Start time, duration and records of each Syslog processing phase."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Alert and removal rules processed and fired by Syslog."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Recent partition maintenance activity"
+msgid "Recent partition maintenance"
+msgstr "פעילות תחזוקת מחיצות אחרונה"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Syslog Status"
+msgid "Open Syslog Status"
+msgstr "מצב Syslog"
+
+#: includes/intropage.php
+msgid "This card is too large to show here."
+msgstr ""
+
+#: includes/intropage.php
+msgid "This Syslog Status card no longer exists."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "The Syslog retention is invalid."
+msgid "The Syslog database is unavailable."
+msgstr "ערך שמירת הנתונים של Syslog אינו תקין."
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Chart library unavailable on this Cacti installation."
+msgid "This card is not in use on this installation."
+msgstr "ספריית התרשימים אינה זמינה בהתקנת Cacti זו."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1028,13 +1116,14 @@ msgstr "שבת וראשון"
 msgid "Every day"
 msgstr "כל יום"
 
-#: includes/settings.php syslog.php syslog_alerts.php syslog_device_rules.php
-#: syslog_removal.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_alerts.php
+#: syslog_device_rules.php syslog_removal.php syslog_reports.php
 msgid "Disabled"
 msgstr "מושבת"
 
-#: includes/settings.php lib/syslog_dashboard.php syslog.php syslog_alerts.php
-#: syslog_device_rules.php syslog_recommendations.php syslog_reports.php
+#: includes/settings.php lib/syslog_dashboard.php lib/syslog_status.php
+#: syslog.php syslog_alerts.php syslog_device_rules.php
+#: syslog_recommendations.php syslog_reports.php
 msgid "None"
 msgstr "ללא"
 
@@ -1438,7 +1527,8 @@ msgstr "%d חודשים"
 msgid "%d Year"
 msgstr "%d שנה"
 
-#: includes/settings.php syslog.php syslog_dashboards.php syslog_reports.php
+#: includes/settings.php lib/syslog_status.php syslog_dashboards.php
+#: syslog_reports.php
 msgid "Never"
 msgstr "לעולם לא"
 
@@ -1644,7 +1734,7 @@ msgstr "נדרש מיקום פאנל תקין."
 msgid "A title of up to 128 characters is required."
 msgstr "נדרשת כותרת באורך של עד 128 תווים."
 
-#: lib/syslog_dashboard.php syslog.php
+#: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
 msgstr "גרור לשינוי סדר הכרטיס"
 
@@ -1916,6 +2006,487 @@ msgstr "שם לוח הבקרה"
 msgid "Name"
 msgstr "שם"
 
+#: lib/syslog_status.php
+msgid "seconds"
+msgstr "שניות"
+
+#: lib/syslog_status.php
+msgid "Unavailable"
+msgstr "לא זמין"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "unprocessed messages are %s old"
+msgstr "הודעות לא מעובדות הן בנות %s"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "incoming backlog of %s messages"
+msgstr "צבר נכנס של %s הודעות"
+
+#: lib/syslog_status.php
+msgid "day"
+msgstr "יום"
+
+#: lib/syslog_status.php
+msgid "days"
+msgstr "ימים"
+
+#: lib/syslog_status.php
+msgid "hour"
+msgstr "שעה"
+
+#: lib/syslog_status.php
+msgid "hours"
+msgstr "שעות"
+
+#: lib/syslog_status.php
+msgid "minute"
+msgstr "דקה"
+
+#: lib/syslog_status.php
+msgid "minutes"
+msgstr "דקות"
+
+#: lib/syslog_status.php
+msgid "Rows in syslog_incoming"
+msgstr "שורות ב-syslog_incoming"
+
+#: lib/syslog_status.php
+msgid "Syslog table size (data + indexes)"
+msgstr "גודל טבלת Syslog (נתונים + אינדקסים)"
+
+#: lib/syslog_status.php
+msgid "Syslog retention"
+msgstr "שמירת נתוני Syslog"
+
+#: lib/syslog_status.php
+msgid "Alert retention"
+msgstr "שמירת התראות"
+
+#: lib/syslog_status.php
+msgid "No recovery activity recorded yet."
+msgstr "לא תועדה עדיין פעילות התאוששות."
+
+#: lib/syslog_status.php
+msgid "created"
+msgstr "נוצר"
+
+#: lib/syslog_status.php
+msgid "remaining"
+msgstr "נותר"
+
+#: lib/syslog_status.php
+msgid "retention deferred"
+msgstr "השמירה נדחתה"
+
+#: lib/syslog_status.php
+msgid "Latest processing run"
+msgstr "ריצת עיבוד אחרונה"
+
+#: lib/syslog_status.php
+msgid "Distributed synchronization"
+msgstr "סנכרון מבוזר"
+
+#: lib/syslog_status.php
+msgid "Remote collector receipts"
+msgstr "אישורי קבלה של אספן מרוחק"
+
+#: lib/syslog_status.php
+msgid "Storage and retention"
+msgstr "אחסון ושמירת נתונים"
+
+#: lib/syslog_status.php
+msgid "Partition health"
+msgstr "תקינות מחיצות"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance activity"
+msgstr "פעילות תחזוקת מחיצות"
+
+#: lib/syslog_status.php
+msgid "Recent partition maintenance activity"
+msgstr "פעילות תחזוקת מחיצות אחרונה"
+
+#: lib/syslog_status.php
+msgid "Pipeline health"
+msgstr "תקינות צינור העיבוד"
+
+#: lib/syslog_status.php
+msgid "Parallel workers"
+msgstr "תהליכי עבודה מקבילים"
+
+#: lib/syslog_status.php
+msgid "Worker processes"
+msgstr "תהליכי עבודה (Worker)"
+
+#: lib/syslog_status.php
+msgid "Processing phases"
+msgstr "שלבי עיבוד"
+
+#: lib/syslog_status.php
+msgid "Rule activity"
+msgstr "פעילות כללים"
+
+#: lib/syslog_status.php
+msgid "Records processed"
+msgstr "רשומות שעובדו"
+
+#: lib/syslog_status.php
+msgid "Polling runtime"
+msgstr "זמן ריצת הדגימה"
+
+#: lib/syslog_status.php
+msgid "Started"
+msgstr "התחיל"
+
+#: lib/syslog_status.php
+msgid "Finished"
+msgstr "הסתיים"
+
+#: lib/syslog_status.php
+msgid "Minimum runtime"
+msgstr "זמן ריצה מינימלי"
+
+#: lib/syslog_status.php
+msgid "Average runtime"
+msgstr "זמן ריצה ממוצע"
+
+#: lib/syslog_status.php
+msgid "Maximum runtime"
+msgstr "זמן ריצה מרבי"
+
+#: lib/syslog_status.php
+msgid "State"
+msgstr "מדינה"
+
+#: lib/syslog_status.php
+msgid "Queued Recovery Records"
+msgstr "רשומות שחזור בתור"
+
+#: lib/syslog_status.php
+msgid "Oldest pending"
+msgstr "הממתין הוותיק ביותר"
+
+#: lib/syslog_status.php
+msgid "Last successful synchronization"
+msgstr "סנכרון מוצלח אחרון"
+
+#: lib/syslog_status.php
+msgid "Active"
+msgstr "פעיל"
+
+#: lib/syslog_status.php
+msgid "Inactive"
+msgstr "לא פעיל"
+
+#: lib/syslog_status.php
+msgid "Recovery worker"
+msgstr "תהליך שחזור"
+
+#: lib/syslog_status.php
+msgid "Last synchronization error"
+msgstr "שגיאת סנכרון אחרונה"
+
+#: lib/syslog_status.php
+msgid "Last Batch Count"
+msgstr "ספירת אצווה אחרונה"
+
+#: lib/syslog_status.php
+msgid "Last Record Received"
+msgstr "רשומה אחרונה שהתקבלה"
+
+#: lib/syslog_status.php
+msgid "Remote Poller"
+msgstr "Poller מרוחק"
+
+#: lib/syslog_status.php
+msgid "Unknown remote poller"
+msgstr "דוגם מרוחק לא ידוע"
+
+#: lib/syslog_status.php
+msgid "No remote collector records have been received yet."
+msgstr "לא התקבלו עדיין רשומות מאסף מרוחק."
+
+#: lib/syslog_status.php
+msgid "Partition maintenance blocked"
+msgstr "תחזוקת מחיצות חסומה"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
+msgstr "תחזוקת המחיצות הופסקה; הכתיבות ממשיכות אל מחיצת הבטיחות dMaxValue."
+
+#: lib/syslog_status.php
+msgid "Date coverage"
+msgstr "טווח תאריכים"
+
+#: lib/syslog_status.php
+msgid "Table"
+msgstr "טבלה"
+
+#: lib/syslog_status.php
+msgid "dMaxValue rows (estimated)"
+msgstr "שורות dMaxValue (משוער)"
+
+#: lib/syslog_status.php
+msgid "dMaxValue size"
+msgstr "גודל dMaxValue"
+
+#: lib/syslog_status.php
+msgid "Partitioning level"
+msgstr "רמת חלוקה למחיצות"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
+msgstr "%s נבחר בהגדרות וייכנס לתוקף לאחר ש-cli/upgrade_partitioning.php יבנה מחדש את הטבלאות."
+
+#: lib/syslog_status.php
+msgid "Last attempt"
+msgstr "ניסיון אחרון"
+
+#: lib/syslog_status.php
+msgid "Last successful maintenance"
+msgstr "תחזוקה מוצלחת אחרונה"
+
+#: lib/syslog_status.php
+msgid "Complete"
+msgstr "הושלם"
+
+#: lib/syslog_status.php
+msgid "Deferred"
+msgstr "נדחה"
+
+#: lib/syslog_status.php
+msgid "Latest outcome"
+msgstr "תוצאה אחרונה"
+
+#: lib/syslog_status.php
+msgid "Recovery progress"
+msgstr "התקדמות השחזור"
+
+#: lib/syslog_status.php syslog_alerts.php syslog_reports.php
+msgid "Details"
+msgstr "פרטים"
+
+#: lib/syslog_status.php
+msgid "Outcome"
+msgstr "תוצאה"
+
+#: lib/syslog_status.php
+msgid "Recovery"
+msgstr "התאוששות"
+
+#: lib/syslog_status.php
+msgid "When"
+msgstr "מתי"
+
+#: lib/syslog_status.php
+msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
+msgstr "לא תועדה עדיין פעילות תחזוקת מחיצות. הפעילות תופיע לאחר הרצת הדוגם הבאה."
+
+#: lib/syslog_status.php
+#, php-format
+msgid "%d created, %d remaining, %d pruned"
+msgstr "%d נוצרו, %d נותרו, %d הוסרו"
+
+#: lib/syslog_status.php
+msgid "No action required."
+msgstr "לא נדרשת פעולה."
+
+#: lib/syslog_status.php
+msgid "Incoming backlog"
+msgstr "צבר הודעות נכנסות"
+
+#: lib/syslog_status.php
+msgid "Processing"
+msgstr "בעיבוד"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "תחזוקת מחיצות"
+
+#: lib/syslog_status.php
+msgid "Synchronization"
+msgstr "סנכרון"
+
+#: lib/syslog_status.php
+msgid "Attention required"
+msgstr "נדרשת תשומת לב"
+
+#: lib/syslog_status.php
+msgid "Healthy"
+msgstr "תקין"
+
+#: lib/syslog_status.php
+msgid "Processing disabled"
+msgstr "העיבוד מושבת"
+
+#: lib/syslog_status.php
+msgid "Waiting for processing"
+msgstr "ממתין לעיבוד"
+
+#: lib/syslog_status.php
+msgid "Health"
+msgstr "תקינות"
+
+#: lib/syslog_status.php
+msgid "Ready"
+msgstr "מוכן"
+
+#: lib/syslog_status.php
+msgid "Sent"
+msgstr "נשלח"
+
+#: lib/syslog_status.php
+msgid "Failed; retry pending"
+msgstr "נכשל; ממתין לניסיון חוזר"
+
+#: lib/syslog_status.php
+msgid "Pending; next poller check"
+msgstr "ממתין; בדיקת Poller הבאה"
+
+#: lib/syslog_status.php
+msgid "Last health check"
+msgstr "בדיקת תקינות אחרונה"
+
+#: lib/syslog_status.php
+msgid "Email notifications"
+msgstr "התראות דוא\"ל"
+
+#: lib/syslog_status.php
+msgid "Not checked yet"
+msgstr "טרם נבדק"
+
+#: lib/syslog_status.php
+msgid "Last notification sent"
+msgstr "התראה אחרונה שנשלחה"
+
+#: lib/syslog_status.php
+msgid "Last received log"
+msgstr "יומן אחרון שהתקבל"
+
+#: lib/syslog_status.php
+msgid "Oldest unprocessed message"
+msgstr "ההודעה הוותיקה ביותר שטרם עובדה"
+
+#: lib/syslog_status.php
+msgid "Records processed in latest run"
+msgstr "רשומות שעובדו בריצה האחרונה"
+
+#: lib/syslog_status.php
+msgid "Worker processes running"
+msgstr "תהליכי עבודה פועלים"
+
+#: lib/syslog_status.php
+msgid "Configured worker processes"
+msgstr "תהליכי עבודה מוגדרים"
+
+#: lib/syslog_status.php
+msgid "Hosts resolved"
+msgstr "מארחים שפוענחו"
+
+#: lib/syslog_status.php
+msgid "Process"
+msgstr "עיבוד"
+
+#: lib/syslog_status.php
+msgid "Records handled"
+msgstr "רשומות שטופלו"
+
+#: lib/syslog_status.php
+msgid "Runtime"
+msgstr "זמן ריצה"
+
+#: lib/syslog_status.php
+msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
+msgstr "לא תועדה עדיין סטטיסטיקה לפי תהליך. סטטיסטיקת תהליכי העבודה תופיע לאחר ההרצה המקבילית הראשונה."
+
+#: lib/syslog_status.php
+msgid "Duration"
+msgstr "תקופת השכרה"
+
+#: lib/syslog_status.php
+msgid "Phase"
+msgstr "שלב"
+
+#: lib/syslog_status.php
+msgid "Records"
+msgstr "רשומות"
+
+#: lib/syslog_status.php
+msgid "Reference updates"
+msgstr "עדכוני הפניה"
+
+#: lib/syslog_status.php
+msgid "Removal rules"
+msgstr "כללי הסרה"
+
+#: lib/syslog_status.php
+msgid "Alert evaluation"
+msgstr "הערכת התראה"
+
+#: lib/syslog_status.php
+msgid "Incoming transfer"
+msgstr "העברה נכנסת"
+
+#: lib/syslog_status.php
+msgid "Report processing"
+msgstr "עיבוד דוחות"
+
+#: lib/syslog_status.php
+msgid "slowest"
+msgstr "האיטי ביותר"
+
+#: lib/syslog_status.php
+msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
+msgstr "לא תועדו עדיין זמני שלבים. זמני השלבים יופיעו לאחר הרצת הדוגם הבאה."
+
+#: lib/syslog_status.php
+msgid "Last run"
+msgstr "הרצה אחרונה"
+
+#: lib/syslog_status.php
+msgid "Rules processed"
+msgstr "כללים שעובדו"
+
+#: lib/syslog_status.php
+msgid "Total"
+msgstr "סה\"כ"
+
+#: lib/syslog_status.php
+msgid "Alert rules"
+msgstr "כללי התראה"
+
+#: lib/syslog_status.php
+msgid "Delete rules"
+msgstr "מחק כללים"
+
+#: lib/syslog_status.php
+msgid "Fired last run"
+msgstr "הופעל בהרצה האחרונה"
+
+#: lib/syslog_status.php
+#, php-format
+msgid "+%s more"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Show more"
+msgstr "הצג יותר"
+
+#: lib/syslog_status.php
+msgid "Show less"
+msgstr "הצג פחות"
+
+#: lib/syslog_status.php
+msgid "Open in a dialog"
+msgstr "פתח בתיבת דו-שיח"
+
+#: lib/syslog_status.php
+msgid "Remove from page"
+msgstr "הסר מהדף"
+
 #: lib/syslog_thresholds.php syslog.php
 msgid "Breached Thresholds"
 msgstr "ערכי סף שחרגו"
@@ -2008,482 +2579,6 @@ msgstr "מצב Syslog"
 #: syslog.php
 msgid "Selected Alert"
 msgstr "התראה שנבחרה"
-
-#: syslog.php
-msgid "seconds"
-msgstr "שניות"
-
-#: syslog.php
-msgid "Unavailable"
-msgstr "לא זמין"
-
-#: syslog.php
-#, php-format
-msgid "unprocessed messages are %s old"
-msgstr "הודעות לא מעובדות הן בנות %s"
-
-#: syslog.php
-#, php-format
-msgid "incoming backlog of %s messages"
-msgstr "צבר נכנס של %s הודעות"
-
-#: syslog.php
-msgid "day"
-msgstr "יום"
-
-#: syslog.php
-msgid "days"
-msgstr "ימים"
-
-#: syslog.php
-msgid "hour"
-msgstr "שעה"
-
-#: syslog.php
-msgid "hours"
-msgstr "שעות"
-
-#: syslog.php
-msgid "minute"
-msgstr "דקה"
-
-#: syslog.php
-msgid "minutes"
-msgstr "דקות"
-
-#: syslog.php
-msgid "Rows in syslog_incoming"
-msgstr "שורות ב-syslog_incoming"
-
-#: syslog.php
-msgid "Syslog table size (data + indexes)"
-msgstr "גודל טבלת Syslog (נתונים + אינדקסים)"
-
-#: syslog.php
-msgid "Syslog retention"
-msgstr "שמירת נתוני Syslog"
-
-#: syslog.php
-msgid "Alert retention"
-msgstr "שמירת התראות"
-
-#: syslog.php
-msgid "No recovery activity recorded yet."
-msgstr "לא תועדה עדיין פעילות התאוששות."
-
-#: syslog.php
-msgid "created"
-msgstr "נוצר"
-
-#: syslog.php
-msgid "remaining"
-msgstr "נותר"
-
-#: syslog.php
-msgid "retention deferred"
-msgstr "השמירה נדחתה"
-
-#: syslog.php
-msgid "Latest processing run"
-msgstr "ריצת עיבוד אחרונה"
-
-#: syslog.php
-msgid "Distributed synchronization"
-msgstr "סנכרון מבוזר"
-
-#: syslog.php
-msgid "Remote collector receipts"
-msgstr "אישורי קבלה של אספן מרוחק"
-
-#: syslog.php
-msgid "Storage and retention"
-msgstr "אחסון ושמירת נתונים"
-
-#: syslog.php
-msgid "Partition health"
-msgstr "תקינות מחיצות"
-
-#: syslog.php
-msgid "Partition maintenance activity"
-msgstr "פעילות תחזוקת מחיצות"
-
-#: syslog.php
-msgid "Recent partition maintenance activity"
-msgstr "פעילות תחזוקת מחיצות אחרונה"
-
-#: syslog.php
-msgid "Pipeline health"
-msgstr "תקינות צינור העיבוד"
-
-#: syslog.php
-msgid "Parallel workers"
-msgstr "תהליכי עבודה מקבילים"
-
-#: syslog.php
-msgid "Worker processes"
-msgstr "תהליכי עבודה (Worker)"
-
-#: syslog.php
-msgid "Processing phases"
-msgstr "שלבי עיבוד"
-
-#: syslog.php
-msgid "Rule activity"
-msgstr "פעילות כללים"
-
-#: syslog.php
-msgid "Records processed"
-msgstr "רשומות שעובדו"
-
-#: syslog.php
-msgid "Polling runtime"
-msgstr "זמן ריצת הדגימה"
-
-#: syslog.php
-msgid "Started"
-msgstr "התחיל"
-
-#: syslog.php
-msgid "Finished"
-msgstr "הסתיים"
-
-#: syslog.php
-msgid "Minimum runtime"
-msgstr "זמן ריצה מינימלי"
-
-#: syslog.php
-msgid "Average runtime"
-msgstr "זמן ריצה ממוצע"
-
-#: syslog.php
-msgid "Maximum runtime"
-msgstr "זמן ריצה מרבי"
-
-#: syslog.php
-msgid "State"
-msgstr "מדינה"
-
-#: syslog.php
-msgid "Queued Recovery Records"
-msgstr "רשומות שחזור בתור"
-
-#: syslog.php
-msgid "Oldest pending"
-msgstr "הממתין הוותיק ביותר"
-
-#: syslog.php
-msgid "Last successful synchronization"
-msgstr "סנכרון מוצלח אחרון"
-
-#: syslog.php
-msgid "Active"
-msgstr "פעיל"
-
-#: syslog.php
-msgid "Inactive"
-msgstr "לא פעיל"
-
-#: syslog.php
-msgid "Recovery worker"
-msgstr "תהליך שחזור"
-
-#: syslog.php
-msgid "Last synchronization error"
-msgstr "שגיאת סנכרון אחרונה"
-
-#: syslog.php
-msgid "Last Batch Count"
-msgstr "ספירת אצווה אחרונה"
-
-#: syslog.php
-msgid "Last Record Received"
-msgstr "רשומה אחרונה שהתקבלה"
-
-#: syslog.php
-msgid "Remote Poller"
-msgstr "Poller מרוחק"
-
-#: syslog.php
-msgid "Unknown remote poller"
-msgstr "דוגם מרוחק לא ידוע"
-
-#: syslog.php
-msgid "No remote collector records have been received yet."
-msgstr "לא התקבלו עדיין רשומות מאסף מרוחק."
-
-#: syslog.php
-msgid "Partition maintenance blocked"
-msgstr "תחזוקת מחיצות חסומה"
-
-#: syslog.php
-msgid "Partition maintenance is stopped; writes continue into the dMaxValue safety partition."
-msgstr "תחזוקת המחיצות הופסקה; הכתיבות ממשיכות אל מחיצת הבטיחות dMaxValue."
-
-#: syslog.php
-msgid "Date coverage"
-msgstr "טווח תאריכים"
-
-#: syslog.php
-msgid "Table"
-msgstr "טבלה"
-
-#: syslog.php
-msgid "dMaxValue rows (estimated)"
-msgstr "שורות dMaxValue (משוער)"
-
-#: syslog.php
-msgid "dMaxValue size"
-msgstr "גודל dMaxValue"
-
-#: syslog.php
-msgid "Partitioning level"
-msgstr "רמת חלוקה למחיצות"
-
-#: syslog.php
-#, php-format
-msgid "%s is selected in Settings and takes effect after cli/upgrade_partitioning.php rebuilds the tables."
-msgstr "%s נבחר בהגדרות וייכנס לתוקף לאחר ש-cli/upgrade_partitioning.php יבנה מחדש את הטבלאות."
-
-#: syslog.php
-msgid "Last attempt"
-msgstr "ניסיון אחרון"
-
-#: syslog.php
-msgid "Last successful maintenance"
-msgstr "תחזוקה מוצלחת אחרונה"
-
-#: syslog.php
-msgid "Complete"
-msgstr "הושלם"
-
-#: syslog.php
-msgid "Deferred"
-msgstr "נדחה"
-
-#: syslog.php
-msgid "Latest outcome"
-msgstr "תוצאה אחרונה"
-
-#: syslog.php
-msgid "Recovery progress"
-msgstr "התקדמות השחזור"
-
-#: syslog.php syslog_alerts.php syslog_reports.php
-msgid "Details"
-msgstr "פרטים"
-
-#: syslog.php
-msgid "Outcome"
-msgstr "תוצאה"
-
-#: syslog.php
-msgid "Recovery"
-msgstr "התאוששות"
-
-#: syslog.php
-msgid "When"
-msgstr "מתי"
-
-#: syslog.php
-msgid "No partition maintenance activity recorded yet. Activity appears after the next poller run."
-msgstr "לא תועדה עדיין פעילות תחזוקת מחיצות. הפעילות תופיע לאחר הרצת הדוגם הבאה."
-
-#: syslog.php
-#, php-format
-msgid "%d created, %d remaining, %d pruned"
-msgstr "%d נוצרו, %d נותרו, %d הוסרו"
-
-#: syslog.php
-msgid "No action required."
-msgstr "לא נדרשת פעולה."
-
-#: syslog.php
-msgid "Incoming backlog"
-msgstr "צבר הודעות נכנסות"
-
-#: syslog.php
-msgid "Processing"
-msgstr "בעיבוד"
-
-#: syslog.php
-msgid "Partition maintenance"
-msgstr "תחזוקת מחיצות"
-
-#: syslog.php
-msgid "Synchronization"
-msgstr "סנכרון"
-
-#: syslog.php
-msgid "Attention required"
-msgstr "נדרשת תשומת לב"
-
-#: syslog.php
-msgid "Healthy"
-msgstr "תקין"
-
-#: syslog.php
-msgid "Processing disabled"
-msgstr "העיבוד מושבת"
-
-#: syslog.php
-msgid "Waiting for processing"
-msgstr "ממתין לעיבוד"
-
-#: syslog.php
-msgid "Health"
-msgstr "תקינות"
-
-#: syslog.php
-msgid "Ready"
-msgstr "מוכן"
-
-#: syslog.php
-msgid "Sent"
-msgstr "נשלח"
-
-#: syslog.php
-msgid "Failed; retry pending"
-msgstr "נכשל; ממתין לניסיון חוזר"
-
-#: syslog.php
-msgid "Pending; next poller check"
-msgstr "ממתין; בדיקת Poller הבאה"
-
-#: syslog.php
-msgid "Last health check"
-msgstr "בדיקת תקינות אחרונה"
-
-#: syslog.php
-msgid "Email notifications"
-msgstr "התראות דוא\"ל"
-
-#: syslog.php
-msgid "Not checked yet"
-msgstr "טרם נבדק"
-
-#: syslog.php
-msgid "Last notification sent"
-msgstr "התראה אחרונה שנשלחה"
-
-#: syslog.php
-msgid "Last received log"
-msgstr "יומן אחרון שהתקבל"
-
-#: syslog.php
-msgid "Oldest unprocessed message"
-msgstr "ההודעה הוותיקה ביותר שטרם עובדה"
-
-#: syslog.php
-msgid "Records processed in latest run"
-msgstr "רשומות שעובדו בריצה האחרונה"
-
-#: syslog.php
-msgid "Worker processes running"
-msgstr "תהליכי עבודה פועלים"
-
-#: syslog.php
-msgid "Configured worker processes"
-msgstr "תהליכי עבודה מוגדרים"
-
-#: syslog.php
-msgid "Hosts resolved"
-msgstr "מארחים שפוענחו"
-
-#: syslog.php
-msgid "Process"
-msgstr "עיבוד"
-
-#: syslog.php
-msgid "Records handled"
-msgstr "רשומות שטופלו"
-
-#: syslog.php
-msgid "Runtime"
-msgstr "זמן ריצה"
-
-#: syslog.php
-msgid "No per process statistics recorded yet.  Worker statistics appear after the first parallel run."
-msgstr "לא תועדה עדיין סטטיסטיקה לפי תהליך. סטטיסטיקת תהליכי העבודה תופיע לאחר ההרצה המקבילית הראשונה."
-
-#: syslog.php
-msgid "Duration"
-msgstr "תקופת השכרה"
-
-#: syslog.php
-msgid "Phase"
-msgstr "שלב"
-
-#: syslog.php
-msgid "Records"
-msgstr "רשומות"
-
-#: syslog.php
-msgid "Reference updates"
-msgstr "עדכוני הפניה"
-
-#: syslog.php
-msgid "Removal rules"
-msgstr "כללי הסרה"
-
-#: syslog.php
-msgid "Alert evaluation"
-msgstr "הערכת התראה"
-
-#: syslog.php
-msgid "Incoming transfer"
-msgstr "העברה נכנסת"
-
-#: syslog.php
-msgid "Report processing"
-msgstr "עיבוד דוחות"
-
-#: syslog.php
-msgid "slowest"
-msgstr "האיטי ביותר"
-
-#: syslog.php
-msgid "No phase timings recorded yet.  Phase timings appear after the next poller run."
-msgstr "לא תועדו עדיין זמני שלבים. זמני השלבים יופיעו לאחר הרצת הדוגם הבאה."
-
-#: syslog.php
-msgid "Last run"
-msgstr "הרצה אחרונה"
-
-#: syslog.php
-msgid "Rules processed"
-msgstr "כללים שעובדו"
-
-#: syslog.php
-msgid "Total"
-msgstr "סה\"כ"
-
-#: syslog.php
-msgid "Alert rules"
-msgstr "כללי התראה"
-
-#: syslog.php
-msgid "Delete rules"
-msgstr "מחק כללים"
-
-#: syslog.php
-msgid "Fired last run"
-msgstr "הופעל בהרצה האחרונה"
-
-#: syslog.php
-msgid "Show more"
-msgstr "הצג יותר"
-
-#: syslog.php
-msgid "Show less"
-msgstr "הצג פחות"
-
-#: syslog.php
-msgid "Open in a dialog"
-msgstr "פתח בתיבת דו-שיח"
-
-#: syslog.php
-msgid "Remove from page"
-msgstr "הסר מהדף"
 
 #: syslog.php
 msgid "Invalid refresh interval."
