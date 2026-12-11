@@ -6,6 +6,7 @@
 
 --- 5.0 ---
 
+* feature: Add an Emerald theme stylesheet (css/emerald.css) that matches the Emerald core theme's www.cacti.net palette
 * security: Require a CSRF-checked POST for saving, bulk actions and imports on the Alert, Removal, Report and Device Alert Rule pages and the Saved Search and Dashboard administration pages, and for saved search, dashboard and view default changes on the Syslog page; a GET request now changes nothing
 * security: Refuse saved search template and dashboard saves and deletes on a Remote Data Collector whose rules are synchronized from the main data collector, as imports already were
 * security: Reset a list sort column or direction that is not one of the page's sortable columns, or ASC or DESC, to the page default before it reaches ORDER BY
