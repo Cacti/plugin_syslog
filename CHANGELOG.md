@@ -4,10 +4,14 @@
 
 [Version 5.0 release notes and upgrade guidance](https://github.com/Cacti/plugin_syslog/blob/develop/docs/RELEASE_NOTES_5.0.md) · [Contributors and change history](https://github.com/Cacti/plugin_syslog/blob/develop/docs/COMMITS_5.0.md)
 
+--- 5.0.1 ---
+
+* security#529: Intropage panels for the Syslog Status cards are now per-user panels that show Syslog data only to users with the Syslog User realm, instead of one system rendering shown to anyone granted the panel in Intropage; when existing installs re-register, users' dashboard placements move to their own panel rows (keeping position and height) before the shared rendering is removed, and panels disabled in Intropage stay disabled
+* feature#524: Share the Syslog Status cards with Intropage: register them as Intropage panels (per user, checked against the Syslog User realm) named `syslog_status_<card>` when Intropage is installed; panels register on install, re-sync on each main data collector poller run and unregister on uninstall, and show a "not in use" notice where a card does not apply. The Status card renderers move from syslog.php to lib/syslog_status.php so both share them
+* feature#528: Add an Emerald theme stylesheet (css/emerald.css) that matches the Emerald core theme's www.cacti.net palette
+
 --- 5.0 ---
 
-* security: Intropage panels for the Syslog Status cards are now per-user panels that show Syslog data only to users with the Syslog User realm, instead of one system rendering shown to anyone granted the panel in Intropage; when existing installs re-register, users' dashboard placements move to their own panel rows (keeping position and height) before the shared rendering is removed, and panels disabled in Intropage stay disabled
-* feature: Add an Emerald theme stylesheet (css/emerald.css) that matches the Emerald core theme's www.cacti.net palette
 * security: Require a CSRF-checked POST for saving, bulk actions and imports on the Alert, Removal, Report and Device Alert Rule pages and the Saved Search and Dashboard administration pages, and for saved search, dashboard and view default changes on the Syslog page; a GET request now changes nothing
 * security: Refuse saved search template and dashboard saves and deletes on a Remote Data Collector whose rules are synchronized from the main data collector, as imports already were
 * security: Reset a list sort column or direction that is not one of the page's sortable columns, or ASC or DESC, to the page default before it reaches ORDER BY
@@ -143,7 +147,6 @@
 * issue: Validate imported alert rules like edited ones and ignore row ids in import files
 * issue: Validate imported saved search templates like edited ones
 * issue: Widen rule owner columns to the 50 character Cacti username limit through the standard schema upgrade helper
-* feature#524: Register every Syslog Status tab card as an Intropage system panel (`syslog_status_<card>`) when Intropage is installed; panels register on install, re-sync on each main data collector poller run and unregister on uninstall, and show a "not in use" notice where a card does not apply. The Status card renderers move from syslog.php to lib/syslog_status.php so both share them
 * feature#473: Add an Hourly or Daily (default) Partitioning Level under the renamed Data Retention and Partitioning settings, the install advisor (replacing the unused Partitions per Day option) and silent install options. A changed level takes effect only when cli/upgrade_partitioning.php (or its new --partition=hourly|daily option) rebuilds the tables; until then maintenance follows the existing layout and Settings and Status show the change as pending. Hourly tables keep at least two days of partitions ahead so dMaxValue reorganizations stay instant
 * feature#473: Refuse to save Syslog settings, install, or rebuild when retention, pre-create window and partitioning level need more partitions than the database server supports (8192, or 1024 before MariaDB 10.0.4 and MySQL 5.7), or when Hourly is combined with Indefinite retention
 * feature#46: Add Recommendations. A vendor-neutral `syslog_recommendations` table maps a message identifier (a Cisco `%FACILITY-SEV-MNEMONIC`, a Juniper `RPD_OSPF_NBRDOWN`, and so on) to an explanation and a recommended action. Hovering over a row in the Syslog tab now asks the server for a matching recommendation and shows its explanation and recommended action in the tooltip. Console > Syslog Settings > Recommendations (Syslog Administration realm) adds, edits and deletes records and imports and exports them as JSON, using field names drawn from Sigma and the Elastic Common Schema so catalogues from other suppliers can be converted.

@@ -34,7 +34,9 @@ This README describes the `develop` source branch.
 
 | Code | Plugin version | Minimum Cacti declared in `INFO` |
 | --- | --- | --- |
-| [Source branch](https://github.com/Cacti/plugin_syslog/blob/develop/INFO) | 5.0 | 1.2.23 |
+| [Source branch](https://github.com/Cacti/plugin_syslog/blob/develop/INFO) | 5.0.1 | 1.2.23 |
+| [Published v5.0.1](https://github.com/Cacti/plugin_syslog/releases/tag/v5.0.1) | 5.0.1 | 1.2.23 |
+| [Published v5.0](https://github.com/Cacti/plugin_syslog/releases/tag/v5.0) | 5.0 | 1.2.23 |
 | [Published v4.2](https://github.com/Cacti/plugin_syslog/releases/tag/v4.2) | 4.2 | 1.2.23 |
 
 Use the published release’s assets and tagged documentation when installing that

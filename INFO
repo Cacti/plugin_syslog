@@ -21,7 +21,7 @@
 
 [info]
 name = syslog
-version = 5.0
+version = 5.0.1
 longname = Syslog Monitoring
 author = The Cacti Group
 email = 
