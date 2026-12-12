@@ -2,7 +2,7 @@
 
 ## Priority Guidelines
 When generating code for this repository:
-1. **Version Compatibility**: This is a Cacti plugin (`syslog`, version 5.0) targeting Cacti 1.2.x (compat `1.2.23`); CI validates PHP 8.2-8.4.
+1. **Version Compatibility**: This is a Cacti plugin (`syslog`, version 5.0.1) targeting Cacti 1.2.x (compat `1.2.23`); CI validates PHP 8.2-8.4.
 2. **Context Files**: Prioritize patterns and standards defined in this file (`AGENTS.md`).
 3. **Codebase Patterns**: When context files don't provide specific guidance, scan the codebase for established patterns.
 4. **Architectural Consistency**: Maintain plugin-based architecture extending Cacti core.
