@@ -1,7 +1,7 @@
 # Syslog 5.0: reusable investigations and clearer collector health
 
-**Unreleased.** These notes describe the 5.0 changes on `develop`; the latest
-published GitHub release is [4.2](https://github.com/Cacti/plugin_syslog/releases/tag/v4.2).
+Published 2026-12-10 as [v5.0](https://github.com/Cacti/plugin_syslog/releases/tag/v5.0);
+[5.0.1](releases/v5.0.1.md) follows with Syslog Status panels for Intropage.
 
 Syslog 5.0 brings saved searches, shared dashboards and grouped messages to
 everyday log investigation. Preview alert and removal rules against queued
@@ -49,7 +49,7 @@ An empty queue preview does not search previously archived history.
 
 | Check | What to plan |
 | --- | --- |
-| Release status | 5.0 is unreleased. This page describes a fixed development snapshot, not the published 4.2 package. |
+| Release status | Published as v5.0 on 2026-12-10. Later changes are in [5.0.1](releases/v5.0.1.md). |
 | Runtime | The documented floor is Cacti 1.2.23+ and PHP 8.0+; Cacti may require a newer PHP version. See the linked CI baseline. |
 | Storage | InnoDB, or Aria on MariaDB; Remote Data Collector options require InnoDB. Existing traditional tables remain usable with a migration notice. |
 | Ordinary upgrade | Preserve the database and local config. Existing timestamp precision stays unchanged. |
@@ -107,4 +107,4 @@ Thank you to the developers, translators, testers and reviewers who kept this
 plugin moving forward. See the [linked contributor credits and selected commits](COMMITS_5.0.md).
 Those links include the comparison, paginated history and original author records.
 
-Development snapshot: [`2489d3d735`](https://github.com/Cacti/plugin_syslog/commit/2489d3d73555ac8b914e5768da55f1f15621b97c). Refresh and validate these notes when 5.0 is finalized.
+These notes were written from development snapshot [`2489d3d735`](https://github.com/Cacti/plugin_syslog/commit/2489d3d73555ac8b914e5768da55f1f15621b97c); the published code is tag [`v5.0`](https://github.com/Cacti/plugin_syslog/tree/v5.0), and [CHANGELOG.md](../CHANGELOG.md) lists every 5.0 change.

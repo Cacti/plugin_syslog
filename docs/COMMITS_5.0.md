@@ -2,7 +2,7 @@
 
 [Release notes](RELEASE_NOTES_5.0.md) · [Compare changes](https://github.com/Cacti/plugin_syslog/compare/v4.2...2489d3d73555ac8b914e5768da55f1f15621b97c)
 
-Unreleased snapshot: `v4.2..2489d3d73555ac8b914e5768da55f1f15621b97c`. Refresh this comparison before publishing 5.0.
+Snapshot range: `v4.2..2489d3d73555ac8b914e5768da55f1f15621b97c`. The published release is tag `v5.0`; see the [full v4.2...v5.0 comparison](https://github.com/Cacti/plugin_syslog/compare/v4.2...v5.0).
 
 ## Contributors
 
