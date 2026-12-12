@@ -141,10 +141,21 @@ of the Syslog **Dashboard** tab are not registered.
 | `syslog_status_phases` | Processing phases |
 | `syslog_status_rules` | Rule activity |
 
-- The panels are system panels (PANEL_SYSTEM): the Intropage poller refreshes
-  them every 300 seconds and Intropage's panel permissions decide who sees
-  them. Every panel is one Intropage column wide (`quarter-panel`). They show
-  the same information as the Status tab cards, without the card toolbar.
+- The panels are per-user panels (PANEL_USER), refreshed every 300 seconds.
+  Each one is rendered for the user viewing it, and only users who hold the
+  **Syslog User** realm (syslog.php), directly or through a user group, see
+  Syslog data. Other users who were granted the panel in Intropage see a
+  short permission notice with a grey alarm. Every panel is one Intropage
+  column wide (`quarter-panel`). They show the same information as the Status
+  tab cards, without the card toolbar.
+- Earlier releases registered the panels as system panels with one shared
+  rendering. The next sync re-registers them per user and moves each user's
+  dashboard placements of a panel to that user's own panel row, keeping
+  position and height, so the panels stay on users' dashboards. It then
+  deletes the shared rendering and its cached copies. The next poller run
+  fills each user's row through the realm check. If the move fails, the next
+  poller run tries again. A panel an administrator disabled in
+  Intropage stays disabled when it is re-registered.
 - The Pipeline health panel's alarm follows the pipeline state (green when
   healthy, yellow while waiting for processing, red when attention is
   required, grey when processing is disabled); the other panels have no

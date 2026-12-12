@@ -233,6 +233,12 @@ if (!function_exists('db_column_exists')) {
 	}
 }
 
+if (!function_exists('db_fetch_insert_id')) {
+	function db_fetch_insert_id($connection = false) {
+		return test_call_override('db_fetch_insert_id', [$connection], 0);
+	}
+}
+
 if (!function_exists('db_table_exists')) {
 	function db_table_exists($table, $connection = false) {
 		return test_call_override('db_table_exists', [$table, $connection], false);
