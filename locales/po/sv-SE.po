@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-11 12:06-0500\n"
+"POT-Creation-Date: 2026-12-11 16:56-0500\n"
 "PO-Revision-Date: 2026-11-26 05:53+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Swedish <https://translate.cacti.net/projects/cacti/syslog/sv/>\n"
@@ -958,6 +958,10 @@ msgstr "Lagringstiden för Syslog är ogiltig."
 #| msgid "Chart library unavailable on this Cacti installation."
 msgid "This card is not in use on this installation."
 msgstr "Diagrambiblioteket är inte tillgängligt i den här Cacti-installationen."
+
+#: includes/intropage.php
+msgid "You do not have permission to view Syslog."
+msgstr ""
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
