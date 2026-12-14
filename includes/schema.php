@@ -131,40 +131,6 @@ function syslog_ensure_message_text(): void {
 }
 
 /**
- * Add an immutable remote-event identity to locally retained history.
- *
- * A remote collector uses these nullable columns only while the Main
- * Collector is unavailable and "Store records on remote collector" is off.
- * They let recovery remove exactly the temporary local copies after central
- * receipt, without risking removal of otherwise identical log messages.
- *
- * @return void
- */
-function syslog_ensure_replication_history_columns(): void {
-	global $syslogdb_default;
-
-	if (!syslog_db_table_exists('syslog', false)
-		|| syslog_db_column_exists('syslog', 'replication_source_event_id', false)) {
-		return;
-	}
-
-	syslog_db_add_column('syslog', [
-		'name'     => 'replication_source_poller_id',
-		'type'     => 'int(10) unsigned',
-		'NULL'     => true,
-		'after'    => 'seq'
-	]);
-	syslog_db_add_column('syslog', [
-		'name'     => 'replication_source_event_id',
-		'type'     => 'bigint unsigned',
-		'NULL'     => true,
-		'after'    => 'replication_source_poller_id'
-	]);
-	syslog_db_execute("ALTER TABLE `$syslogdb_default`.`syslog`
-		ADD KEY `replication_source` (`replication_source_poller_id`, `replication_source_event_id`)");
-}
-
-/**
  * Add the digest grouping key to the archived message tables.
  *
  * Grouped views and their row counts key their results by this 32 byte
@@ -1184,6 +1150,20 @@ function syslog_ensure_table_structures(): bool {
 			if (!syslog_db_add_column($table, ['name' => $name, 'type' => $type, 'unsigned' => true, 'NULL' => true])) {
 				return false;
 			}
+		}
+
+		$source_index = syslog_db_fetch_cell_prepared(
+			'SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND INDEX_NAME = ?',
+			[$syslogdb_default, $table, 'replication_source'],
+			'',
+			false
+		);
+
+		// The transfer's duplicate check probes this index once per incoming row.
+		if (!(int) $source_index
+			&& !syslog_db_execute("ALTER TABLE `$syslogdb_default`.`$table`
+				ADD INDEX `replication_source` (`replication_source_poller_id`, `replication_source_event_id`)")) {
+			return false;
 		}
 	}
 
