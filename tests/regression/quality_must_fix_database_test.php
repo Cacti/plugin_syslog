@@ -51,6 +51,12 @@ function raise_message(...$args) {}
 function get_username($id) { return 'alice'; }
 function get_filter_request_var($name, $filter = FILTER_VALIDATE_INT, $options = []) { return $GLOBALS['request'][$name] ?? ''; }
 function get_nfilter_request_var($name) { return $GLOBALS['request'][$name] ?? ''; }
+function get_request_var($name) { return $GLOBALS['request'][$name] ?? ''; }
+function set_request_var($name, $value) { $GLOBALS['request'][$name] = $value; }
+function kill_session_var($name) { unset($_SESSION[$name]); }
+function read_user_setting($name, $default = false, $force = false) { return $default; }
+function set_user_setting($name, $value) {}
+if (!function_exists('cacti_has_control_chars')) { function cacti_has_control_chars($value) { return (bool) preg_match('/[\x00-\x1F\x7F]/', (string) $value); } }
 require $root . '/includes/database.php';
 require $root . '/includes/functions.php';
 require $root . '/includes/processing.php';
@@ -208,6 +214,34 @@ try {
 	$syslog_cnn->exec('DROP TRIGGER refuse_dashboard_delete');
 	check_quality(syslog_dashboard_delete(5), 'Dashboard removal succeeds after the fault clears');
 	check_quality((int) $syslog_cnn->query('SELECT COUNT(*) FROM syslog_dashboard_panels')->fetchColumn() === 0, 'Successful removal deletes panels');
+
+	// Saved searches: the real statements from syslog.php and syslog_saved_searches.php.
+	// GROUPING is a reserved word in MySQL 8.0 and later (#564).
+	require_once $root . '/includes/schema.php';
+	syslog_ensure_saved_search_tables();
+	$page = file_get_contents($root . '/syslog.php');
+	foreach (['saved_search_apply', 'saved_search_save'] as $function) {
+		check_quality((bool) preg_match('/^function ' . $function . '\(.*?^}$/ms', $page, $match), "syslog.php defines $function()");
+		eval($match[0]);
+	}
+	$request = ['name' => 'Core switches', 'rfilter' => 'host = "core1"', 'removal' => 1, 'grouping' => 1, 'tab' => 'syslog'];
+	$saved   = json_decode(saved_search_save(), true);
+	check_quality(($saved['id'] ?? 0) > 0, 'A new saved search is stored');
+	$request['grouping'] = 0;
+	check_quality(json_decode(saved_search_save(), true) === $saved, 'Saving it again updates the same row');
+	saved_search_apply('syslog', $saved['id']);
+	check_quality((int) ($_SESSION['sess_sl_syslog_grouping'] ?? -1) === 0, 'Applying a saved search restores its grouping');
+	check_quality((bool) preg_match('/\$row = \$edit > 0 \? (syslog_db_fetch_row_prepared\(.*?\)) : false;/s', file_get_contents($root . '/syslog_saved_searches.php'), $match), 'syslog_saved_searches.php reads the template being edited');
+	$db   = $syslogdb_default;
+	$edit = $saved['id'];
+	$syslog_cnn->exec("UPDATE syslog_saved_searches SET is_global = 'on'");
+	$row = eval('return ' . $match[1] . ';');
+	check_quality(is_array($row) && (int) $row['grouping'] === 0, 'The template editor reads the saved grouping');
+	$syslog_cnn->exec("CREATE TRIGGER refuse_saved_search BEFORE INSERT ON syslog_saved_searches FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'fixture refuses saved searches'");
+	$request['name'] = 'Refused';
+	check_quality(isset(json_decode(saved_search_save(), true)['error']), 'A saved search the database refuses is reported as an error');
+	$syslog_cnn->exec('DROP TRIGGER refuse_saved_search');
+
 	print "Quality database regression checks passed: $checks\n";
 } finally {
 	foreach ($databases as $db) { test_database($admin, 'DROP DATABASE IF EXISTS', $db); }
