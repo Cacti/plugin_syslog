@@ -442,6 +442,14 @@ function syslog_connect(): bool {
 
 	global $database_sessions, $database_hostname, $database_port, $database_default;
 
+	// The config file is included here, so its Main Collector settings must be global for syslog_replication_main_database().
+	global $syslog_replication_main_db_default, $syslog_replication_main_db_hostname;
+	global $syslog_replication_main_db_username, $syslog_replication_main_db_password;
+	global $syslog_replication_main_db_type, $syslog_replication_main_db_port;
+	global $syslog_replication_main_db_retries, $syslog_replication_main_db_ssl;
+	global $syslog_replication_main_db_ssl_key, $syslog_replication_main_db_ssl_cert;
+	global $syslog_replication_main_db_ssl_ca;
+
 	static $schema_inprocess = false;
 	static $schema_ready     = false;
 

@@ -91,3 +91,38 @@ it('does not launch processing or query pipeline state when database repair fail
 	[true, ['health', 'status', 'launch']],
 	[true, [], false],
 ]);
+
+it('makes the Main Collector database settings in the Syslog config file global (#550)', function () {
+	$source = plugin_test_read_source('setup.php');
+	preg_match('/^function syslog_connect\(\): bool \{.*?^\}/ms', $source, $match);
+	$dir = sys_get_temp_dir() . '/syslog-connect-' . bin2hex(random_bytes(6));
+	mkdir($dir . '/includes', 0700, true);
+	foreach (['functions.php', 'database.php', 'recommendations.php', 'schema.php'] as $name) {
+		file_put_contents($dir . '/includes/' . $name, '<?php');
+	}
+	$settings = [];
+	foreach (['default', 'hostname', 'username', 'password', 'type', 'port', 'retries', 'ssl', 'ssl_key', 'ssl_cert', 'ssl_ca'] as $name) {
+		$settings['syslog_replication_main_db_' . $name] = 'main_' . $name;
+	}
+	$config = '<?php $use_cacti_db = true; ';
+	foreach ($settings as $name => $value) {
+		$config .= '$' . $name . ' = ' . var_export($value, true) . '; ';
+	}
+	file_put_contents($dir . '/config.php', $config);
+	$body = str_replace('__DIR__', var_export($dir, true), $match[0]);
+	$script = '<?php define("SYSLOG_CONFIG", ' . var_export($dir . '/config.php', true) . '); ' .
+		'$config = ["poller_id" => 3]; $local_db_cnn_id = (object) []; $database_hostname = "localhost"; $database_port = 3306; $database_default = "cacti"; $database_sessions = []; ' .
+		'function api_plugin_is_enabled($name) { return false; } function syslog_determine_config() {} function read_config_option($name) { return ""; } ' .
+		$body . ' syslog_connect(); $seen = []; foreach (' . var_export(array_keys($settings), true) . ' as $name) { $seen[$name] = $GLOBALS[$name] ?? null; } echo json_encode($seen);';
+	file_put_contents($dir . '/run.php', $script);
+	try {
+		exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($dir . '/run.php'), $output, $status);
+		expect($status)->toBe(0)
+			->and(json_decode(implode("\n", $output), true))->toBe($settings);
+	} finally {
+		foreach (glob($dir . '/includes/*') as $file) { unlink($file); }
+		foreach (glob($dir . '/*') as $file) { if (is_file($file)) { unlink($file); } }
+		rmdir($dir . '/includes');
+		rmdir($dir);
+	}
+});
