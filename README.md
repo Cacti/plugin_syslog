@@ -1126,6 +1126,14 @@ The settings are under Settings > Syslog. Selected names and defaults:
 | Collector Backlog Threshold (`syslog_backlog_threshold`) | 10000 rows |
 | Pipeline Health Reminder Interval (`syslog_pipeline_health_repeat`) | 3600 seconds |
 
+With **Maximum Syslog Processing Processes** above 1, each worker transfers an
+equal share of the incoming messages to the `syslog` table. The workers write at
+the same time only when the database server's `innodb_autoinc_lock_mode` is 2,
+the MySQL 8 default. MariaDB defaults to 1, under which each worker's bulk
+insert holds the table's auto-increment lock and the workers take turns.
+Changing it needs a server restart and, with binary logging on, a
+`binlog_format` of `ROW` or `MIXED`.
+
 On large installations counting every matching record for the page navigation
 can be the most expensive query on the System Logs and Alert Logs tabs. Turn on
 **Skip Total Row Count** under Settings > Syslog > General Settings to skip it.
