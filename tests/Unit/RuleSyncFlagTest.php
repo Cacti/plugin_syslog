@@ -41,10 +41,10 @@ function rule_sync_run(array $settings, array $status, array $reports = [['id' =
 
 		return str_contains($sql, '`syslog_reports`') ? $reports : [['id' => 1, 'name' => 'rule']];
 	});
-	test_override('db_fetch_assoc', function ($sql) {
+	test_override('db_fetch_assoc_prepared', function ($sql) {
 		$GLOBALS['rule_sync']['pollers_sql'] = $sql;
 
-		return [['id' => 3, 'name' => 'site3'], ['id' => 4, 'name' => 'site4'], ['id' => 5, 'name' => 'site5']];
+		return [['id' => 3, 'name' => 'site3', 'sync_interval' => '7200'], ['id' => 4, 'name' => 'site4', 'sync_interval' => '7200'], ['id' => 5, 'name' => 'site5', 'sync_interval' => '900']];
 	});
 	$execute = function ($sql, $params) {
 		if (str_contains($sql, 'UPDATE poller')) {
@@ -85,7 +85,7 @@ it('marks only the remotes whose last copy differs from the current rules', func
 
 	expect($result['marked'])->toBe(2)
 		->and($result['ids'])->toBe([4, 5])
-		->and($result['saved'])->toBe(['rules_marked_4' => $current, 'rules_marked_5' => $current])
+		->and($result['saved'])->toBe(['rules_marked_4' => "$current:1", 'rules_marked_5' => "$current:1"])
 		->and(implode("\n", $result['logs']))->toContain('Remote Data Collector(s) site4, site5 are out of date; Cacti will sync them at the next poller run');
 });
 
@@ -103,12 +103,43 @@ it('ignores report send times, which each collector keeps', function () {
 it('marks a remote still out of date again only after 5 minutes, but at once for a new change', function () {
 	$current = rule_sync_current();
 	$result  = rule_sync_run(RULE_SYNC_ON, [
-		'rules_marked_3' => [$current, time() - 60],
-		'rules_marked_4' => [$current, time() - 400],
-		'rules_marked_5' => ['older rules', time() - 10],
+		'rules_marked_3' => ["$current:1", time() - 60],
+		'rules_marked_4' => ["$current:1", time() - 400],
+		'rules_marked_5' => ['older rules:6', time() - 10],
 	]);
 
-	expect($result['ids'])->toBe([4, 5]);
+	expect($result['ids'])->toBe([4, 5])
+		->and($result['saved'])->toBe(['rules_marked_4' => "$current:2", 'rules_marked_5' => "$current:1"]);
+});
+
+it('doubles the wait after each mark that brought no sync, up to the Sync Interval', function (int $tries, int $age, bool $marked) {
+	$current = rule_sync_current();
+	$result  = rule_sync_run(RULE_SYNC_ON, [
+		'rules_synced_4' => [$current, time()],
+		'rules_synced_5' => [$current, time()],
+		'rules_marked_3' => ["$current:$tries", time() - $age],
+	]);
+
+	expect($result['ids'])->toBe($marked ? [3] : [])
+		->and($result['saved'])->toBe($marked ? ['rules_marked_3' => $current . ':' . ($tries + 1)] : []);
+})->with([
+	'second try waits 10 minutes'      => [2, 590, false],
+	'second try after 10 minutes'      => [2, 610, true],
+	'fifth try waits 80 minutes'       => [5, 4790, false],
+	'fifth try after 80 minutes'       => [5, 4810, true],
+	'capped at the 2 hour interval'    => [9, 7210, true],
+	'still capped after many tries'    => [40, 7190, false],
+]);
+
+it('waits no longer than a short Sync Interval', function () {
+	$current = rule_sync_current();
+	$result  = rule_sync_run(RULE_SYNC_ON, [
+		'rules_synced_3' => [$current, time()],
+		'rules_synced_4' => [$current, time()],
+		'rules_marked_5' => ["$current:6", time() - 910],
+	]);
+
+	expect($result['ids'])->toBe([5]);
 });
 
 it('asks only for the remotes Cacti syncs when they are marked', function () {
@@ -116,7 +147,7 @@ it('asks only for the remotes Cacti syncs when they are marked', function () {
 
 	expect($sql)->toContain("disabled = ''")
 		->toContain('sync_interval != 0')
-		->toContain("requires_sync != 'on'")
+		->toContain("IFNULL(requires_sync, '') != 'on'")
 		->toContain("dbhost NOT IN ('localhost', '127.0.0.1', '')");
 });
 

@@ -713,8 +713,8 @@ device and report rules to a remote collector during its Full Sync, which runs
 on the collector's Sync Interval (every 2 hours by default). The Main Collector
 records the rules each remote last received. When its own rules differ, it
 marks that remote for a sync, and Cacti starts one at its next poller run. A
-remote that could not be reached is marked again every 5 minutes until a sync
-succeeds. Remotes with a Disabled (manual) Sync Interval are not marked; sync
+remote whose sync fails is marked again after 5 minutes, then after twice as
+long each time, up to its Sync Interval, until a sync succeeds. Remotes with a Disabled (manual) Sync Interval are not marked; sync
 them from Console > Data Collectors after changing rules. A Full Sync copies
 Cacti's configuration tables as well as the rules, so each rule change costs
 one Full Sync per remote collector: in one test with 30,000 data sources, a

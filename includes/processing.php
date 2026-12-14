@@ -73,9 +73,10 @@ function syslog_rule_checksum(array $tables): string {
  * collector's rules differ, this marks that remote as needing a sync, and
  * Cacti's next poller run starts it in the background. The processor itself
  * never connects to a remote. Cacti clears the mark even when it cannot reach
- * the remote, so a remote still out of date is marked again, at most every 5
- * minutes. Remotes set to sync manually, which Cacti does not sync on a mark,
- * are left alone.
+ * the remote, so a remote still out of date is marked again after 5 minutes,
+ * then after twice as long each time, up to its Sync Interval.
+ * Remotes set to sync manually, which Cacti does not sync on a mark, are left
+ * alone.
  *
  * @return int The number of remote data collectors marked.
  */
@@ -102,26 +103,40 @@ function syslog_flag_rule_sync(): int {
 		WHERE `name` LIKE 'rules\\_synced\\_%' OR `name` LIKE 'rules\\_marked\\_%'") ?: [], null, 'name');
 
 	// The same remotes Cacti's poller_replicate_check() syncs when marked.
-	$pollers = db_fetch_assoc("SELECT id, name
+	$pollers = db_fetch_assoc_prepared("SELECT id, name, IFNULL(sync_interval, ?) AS sync_interval
 		FROM poller
 		WHERE id > 1
 		AND disabled = ''
 		AND sync_interval != 0
-		AND requires_sync != 'on'
-		AND dbhost NOT IN ('localhost', '127.0.0.1', '')");
+		AND IFNULL(requires_sync, '') != 'on'
+		AND dbhost NOT IN ('localhost', '127.0.0.1', '')",
+		[(int) read_config_option('poller_sync_interval') ?: 7200]);
 	$marked  = [];
 
 	foreach (is_array($pollers) ? $pollers : [] as $poller) {
 		$synced = $state['rules_synced_' . $poller['id']] ?? null;
 		$mark   = $state['rules_marked_' . $poller['id']] ?? null;
+		$tries  = 1;
 
-		if (($synced['value'] ?? '') === $checksum
-			|| (($mark['value'] ?? '') === $checksum && time() - (int) $mark['updated'] < 300)) {
+		if (($synced['value'] ?? '') === $checksum) {
 			continue;
 		}
 
+		// Each mark that did not bring a sync doubles the wait, from 5 minutes up to the Sync Interval.
+		[$marked_sum, $marked_tries] = array_pad(explode(':', (string) ($mark['value'] ?? '')), 2, '1');
+
+		if ($marked_sum === $checksum) {
+			$tries = max(1, (int) $marked_tries);
+
+			if (time() - (int) $mark['updated'] < min(300 * 2 ** min($tries - 1, 10), max(300, (int) $poller['sync_interval']))) {
+				continue;
+			}
+
+			$tries++;
+		}
+
 		if (db_execute_prepared("UPDATE poller SET requires_sync = 'on' WHERE id = ?", [$poller['id']])) {
-			syslog_status_set('rules_marked_' . $poller['id'], $checksum);
+			syslog_status_set('rules_marked_' . $poller['id'], $checksum . ':' . $tries);
 			$marked[] = $poller['name'];
 		}
 	}
