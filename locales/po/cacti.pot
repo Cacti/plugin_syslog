@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-11 16:56-0500\n"
+"POT-Creation-Date: 2026-12-14 11:49-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>>\n"
 "Language-Team: Cacti Developers <developers@cacti.net>\n"
@@ -245,6 +245,25 @@ msgstr ""
 
 #: includes/functions.php
 msgid "Synchronization has failed or queued records exceed the allowed delay."
+msgstr ""
+
+#: includes/functions.php
+msgid "Every remote collector is completing processing runs."
+msgstr ""
+
+#: includes/functions.php
+#, php-format
+msgid "No remote collector has reported a processing run yet: %s."
+msgstr ""
+
+#: includes/functions.php
+#, php-format
+msgid "Every remote collector that has reported is completing processing runs; no run reported yet from %s."
+msgstr ""
+
+#: includes/functions.php
+#, php-format
+msgid "Remote collector %s has not reported a completed processing run for more than %d seconds."
 msgstr ""
 
 #: includes/functions.php
@@ -2283,11 +2302,15 @@ msgid "Processing"
 msgstr ""
 
 #: lib/syslog_status.php
-msgid "Partition maintenance"
+msgid "Remote collectors"
 msgstr ""
 
 #: lib/syslog_status.php
 msgid "Synchronization"
+msgstr ""
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
 msgstr ""
 
 #: lib/syslog_status.php
