@@ -355,7 +355,7 @@ if ($parallel && $max_seq > 0) {
 	$run_id = bin2hex(random_bytes(16));
 
 	// ROUND 1: resolve hostnames for incoming records in parallel
-	$host_slices = syslog_compute_slices(1, $max_seq, $syslog_max_workers);
+	$host_slices = syslog_compute_row_slices($max_seq, $syslog_max_workers);
 
 	$launched = syslog_launch_workers('references', $host_slices, $run_id, $debug);
 
@@ -413,30 +413,27 @@ syslog_status_record_phase('alerts', $phase_start, time(), microtime(true) - $ph
  */
 api_plugin_hook('plugin_syslog_after_processing');
 
+// Alerts have seen these rows. A transfer that fails keeps them for the next cycle, which must not alert on them again.
+syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_incoming`
+	SET `status` = 2
+	WHERE `status` = 1
+	AND `seq` <= ?",
+	[$max_seq]);
+
 /**
  * move records from incoming to syslog table, retaining unarchived rows
  *
  * In parallel mode the transfer is spread across workers
- * over disjoint seq slices.  Slices are recomputed after
- * removal rules have deleted their share of rows so
- * workers never spawn for empty ranges.
+ * over disjoint seq slices holding about the same number
+ * of rows.  Slices are recomputed after removal rules have
+ * deleted their share of rows so workers never spawn for
+ * empty ranges.
  */
 if ($parallel && $max_seq > 0) {
-	$remaining = (int) syslog_db_fetch_cell_prepared("SELECT COUNT(seq)
-		FROM `$syslogdb_default`.`syslog_incoming`
-		WHERE `status` = 1
-		AND `seq` <= ?",
-		[$max_seq]);
+	// Rows kept from a failed transfer (status 2) are transferred again.
+	$transfer_slices = syslog_compute_row_slices($max_seq, $syslog_max_workers, true);
 
-	if ($remaining > 0) {
-		$min_seq = (int) syslog_db_fetch_cell_prepared("SELECT MIN(seq)
-			FROM `$syslogdb_default`.`syslog_incoming`
-			WHERE `status` = 1
-			AND `seq` <= ?",
-			[$max_seq]);
-
-		$transfer_slices = syslog_compute_slices($min_seq, $max_seq, $syslog_max_workers);
-
+	if (cacti_sizeof($transfer_slices)) {
 		$phase_start = time();
 		$phase_micro = microtime(true);
 
@@ -497,6 +494,12 @@ syslog_status_record_phase('reports', $phase_start, time(), microtime(true) - $p
  */
 syslog_postprocess_tables();
 
+if ($config['poller_id'] <= 1) {
+	require_once(__DIR__ . '/includes/processing.php');
+
+	syslog_flag_rule_sync();
+}
+
 // State is derived from Cacti reachability plus the plugin-owned outbox. One
 // bounded batch may make gradual recovery progress; no recovery loop is used.
 $replication_state = syslog_replication_record_state();
@@ -511,6 +514,10 @@ if ($replication_state === 'recovery') {
 	}
 }
 syslog_replication_record_state();
+
+if ($replication_state === 'online' || $replication_state === 'recovery') {
+	syslog_replication_heartbeat();
+}
 
 /**
  * log messages to the Cacti log and save statistics
