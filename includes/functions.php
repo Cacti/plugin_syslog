@@ -1666,7 +1666,7 @@ function syslog_sendemail(string $to, array $from, string $subject, string $mess
 			mailer($from, $nonsms, '', '', '', $subject, $message, __('Please use an HTML Email Client', 'syslog'));
 		} else {
 			$message = strip_tags(str_replace('<br>', "\n", $message));
-			mailer($from, $nonsms, '', '', '', $subject, '', $message, '', '', false);
+			mailer($from, $nonsms, '', '', '', $subject, '', $message, html: false);
 		}
 	}
 }
@@ -2552,7 +2552,7 @@ function syslog_pipeline_health_check(): void {
 				$from    = [(string) (read_config_option('settings_from_email') ?: 'Cacti@cacti.net'), (string) (read_config_option('settings_from_name') ?: 'Cacti')];
 
 				try {
-					$error                   = mailer($from, $recipients, '', $bcc, '', $subject, '', $message, '', '', false);
+					$error                   = mailer($from, $recipients, '', $bcc, '', $subject, '', $message, html: false);
 					$monitor['notification'] = $error === '' ? 'sent' : 'failed';
 				} catch (Throwable $error) {
 					$monitor['notification'] = 'failed';

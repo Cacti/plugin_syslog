@@ -458,7 +458,16 @@ if (!function_exists('number_format_i18n')) {
 }
 
 if (!function_exists('mailer')) {
+	// Cacti develop types mailer()'s parameters; a call it would reject must fail here too.
+	function test_cacti_develop_mailer(array|string $from, array|string $to, null|array|string $cc = null,
+		null|array|string $bcc = null, null|array|string $replyto = null, null|string $subject = null,
+		null|string $body = null, null|string $body_text = null, null|array|string $attachments = [],
+		null|array $headers = [], bool $html = true, bool $expandIds = false): void {
+	}
+
 	function mailer(...$args) {
+		test_cacti_develop_mailer(...$args);
+
 		return test_call_override('mailer', $args, '');
 	}
 }
