@@ -6,7 +6,7 @@
 
 --- develop ---
 
-* issue: Make the Remote Data Collector delivery batch size a setting; it was fixed at 100 records per poller cycle, so busy collectors could never drain their outbox
+* issue: Make the Remote Data Collector delivery batch size a setting; it was fixed at 100 records per poller cycle, so busy collectors could never drain their outbox; it now defaults to 1000
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
 
 --- 5.0.1 ---

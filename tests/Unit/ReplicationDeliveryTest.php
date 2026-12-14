@@ -262,7 +262,7 @@ it('keeps recovery bounded and delegates batch delivery to the Phase 2 primitive
 
 	expect($source)->toContain('syslog_replication_recovery_records_per_run()')
 		->toContain('syslog_replication_recovery_batch_delay_us()')
-		->toContain('syslog_replication_deliver_online()')
+		->toContain('syslog_replication_deliver_online($records_budget - $accepted)')
 		->toContain('UNIX_TIMESTAMP(logtime) AS logtime_epoch')
 		->toContain('FROM_UNIXTIME(?)')
 		->toContain('ORDER BY created_at ASC, source_poller_id ASC, source_event_id ASC');

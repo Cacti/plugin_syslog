@@ -367,7 +367,7 @@ function syslog_config_settings(): void {
 			'friendly_name' => __('Main Collector Delivery Batch Size', 'syslog'),
 			'description'   => __('Maximum number of Syslog events a Remote Data Collector sends to the Main Collector in one database transaction. While the Main Collector is reachable, one batch is sent per poller cycle, so this must be larger than the number of messages the collector receives per cycle or its outbox will keep growing. Larger batches hold Main Collector locks longer.', 'syslog'),
 			'method'        => 'drop_array',
-			'default'       => '100',
+			'default'       => '1000',
 			'array'         => [
 				'100'  => __('%d Records', 100, 'syslog'),
 				'250'  => __('%d Records', 250, 'syslog'),
