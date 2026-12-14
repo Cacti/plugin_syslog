@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-11 16:56-0500\n"
+"POT-Creation-Date: 2026-12-14 11:49-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: French (Morocco)\n"
@@ -246,6 +246,29 @@ msgstr "L'horodatage du plus ancien enregistrement de synchronisation n'est pas 
 #: includes/functions.php
 msgid "Synchronization has failed or queued records exceed the allowed delay."
 msgstr "La synchronisation a échoué ou les enregistrements en file d'attente dépassent le délai autorisé."
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Waiting for a completed processing run."
+msgid "Every remote collector is completing processing runs."
+msgstr "En attente d'une exécution de traitement terminée."
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "No remote collector records have been received yet."
+msgid "No remote collector has reported a processing run yet: %s."
+msgstr "Aucun enregistrement de collecteur distant n'a encore été reçu."
+
+#: includes/functions.php
+#, php-format
+msgid "Every remote collector that has reported is completing processing runs; no run reported yet from %s."
+msgstr ""
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "No processing run has completed for more than %d seconds."
+msgid "Remote collector %s has not reported a completed processing run for more than %d seconds."
+msgstr "Aucune exécution de traitement ne s'est terminée depuis plus de %d secondes."
 
 #: includes/functions.php
 msgid "Partition maintenance is not blocked."
@@ -2306,12 +2329,18 @@ msgid "Processing"
 msgstr "Traitement en cours"
 
 #: lib/syslog_status.php
-msgid "Partition maintenance"
-msgstr "Maintenance des partitions"
+#, fuzzy
+#| msgid "Remote collector receipts"
+msgid "Remote collectors"
+msgstr "Accusés de réception du collecteur distant"
 
 #: lib/syslog_status.php
 msgid "Synchronization"
 msgstr "Synchronisation"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Maintenance des partitions"
 
 #: lib/syslog_status.php
 msgid "Attention required"
