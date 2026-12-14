@@ -64,6 +64,8 @@ function syslog_db_fetch_row_prepared($sql, $params = [], ...$args) {
 	$q->execute($params);
 	return $q->fetch(PDO::FETCH_ASSOC) ?: [];
 }
+function syslog_db_table_exists($table, ...$args) { return true; }
+function syslog_db_column_exists($table, $column, ...$args) { return true; }
 function cacti_sizeof($items) { return is_array($items) ? count($items) : 0; }
 function __($text, ...$args) {
 	array_pop($args);
@@ -93,6 +95,8 @@ try {
 		) ENGINE=InnoDB PARTITION BY RANGE(UNIX_TIMESTAMP(logtime)) (PARTITION dMaxValue VALUES LESS THAN MAXVALUE)');
 	$pdo->exec('CREATE TABLE syslog_hosts (host_id INT PRIMARY KEY, host VARCHAR(64))');
 	$pdo->exec('CREATE TABLE syslog_programs (program_id INT PRIMARY KEY, program VARCHAR(40))');
+	$pdo->exec('CREATE TABLE syslog_facilities (facility_id INT PRIMARY KEY, facility VARCHAR(10))');
+	$pdo->exec('CREATE TABLE syslog_priorities (priority_id INT PRIMARY KEY, priority VARCHAR(10))');
 	$pdo->exec("INSERT INTO syslog_hosts VALUES (1, 'router')");
 	$pdo->exec("INSERT INTO syslog_programs VALUES (1, 'app')");
 	$pdo->exec("INSERT INTO syslog_incoming (seq,status,logtime,host,program,message) VALUES
@@ -182,6 +186,21 @@ try {
 		(13,1,'2026-10-16 12:00:00','router','app','identical event text')");
 	check_incoming(syslog_incoming_to_syslog(13,12,13)['moved'] === 2,
 		'Distinct incoming sequences with identical content remain distinct events');
+
+	// The archived digest only groups rows in the viewer. Two different texts with
+	// the same MD5 must both be archived and both be listed with their own text.
+	$same_digest = ['TEXTCOLLBYfGiJUETHQ4hAcKSMd5zYpgqf1YRDhkmxHkhPWptrkoyz28wnI9V0aHeAuaKnak',
+		'TEXTCOLLBYfGiJUETHQ4hEcKSMd5zYpgqf1YRDhkmxHkhPWptrkoyz28wnI9V0aHeAuaKnak'];
+	$pdo->prepare("INSERT INTO syslog_incoming (seq,status,logtime,host,program,message,facility_id,priority_id) VALUES
+		(14,1,NOW(),'router','app',?,1,1), (15,1,NOW(),'router','app',?,1,1)")->execute($same_digest);
+	check_incoming(syslog_incoming_to_syslog(15,14,15)['moved'] === 2, 'Messages with equal digests are both archived');
+	$stored = syslog_db_fetch_assoc_prepared('SELECT message, message_digest FROM syslog WHERE replication_source_event_id IN (?, ?) ORDER BY message', [14, 15]);
+	check_incoming(array_column($stored, 'message') === $same_digest && $stored[0]['message_digest'] === $stored[1]['message_digest'],
+		'The fixture texts differ and share one digest');
+	$details = syslog_group_detail_messages(['host_id' => 1, 'program_id' => 1, 'facility_id' => 1, 'priority_id' => 1, 'message' => $same_digest[0], 'mtype' => 'main'], '', '0');
+	$listed  = array_column($details, 'message');
+	sort($listed);
+	check_incoming($listed === $same_digest, 'The group detail lists both texts');
 
 	// Remote archival may omit NULL references, but the raw outbox must preserve them.
 	$pdo->exec('CREATE TABLE syslog_replication_output (
