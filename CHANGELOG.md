@@ -6,6 +6,12 @@
 
 --- develop ---
 
+* issue#550: A Remote Data Collector now delivers to the Main Data Collector database set by the `$syslog_replication_main_db_*` settings in the Syslog plugin's config.php; they were ignored, and received messages went to the Cacti database instead
+* issue: Plain-text Syslog alert and report emails no longer fail on Cacti 1.3, whose mailer() takes its headers as an array
+* issue#518: The Upgrade Advisor counts syslog_removed as well as syslog against the background upgrade threshold, so a large syslog_removed table beside a small syslog table is no longer upgraded inside the web request
+* issue#510: CI runs all 30 regression scripts instead of 10, and runs the database scripts on MySQL 8.4 as well as MariaDB
+* issue#510: The CI patch coverage gate puts a warning on the pull request for each changed file it cannot measure, instead of passing silently
+* issue#510: CI runs PHPStan at level 6 against Cacti develop, failing only on findings that are not in the baseline
 * issue: Add the missing replication source index on syslog and syslog_removed during upgrades from 4.x, which made message transfer scan the whole archive for every incoming row; the schema CLI audit now reports the index when it is missing
 * issue: Make the Remote Data Collector delivery batch size a setting; it was fixed at 100 records per poller cycle, so busy collectors could never drain their outbox; it now defaults to 1000
 * issue: Fix Strip Domains: trim each listed domain, remove only the matching trailing domain instead of everything after the first dot, stop matching look-alike names such as notexample.com, and ignore empty entries that stripped every host
