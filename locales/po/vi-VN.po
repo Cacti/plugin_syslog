@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-11 16:56-0500\n"
+"POT-Creation-Date: 2026-12-14 11:49-0500\n"
 "PO-Revision-Date: 2026-11-26 10:50+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Vietnamese <https://translate.cacti.net/projects/cacti/syslog/vi/>\n"
@@ -247,6 +247,29 @@ msgstr "Không có dấu thời gian của bản ghi đồng bộ hóa cũ nhấ
 #: includes/functions.php
 msgid "Synchronization has failed or queued records exceed the allowed delay."
 msgstr "Đồng bộ hóa thất bại hoặc các bản ghi trong hàng đợi vượt quá độ trễ cho phép."
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Waiting for a completed processing run."
+msgid "Every remote collector is completing processing runs."
+msgstr "Đang chờ một lượt xử lý hoàn tất."
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "No remote collector records have been received yet."
+msgid "No remote collector has reported a processing run yet: %s."
+msgstr "Chưa nhận được bản ghi nào từ bộ thu thập từ xa."
+
+#: includes/functions.php
+#, php-format
+msgid "Every remote collector that has reported is completing processing runs; no run reported yet from %s."
+msgstr ""
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "No processing run has completed for more than %d seconds."
+msgid "Remote collector %s has not reported a completed processing run for more than %d seconds."
+msgstr "Không có lượt xử lý nào hoàn tất trong hơn %d giây qua."
 
 #: includes/functions.php
 msgid "Partition maintenance is not blocked."
@@ -2307,12 +2330,18 @@ msgid "Processing"
 msgstr "Đang xử lý"
 
 #: lib/syslog_status.php
-msgid "Partition maintenance"
-msgstr "Bảo trì phân vùng"
+#, fuzzy
+#| msgid "Remote collector receipts"
+msgid "Remote collectors"
+msgstr "Biên nhận trình thu thập từ xa"
 
 #: lib/syslog_status.php
 msgid "Synchronization"
 msgstr "Đồng bộ hóa"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Bảo trì phân vùng"
 
 #: lib/syslog_status.php
 msgid "Attention required"
