@@ -234,7 +234,10 @@ try {
 
 	// Aria is MariaDB-only; MySQL covers the same recovery paths with InnoDB.
 	$legacy_engine = test_database_is_mariadb($pdo) ? 'Aria' : 'InnoDB';
-	$pdo->exec("CREATE TABLE syslog_removed (seq BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, logtime TIMESTAMP NOT NULL, message TEXT) ENGINE=$legacy_engine");
+	$pdo->exec('CREATE TABLE syslog_removed (seq BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, logtime TIMESTAMP NOT NULL, message TEXT) ENGINE=InnoDB');
+	if ($legacy_engine === 'Aria') {
+		$pdo->exec('ALTER TABLE syslog_removed ENGINE=Aria');
+	}
 	rebuild_check(rebuild_table('syslog_removed', false, $legacy_engine), 'An empty legacy table can be repartitioned');
 	rebuild_check(syslog_detect_logtime_precision('syslog_removed') === 'sec', 'A plain rebuild must preserve second precision');
 	rebuild_check(syslog_db_fetch_cell("SELECT ENGINE FROM information_schema.TABLES
