@@ -1212,6 +1212,11 @@ The Pest suite is run from the Cacti directory with
 installed by the CI setup action. The Playwright scripts in `tests/browser` are
 described in `tests/browser/README.md`; CI does not run them.
 
+`patch-coverage.php` requires every changed line that Clover measures to be
+covered. Changes to the entry points and setup modules it cannot measure, listed
+in its allowlist, still pass, but each such file gets a warning on the pull
+request, so their tests need checking by hand.
+
 Translatable strings live in `locales/po/cacti.pot`; the CI i18n check fails a
 pull request that changes translatable strings without updating it.
 
