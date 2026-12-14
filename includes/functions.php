@@ -1515,15 +1515,6 @@ function syslog_rule_change_allowed(string $table, $id, array $save): bool {
 }
 
 /**
- * Refuse a rule save the current user may not make, raising the reason.
- *
- * @param string               $table The rule table: syslog_alert, syslog_remove or syslog_reports.
- * @param mixed                $id    The rule id, or empty for a new rule.
- * @param array<string, mixed> $save  The rule columns about to be saved.
- *
- * @return bool True if the save must not proceed.
- */
-/**
  * Map one imported rule to the row to save. The row to update is chosen by
  * hash, never by an id in the file; other elements are kept when they name a
  * column of the table.
@@ -1548,6 +1539,15 @@ function syslog_rule_import_row(string $table, $contents): array {
 	return $save;
 }
 
+/**
+ * Refuse a rule save the current user may not make, raising the reason.
+ *
+ * @param string               $table The rule table: syslog_alert, syslog_remove or syslog_reports.
+ * @param mixed                $id    The rule id, or empty for a new rule.
+ * @param array<string, mixed> $save  The rule columns about to be saved.
+ *
+ * @return bool True if the save must not proceed.
+ */
 function syslog_rule_save_refused(string $table, $id, array $save): bool {
 	if (!syslog_rule_change_allowed($table, $id, $save)) {
 		syslog_raise_text_message('syslog_rule_privileged', __('Only users with both the Syslog Administration and Cacti Settings permissions can save SQL Expression rules or change alert commands.', 'syslog'), MESSAGE_LEVEL_ERROR);
@@ -9437,11 +9437,6 @@ function syslog_postprocess_tables() {
 }
 
 /**
- * syslog_process_reports - Processes all syslog reports scheduled to run
- *
- * @return array An array of total and sent reports
- */
-/**
  * Return a report's send time in seconds after midnight. Rows created with
  * the old '00:00' column default, and hand-written import XML, use HH:MM.
  *
@@ -9461,6 +9456,11 @@ function syslog_report_timepart_seconds($timepart): int {
 	return max(0, min(86400, $seconds));
 }
 
+/**
+ * syslog_process_reports - Processes all syslog reports scheduled to run
+ *
+ * @return array An array of total and sent reports
+ */
 function syslog_process_reports() {
 	global $config, $syslogdb_default, $syslog_cnn, $forcer;
 
