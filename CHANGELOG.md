@@ -22,6 +22,7 @@
 * security: Answer 404 for test scripts opened over the web, and let tests/seed_syslog.php write only with --confirm=<database>
 * issue: Alerts are no longer mailed to a Notification List that is disabled in thold, which skips such lists
 * issue: Alert rules no longer fire a second time on messages whose transfer to the syslog table failed and was retried; the processor marks the rows its alerts have checked and the retry only transfers them
+* issue: Reports are now also sent to their Notification List, as alerts are, unless the list is disabled in thold; the list was saved with the report but never read, so a report with only a list was not sent. After upgrading, a report that had a list saved earlier starts mailing that list
 * issue: Parallel processing workers now each get about the same number of incoming messages; the seq range was split evenly, so a few old queued messages far below the batch left nearly all of it to one worker. The README notes that the workers' transfers only overlap with innodb_autoinc_lock_mode = 2
 
 --- 5.0.1 ---
