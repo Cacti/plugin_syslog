@@ -127,7 +127,7 @@ function plugin_syslog_version() { return ['version' => '5.0']; }
 function syslog_determine_config() { define('SYSLOG_CONFIG', __FILE__); }
 // Connecting must leave table repair to the CLI, which runs it, reported, only once it holds the master registration.
 function syslog_connect() { if (!defined('SYSLOG_DEFER_SCHEMA_REPAIR')) { throw new Exception('Connecting may repair tables before the master registration is held'); } return !getenv('SYSLOG_TEST_CONNECT_FAILURE'); }
-function syslog_ensure_table_structures() { if (empty($GLOBALS['syslog_master_registered'])) { throw new Exception('Table repair ran without the master registration'); } syslog_schema_progress('Deferred table repair'); return true; }
+function syslog_ensure_table_structures() { if (empty($GLOBALS['syslog_master_registered'])) { throw new Exception('Table repair ran without the master registration'); } if (!defined('IN_PLUGIN_INSTALL')) { throw new Exception('Table repair ran with core column checks cached'); } syslog_schema_progress('Deferred table repair'); return true; }
 function register_process_start($type, $name, $id, $timeout) { print "REGISTER $type $name $id $timeout\n"; return !getenv('SYSLOG_TEST_LOCKED'); }
 function unregister_process($type, $name, $id) { print "UNREGISTER $type $name $id\n"; }
 function cacti_log($text) { print "LOG $text\n"; }
