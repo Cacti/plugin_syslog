@@ -6,8 +6,15 @@
 
 --- develop ---
 
+* issue: Keep processing and alerts running after the 5.x files replace 4.x and before the upgrade runs; hooks that still name setup.php are moved to their modules on the next poller run instead of being skipped silently
+* issue: Remove the dead top_graph_refresh hook left behind by 4.x during upgrade, and register the settings page date picker hook that 4.x never had
+* issue: Move hooks off setup.php during cli/syslog_schema.php --upgrade too; after a CLI upgrade from 4.x, processing stayed stopped until the plugin was disabled and enabled again
+* issue: Fix the first cli/syslog_schema.php --upgrade from 4.x failing with "Duplicate column name 'threshold_window'"; repair and upgrade no longer use Cacti's cached column checks
 * issue: Remove Everything uninstall now also deletes the Syslog settings on the Main and Remote Data Collectors, so a reinstall no longer inherits old options and processing cursors
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
+* security: Keep each host and message separate when duplicate alerts are detected; an alert inside its duplicate window can notify once more after the upgrade
+* security: Pass the match values of removal rules and saved reports as bound parameters, and accept only positive ids in the host filter
+* security: Answer 404 for test scripts opened over the web, and let tests/seed_syslog.php write only with --confirm=<database>
 
 --- 5.0.1 ---
 

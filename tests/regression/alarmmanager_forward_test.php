@@ -1,5 +1,12 @@
 <?php
 // Native API boundary fixture; validates outgoing events with Alarm Manager's real validator.
+
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 $config = ['poller_id' => 2];
 $syslogdb_default = 'syslog';
 $options = ['syslog_alarmmanager_enabled' => '', 'base_url' => 'https://cacti.example/'];

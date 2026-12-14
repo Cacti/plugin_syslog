@@ -41,6 +41,12 @@
  * Exits 1 when a required pot update is missing, 2 on bad input, 0 otherwise.
  */
 
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 /*
  * The gettext keywords build_gettext.sh passes to xgettext, mapped to the
  * 1-based argument positions that form the pot entry (msgctxt/msgid/plural):
