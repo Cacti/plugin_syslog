@@ -444,6 +444,10 @@ it('lists remote collectors that have never reported without raising an alarm', 
 
 	expect($health['state'])->toBe('up')
 		->and($health['checks']['remotes'])->toBe('Every remote collector that has reported is completing processing runs; no run reported yet from datacenter, lab.');
+
+	remote_health_fixture([]);
+
+	expect(syslog_pipeline_health()['checks']['remotes'])->toBe('No remote collector has reported a processing run yet: branch office, datacenter, lab.');
 });
 
 it('gives a remote collector enabled or watched again a grace period', function () {
@@ -505,7 +509,7 @@ it('records each remote collector run on the main collector without waiting on i
 	$GLOBALS['database_default']   = 'cacti';
 	$GLOBALS['remote_db_cnn_id']   = new stdClass();
 	$calls = [];
-	test_override('db_fetch_cell', fn () => '86400');
+	test_override('db_fetch_row', fn () => ['table_wait' => '86400', 'row_wait' => '50']);
 	test_override('db_execute', function ($sql, $log, $connection) use (&$calls) {
 		$calls[] = [$sql, $connection];
 
@@ -518,11 +522,11 @@ it('records each remote collector run on the main collector without waiting on i
 	});
 
 	expect(syslog_replication_heartbeat())->toBeTrue()
-		->and($calls[0])->toBe(['SET SESSION lock_wait_timeout = 5', $GLOBALS['remote_db_cnn_id']])
+		->and($calls[0])->toBe(['SET SESSION lock_wait_timeout = 5, innodb_lock_wait_timeout = 5', $GLOBALS['remote_db_cnn_id']])
 		->and($calls[1][0])->toContain('INSERT INTO `cacti`.`syslog_status`')
 		->and($calls[1][1])->toBe(['remote_cycle_3'])
 		->and($calls[1][2])->toBe($GLOBALS['remote_db_cnn_id'])
-		->and($calls[2])->toBe(['SET SESSION lock_wait_timeout = 86400', $GLOBALS['remote_db_cnn_id']])
+		->and($calls[2])->toBe(['SET SESSION lock_wait_timeout = 86400, innodb_lock_wait_timeout = 50', $GLOBALS['remote_db_cnn_id']])
 		->and($GLOBALS['pipeline_fixture']['logs'])->toBe([]);
 });
 
@@ -533,7 +537,7 @@ it('logs once when a remote collector cannot record its runs and once when it ca
 	$GLOBALS['remote_db_cnn_id']   = new stdClass();
 	$GLOBALS['heartbeat_ok']       = false;
 	$GLOBALS['heartbeat_failed']   = '';
-	test_override('db_fetch_cell', fn () => '86400');
+	test_override('db_fetch_row', fn () => ['table_wait' => '86400', 'row_wait' => '50']);
 	test_override('db_execute_prepared', fn () => $GLOBALS['heartbeat_ok']);
 	test_override('syslog_db_fetch_cell', fn () => $GLOBALS['heartbeat_failed']);
 	test_override('syslog_db_execute_prepared', function ($sql, $params) {

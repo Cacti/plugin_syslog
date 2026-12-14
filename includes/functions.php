@@ -2456,9 +2456,13 @@ function syslog_pipeline_health(): array {
 			}
 		}
 
-		$health['checks']['remotes'] = $waiting
-			? __('Every remote collector that has reported is completing processing runs; no run reported yet from %s.', implode(', ', $waiting), 'syslog')
-			: __('Every remote collector is completing processing runs.', 'syslog');
+		if (!$waiting) {
+			$health['checks']['remotes'] = __('Every remote collector is completing processing runs.', 'syslog');
+		} elseif (cacti_sizeof($waiting) === cacti_sizeof($pollers)) {
+			$health['checks']['remotes'] = __('No remote collector has reported a processing run yet: %s.', implode(', ', $waiting), 'syslog');
+		} else {
+			$health['checks']['remotes'] = __('Every remote collector that has reported is completing processing runs; no run reported yet from %s.', implode(', ', $waiting), 'syslog');
+		}
 
 		if ($stopped) {
 			$health['issues']['remotes'] = __('Remote collector %s has not reported a completed processing run for more than %d seconds.', implode(', ', $stopped), $delay, 'syslog');
@@ -8750,16 +8754,17 @@ function syslog_replication_heartbeat(): bool {
 	$recorded = false;
 
 	if ($main !== false) {
-		// A lock on the Main Collector, such as a backup's, must not hold up this collector's run.
-		$lock_wait = db_fetch_cell('SELECT @@SESSION.lock_wait_timeout', '', false, $main['connection']);
-		$limited   = ctype_digit((string) $lock_wait) && db_execute('SET SESSION lock_wait_timeout = 5', false, $main['connection']);
+		// A table or row lock on the Main Collector, such as a backup's, must not hold up this collector's run.
+		$waits   = db_fetch_row('SELECT @@SESSION.lock_wait_timeout AS table_wait, @@SESSION.innodb_lock_wait_timeout AS row_wait', false, $main['connection']);
+		$limited = ctype_digit((string) ($waits['table_wait'] ?? '')) && ctype_digit((string) ($waits['row_wait'] ?? ''))
+			&& db_execute('SET SESSION lock_wait_timeout = 5, innodb_lock_wait_timeout = 5', false, $main['connection']);
 		$recorded  = (bool) db_execute_prepared("INSERT INTO `{$main['database']}`.`syslog_status` (`name`, `value`, `updated`)
 			VALUES (?, UNIX_TIMESTAMP(), UNIX_TIMESTAMP())
 			ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), `updated` = VALUES(`updated`)",
 			['remote_cycle_' . (int) $config['poller_id']], false, $main['connection']);
 
 		if ($limited) {
-			db_execute('SET SESSION lock_wait_timeout = ' . (int) $lock_wait, false, $main['connection']);
+			db_execute('SET SESSION lock_wait_timeout = ' . (int) $waits['table_wait'] . ', innodb_lock_wait_timeout = ' . (int) $waits['row_wait'], false, $main['connection']);
 		}
 	}
 
