@@ -261,7 +261,7 @@ it('skips a report with no email address instead of failing the poller run', fun
 	'saved with only spaces'      => ['  '],
 ]);
 
-it('sends a report to its notification list as well as its own addresses', function ($email, $list, $table, $expected) {
+it('sends a report to its notification list as well as its own addresses', function ($email, $list, $table, $expected, $enabled = 'on') {
 	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
 	$GLOBALS['forcer']              = true;
 
@@ -275,10 +275,11 @@ it('sends a report to its notification list as well as its own addresses', funct
 	test_override('db_table_exists', static fn ($name) => $table && $name === 'plugin_notification_lists');
 
 	$lookups = [];
-	test_override('db_fetch_cell_prepared', function ($sql, $params) use ($list, &$lookups) {
+	// List 4 as thold stores it.
+	test_override('db_fetch_cell_prepared', function ($sql, $params) use ($list, $enabled, &$lookups) {
 		$lookups[] = $params;
 
-		return $list;
+		return $params[0] === 4 && (!str_contains($sql, 'enabled = ?') || $params[1] === $enabled) ? $list : '';
 	});
 
 	$to = [];
@@ -290,13 +291,15 @@ it('sends a report to its notification list as well as its own addresses', funct
 
 	expect(syslog_process_reports()['sent_reports'])->toBe($expected === null ? 0 : 1)
 		->and($to)->toBe($expected === null ? [] : [$expected])
-		->and($lookups)->toBe($table ? [[4]] : []);
+		->and($lookups)->toBe($table ? [[4, 'on']] : []);
 })->with([
 	'list only'                 => [null, 'noc@example.com, ', true, 'noc@example.com'],
 	'addresses and a list'      => ['ops@example.com,', ' noc@example.com', true, 'ops@example.com, noc@example.com'],
 	'an empty list'             => ['ops@example.com', '', true, 'ops@example.com'],
 	'an empty list and no mail' => ['', '', true, null],
 	'no list table'             => ['ops@example.com', 'noc@example.com', false, 'ops@example.com'],
+	'a disabled list'           => ['ops@example.com', 'noc@example.com', true, 'ops@example.com', ''],
+	'only a disabled list'      => [null, 'noc@example.com', true, null, ''],
 ]);
 
 it('retries a failed first report run on the next unforced poll', function () {

@@ -9460,9 +9460,9 @@ function syslog_process_reports() {
 							}
 						}
 
-						// Send to the report's notification list too, as alerts do.
+						// Send to the report's notification list too, as alerts do, unless the list is disabled in thold.
 						if ((int) ($report['notify'] ?? 0) > 0 && db_table_exists('plugin_notification_lists')) {
-							$list            = (string) db_fetch_cell_prepared('SELECT emails FROM plugin_notification_lists WHERE id = ?', [(int) $report['notify']]);
+							$list            = (string) db_fetch_cell_prepared('SELECT emails FROM plugin_notification_lists WHERE id = ? AND enabled = ?', [(int) $report['notify'], 'on']);
 							$report['email'] = implode(', ', array_filter([trim((string) $report['email'], ' ,'), trim($list, ' ,')], 'strlen'));
 						}
 
