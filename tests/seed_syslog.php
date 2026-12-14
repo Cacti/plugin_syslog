@@ -1,4 +1,3 @@
-#!/usr/bin/env php
 <?php
 /*
  +-------------------------------------------------------------------------+
@@ -35,14 +34,19 @@
  *      syslog database is configured ($use_cacti_db = false).
  * Any of --db, --user, --pass, --host, --port override the imported values.
  *
+ * The imported credentials can be those of a working installation, so nothing
+ * is written until --confirm repeats the name of the target database.
+ *
  * Usage:
- *   php tests/seed_syslog.php [--cacti=/path/to/cacti] [--count=1000]
- *       [--days=7] [--host=...] [--port=...] [--db=...] [--user=...]
- *       [--pass=...] [--seed=42] [--truncate]
+ *   php tests/seed_syslog.php --confirm=<database> [--cacti=/path/to/cacti]
+ *       [--count=1000] [--days=7] [--host=...] [--port=...] [--db=...]
+ *       [--user=...] [--pass=...] [--seed=42] [--truncate]
  */
 
-if (php_sapi_name() !== 'cli') {
-	die("This script may only be run from the CLI.\n");
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
 }
 
 // ---------------------------------------------------------------------------
@@ -51,7 +55,7 @@ if (php_sapi_name() !== 'cli') {
 
 $options = getopt('', [
 	'cacti::', 'count::', 'days::', 'seed::', 'truncate::',
-	'host::', 'port::', 'db::', 'user::', 'pass::', 'help'
+	'host::', 'port::', 'db::', 'user::', 'pass::', 'confirm::', 'help'
 ]) ?: [];
 
 if (isset($options['help'])) {
@@ -144,6 +148,14 @@ if (isset($options['db']))   $syslogdb_default  = $options['db'];
 if (isset($options['user'])) $syslogdb_username = $options['user'];
 if (isset($options['pass'])) $syslogdb_password = $options['pass'];
 
+if (($options['confirm'] ?? '') !== $syslogdb_default) {
+	fwrite(STDERR, "ERROR: This script writes test messages" . ($truncate ? ' and empties the message tables' : '') . ".\n");
+	fwrite(STDERR, "       Target: $syslogdb_username@{$syslogdb_hostname}:$syslogdb_port/$syslogdb_default\n");
+	fwrite(STDERR, "       Repeat the command with --confirm=$syslogdb_default to use this database.\n");
+
+	exit(2);
+}
+
 print "\nConnecting to: $syslogdb_username@{$syslogdb_hostname}:$syslogdb_port/$syslogdb_default\n";
 
 $mysqli = new mysqli($syslogdb_hostname, $syslogdb_username, $syslogdb_password, $syslogdb_default, (int)$syslogdb_port);
@@ -160,10 +172,13 @@ $mysqli->set_charset('utf8mb4');
 
 $tables = ['syslog', 'syslog_hosts', 'syslog_programs', 'syslog_facilities', 'syslog_priorities'];
 
-foreach ($tables as $table) {
-	$result = $mysqli->query("SHOW TABLES LIKE '" . $mysqli->real_escape_string($table) . "'");
+$exists = $mysqli->prepare('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?');
 
-	if ($result === false || $result->num_rows == 0) {
+foreach ($tables as $table) {
+	$exists->bind_param('s', $table);
+	$exists->execute();
+
+	if ($exists->get_result()->num_rows == 0) {
 		die("ERROR: Table `$syslogdb_default`.`$table` does not exist. Install the Syslog plugin first.\n");
 	}
 }
@@ -175,15 +190,16 @@ foreach ($tables as $table) {
 if ($truncate) {
 	print "Truncating syslog and syslog_incoming tables\n";
 
-	$mysqli->query('TRUNCATE TABLE `' . $mysqli->real_escape_string($syslogdb_default) . '`.`syslog`');
-	$mysqli->query('TRUNCATE TABLE `' . $mysqli->real_escape_string($syslogdb_default) . '`.`syslog_incoming`');
-	$mysqli->query('TRUNCATE TABLE `' . $mysqli->real_escape_string($syslogdb_default) . '`.`syslog_host_facilities`');
-	$mysqli->query('TRUNCATE TABLE `' . $mysqli->real_escape_string($syslogdb_default) . '`.`syslog_programs`');
-	$mysqli->query('TRUNCATE TABLE `' . $mysqli->real_escape_string($syslogdb_default) . '`.`syslog_hosts`');
+	// The connection already selected the confirmed database.
+	$mysqli->query('TRUNCATE TABLE `syslog`');
+	$mysqli->query('TRUNCATE TABLE `syslog_incoming`');
+	$mysqli->query('TRUNCATE TABLE `syslog_host_facilities`');
+	$mysqli->query('TRUNCATE TABLE `syslog_programs`');
+	$mysqli->query('TRUNCATE TABLE `syslog_hosts`');
 
 	// Reset the static lookup tables
-	$mysqli->query("DELETE FROM `" . $mysqli->real_escape_string($syslogdb_default) . "`.`syslog_facilities` WHERE facility_id NOT BETWEEN 0 AND 23");
-	$mysqli->query("DELETE FROM `" . $mysqli->real_escape_string($syslogdb_default) . "`.`syslog_priorities` WHERE priority_id NOT BETWEEN 0 AND 8");
+	$mysqli->query('DELETE FROM `syslog_facilities` WHERE facility_id NOT BETWEEN 0 AND 23');
+	$mysqli->query('DELETE FROM `syslog_priorities` WHERE priority_id NOT BETWEEN 0 AND 8');
 }
 
 // ---------------------------------------------------------------------------
@@ -204,7 +220,7 @@ $priorities = [
 ];
 
 // host => host_id
-$hosts = ensure_dimension($mysqli, 'syslog_hosts', 'host_id', 'host', [
+$hosts = ensure_dimension($mysqli, 'syslog_hosts', [
 	'192.168.1.10', '192.168.1.11', '192.168.1.25', '192.168.4.100',
 	'10.0.0.5', '10.0.0.6', '10.0.10.42', '10.20.30.40',
 	'172.16.8.1', '172.16.8.2', '172.31.0.99', '203.0.113.55',
@@ -212,7 +228,7 @@ $hosts = ensure_dimension($mysqli, 'syslog_hosts', 'host_id', 'host', [
 ]);
 
 // program => program_id
-$programs = ensure_dimension($mysqli, 'syslog_programs', 'program_id', 'program', [
+$programs = ensure_dimension($mysqli, 'syslog_programs', [
 	'sshd', 'kernel', 'nginx', 'mysqld', 'postfix', 'systemd', 'CRON',
 	'dhcpd', 'snmpd', 'sudo', 'kubelet', 'dockerd', 'sshd[815]',
 	'named', 'php-fpm', 'haproxy'
@@ -324,11 +340,19 @@ $last_update = '';
 $host_ids = array_values($hosts);
 $prog_ids = array_values($programs);
 
-$stmt = $mysqli->prepare('INSERT INTO `' . $mysqli->real_escape_string($syslogdb_default) . '`.`syslog`
+$stmt = $mysqli->prepare('INSERT INTO `syslog`
 	(facility_id, priority_id, program_id, host_id, logtime, message)
 	VALUES (?, ?, ?, ?, ?, ?)');
 
 if ($stmt === false) {
+	die('ERROR: Unable to prepare insert: ' . $mysqli->error . "\n");
+}
+
+// Maintain the host/facility cross reference like the process script does
+$cross_reference = $mysqli->prepare('INSERT INTO `syslog_host_facilities` (host_id, facility_id) VALUES (?, ?)
+	ON DUPLICATE KEY UPDATE last_updated = CURRENT_TIMESTAMP');
+
+if ($cross_reference === false) {
 	die('ERROR: Unable to prepare insert: ' . $mysqli->error . "\n");
 }
 
@@ -360,10 +384,8 @@ for ($i = 0; $i < $count; $i++) {
 
 	$inserted++;
 
-	// Maintain the host/facility cross reference like the process script does
-	$mysqli->query("INSERT INTO `" . $mysqli->real_escape_string($syslogdb_default) . "`.`syslog_host_facilities`
-		(host_id, facility_id) VALUES ($host_id, $facility_id)
-		ON DUPLICATE KEY UPDATE last_updated = CURRENT_TIMESTAMP");
+	$cross_reference->bind_param('ii', $host_id, $facility_id);
+	$cross_reference->execute();
 
 	if ($i % 500 == 0 && $i > 0) {
 		print "  inserted $i of $count\n";
@@ -371,6 +393,7 @@ for ($i = 0; $i < $count; $i++) {
 }
 
 $stmt->close();
+$cross_reference->close();
 
 print "\nDone. Inserted $inserted message(s) into `$syslogdb_default`.`syslog`.\n";
 print 'Hosts: ' . count($hosts) . ', Programs: ' . count($programs) . ", Days: $days\n";
@@ -385,6 +408,8 @@ exit(0);
 
 function display_help() {
 	print "seed_syslog.php - Insert test Syslog messages into the Syslog database.\n\n";
+	print "Required:\n";
+	print "  --confirm=<db>   Name of the target database; nothing is written without it\n\n";
 	print "Optional:\n";
 	print "  --cacti=<path>   Path to the Cacti installation for credential import\n";
 	print "  --count=<n>      Number of messages to insert (default 500)\n";
@@ -400,9 +425,19 @@ function display_help() {
 /**
  * Insert any missing dimension rows and return a map of key => id.
  */
-function ensure_dimension($mysqli, $table, $id_column, $name_column, $names) {
-	$insert = $mysqli->prepare("INSERT INTO `$table` (`$name_column`)
-		VALUES (?) ON DUPLICATE KEY UPDATE `$name_column` = VALUES(`$name_column`)");
+function ensure_dimension($mysqli, $table, $names) {
+	$statements = [
+		'syslog_hosts' => [
+			'INSERT INTO `syslog_hosts` (`host`) VALUES (?) ON DUPLICATE KEY UPDATE `host` = VALUES(`host`)',
+			'SELECT `host_id` AS id, `host` AS name FROM `syslog_hosts`'
+		],
+		'syslog_programs' => [
+			'INSERT INTO `syslog_programs` (`program`) VALUES (?) ON DUPLICATE KEY UPDATE `program` = VALUES(`program`)',
+			'SELECT `program_id` AS id, `program` AS name FROM `syslog_programs`'
+		]
+	];
+
+	$insert = $mysqli->prepare($statements[$table][0]);
 
 	if ($insert === false) {
 		die("ERROR: Unable to prepare insert for `$table`: " . $mysqli->error . "\n");
@@ -415,7 +450,7 @@ function ensure_dimension($mysqli, $table, $id_column, $name_column, $names) {
 
 	$insert->close();
 
-	$result = $mysqli->query("SELECT `$id_column` AS id, `$name_column` AS name FROM `$table`");
+	$result = $mysqli->query($statements[$table][1]);
 
 	$map = [];
 
