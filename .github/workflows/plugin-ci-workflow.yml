@@ -470,3 +470,43 @@ jobs:
         with:
           name: result-theme-browser
           path: ${{ runner.temp }}/syslog-theme-contrast
+
+  static-analysis:
+    name: PHPStan Level 6 against Cacti develop
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+    - name: Checkout Cacti develop
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        repository: Cacti/cacti
+        # Pinned, so a Cacti change cannot fail unrelated pull requests; move it on purpose.
+        ref: 1b5551dc92e282e54dbd1cf0415d155e9c2bfc48
+        path: cacti
+
+    - name: Checkout Syslog Plugin
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        path: cacti/plugins/syslog
+
+    - name: Install PHP 8.4
+      uses: shivammathur/setup-php@5ce7e2e576dd15b63ab967b972e95cf477a3a6a0 # main (PHP 8.6 stable; after 2.40.0)
+      with:
+        php-version: '8.4'
+        tools: composer:2.10.3
+        extensions: intl, mysql, gd, ldap, gmp, xml, curl, json, mbstring
+        coverage: none
+
+    - name: Install Cacti develop's PHPStan
+      run: composer install --no-interaction --no-progress
+      working-directory: ${{ github.workspace }}/cacti
+
+    # The 1.2.x integration job cannot run PHPStan, so it runs here, against the baseline of older findings.
+    - name: Run PHPStan at level 6
+      run: |
+        sed '/plugins/d' -i .phpstan.neon
+        include/vendor/bin/phpstan analyse -c plugins/syslog/tests/phpstan/config.neon --no-progress --memory-limit=2G plugins/syslog
+      working-directory: ${{ github.workspace }}/cacti
