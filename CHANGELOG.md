@@ -13,10 +13,6 @@
 * issue: Move hooks off setup.php during cli/syslog_schema.php --upgrade too; after a CLI upgrade from 4.x, processing stayed stopped until the plugin was disabled and enabled again
 * issue: Fix the first cli/syslog_schema.php --upgrade from 4.x failing with "Duplicate column name 'threshold_window'"; repair and upgrade no longer use Cacti's cached column checks
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
-* issue: Ignore an id element in imported removal rules and reports, as alert import already does, so an import cannot overwrite an unrelated rule
-* issue: Store report send times as seconds with a 0 default instead of the string '00:00', which logged a PHP warning on every poller cycle and left the Send Time column blank; the upgrade and report import convert HH:MM values
-* issue: Fix the "thrie" typo in the Remote Data Collector Rules Sync description
-* issue: Make the "45 Minutes" alert re-alert choice wait 45 minutes instead of 40; the upgrade moves existing rules to the corrected value
 * security: Keep each host and message separate when duplicate alerts are detected; an alert inside its duplicate window can notify once more after the upgrade
 * issue: Rules Sync now records the rules each remote collector last received and marks only the remotes that are out of date, so a remote whose sync failed is marked again, with a growing wait up to its Sync Interval, until one succeeds; remotes set to sync manually are no longer marked or named in the log
 * issue: Limit the message transfer's duplicate checks to the incoming batch's time range so they read only the matching partitions instead of every partition, with an hour of margin each side so the hour repeated when daylight saving ends is still covered
