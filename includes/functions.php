@@ -8581,9 +8581,17 @@ function syslog_replication_collector_status(): array {
 	return $collectors;
 }
 
-/** Conservative online delivery limit. Payloads may contain 2KiB messages. */
+/** Default records per Main Collector delivery transaction. Payloads may contain 2KiB messages. */
 if (!defined('SYSLOG_REPLICATION_BATCH_SIZE')) {
 	define('SYSLOG_REPLICATION_BATCH_SIZE', 100);
+}
+
+/** Return the administrator-selected records per Main Collector delivery transaction. */
+function syslog_replication_batch_size(): int {
+	$records = (int) read_config_option('syslog_replication_batch_size');
+	$allowed = [100, 250, 500, 1000, 2500, 5000];
+
+	return in_array($records, $allowed, true) ? $records : SYSLOG_REPLICATION_BATCH_SIZE;
 }
 
 /**
@@ -8823,7 +8831,7 @@ function syslog_replication_recovery_run(): int {
 	cacti_log('SYSLOG: Recovery worker acquired lease', false, 'SYSLOG');
 
 	try {
-		$max_batches    = (int) ceil(syslog_replication_recovery_records_per_run() / SYSLOG_REPLICATION_BATCH_SIZE);
+		$max_batches    = (int) ceil(syslog_replication_recovery_records_per_run() / syslog_replication_batch_size());
 		$batch_delay_us = syslog_replication_recovery_batch_delay_us();
 
 		for ($batch = 0; $batch < $max_batches; $batch++) {
@@ -9002,7 +9010,7 @@ function syslog_replication_deliver_online(): int {
 		UNIX_TIMESTAMP(logtime) AS logtime_epoch, host, message, threshold_breached, disposition
 		FROM `$syslogdb_default`.`syslog_replication_output`
 		ORDER BY created_at ASC, source_poller_id ASC, source_event_id ASC
-		LIMIT " . SYSLOG_REPLICATION_BATCH_SIZE);
+		LIMIT " . syslog_replication_batch_size());
 
 	if (empty($events)) {
 		return 0;

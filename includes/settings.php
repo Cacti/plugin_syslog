@@ -363,13 +363,27 @@ function syslog_config_settings(): void {
 			'method'        => 'checkbox',
 			'default'       => ''
 		],
+		'syslog_replication_batch_size' => [
+			'friendly_name' => __('Main Collector Delivery Batch Size', 'syslog'),
+			'description'   => __('Maximum number of Syslog events a Remote Data Collector sends to the Main Collector in one database transaction. While the Main Collector is reachable, one batch is sent per poller cycle, so this must be larger than the number of messages the collector receives per cycle or its outbox will keep growing. Larger batches hold Main Collector locks longer.', 'syslog'),
+			'method'        => 'drop_array',
+			'default'       => '100',
+			'array'         => [
+				'100'  => __('%d Records', 100, 'syslog'),
+				'250'  => __('%d Records', 250, 'syslog'),
+				'500'  => __('%d Records', 500, 'syslog'),
+				'1000' => __('%d Records', 1000, 'syslog'),
+				'2500' => __('%d Records', 2500, 'syslog'),
+				'5000' => __('%d Records', 5000, 'syslog')
+			]
+		],
 		'syslog_replication_recovery_header' => [
 			'friendly_name' => __('Remote Syslog Recovery', 'syslog'),
 			'method'        => 'spacer',
 		],
 		'syslog_replication_recovery_records_per_run' => [
 			'friendly_name' => __('Maximum Recovery Records Per Execution', 'syslog'),
-			'description'   => __('Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits.', 'syslog'),
+			'description'   => __('Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction is limited by the Main Collector Delivery Batch Size. Increase gradually while observing Main Collector load and lock waits.', 'syslog'),
 			'method'        => 'drop_array',
 			'default'       => '2000',
 			'array'         => [
@@ -383,7 +397,7 @@ function syslog_config_settings(): void {
 		],
 		'syslog_replication_recovery_batch_delay_ms' => [
 			'friendly_name' => __('Recovery Pause Between Batches', 'syslog'),
-			'description'   => __('Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence.', 'syslog'),
+			'description'   => __('Pause between Main Collector delivery transactions. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence.', 'syslog'),
 			'method'        => 'drop_array',
 			'default'       => '100',
 			'array'         => [
