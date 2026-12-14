@@ -1,6 +1,13 @@
 <?php
 
 // Exercise the real alert logger without Cacti bootstrap or database writes.
+
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 function sql_save($data, ...$args) { $GLOBALS['saved_alert'] = $data; return 42; }
 function cacti_sizeof($value) { return count($value); }
 function api_plugin_hook_function($name, $value) { return $value; }

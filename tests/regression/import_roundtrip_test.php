@@ -1,5 +1,12 @@
 <?php
 namespace SyslogImportTest;
+
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 require_once dirname(__DIR__, 2) . '/includes/functions.php';
 const MESSAGE_LEVEL_ERROR = 1;
 const MESSAGE_LEVEL_INFO = 2;

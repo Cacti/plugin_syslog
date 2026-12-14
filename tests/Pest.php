@@ -13,6 +13,12 @@
  * own Composer-managed vendor tree checked out by the CI workflow.
  */
 
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 /*
  * Every test starts from the same clean slate: no leftover request vars,
  * session state, or per-test function fakes from a previous test file. A

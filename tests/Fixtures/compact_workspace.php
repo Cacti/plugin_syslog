@@ -1,4 +1,10 @@
 <?php
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 function get_selected_theme() { return 'classic'; }
 function __($text, ...$args) { return $text; }
 function __esc($text, ...$args) { return htmlspecialchars($text, ENT_QUOTES); }

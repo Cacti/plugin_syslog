@@ -541,10 +541,11 @@ it('moves removal-rule matches in 10,000-seq transactions and counts only commit
 		$state = (object) ['sql' => [], 'last_in' => 0, 'chunk' => 0];
 
 		test_override('syslog_db_fetch_assoc', static function ($sql) {
-			if (strpos($sql, '`syslog_remove`') !== false) {
-				return [['name' => 'Move noise', 'type' => 'messageb', 'method' => 'move', 'message' => 'noise']];
-			}
+			return strpos($sql, '`syslog_remove`') !== false
+				? [['name' => 'Move noise', 'type' => 'messageb', 'method' => 'move', 'message' => 'noise']] : [];
+		});
 
+		test_override('syslog_db_fetch_assoc_prepared', static function ($sql) {
 			// The last real seq exceeds PHP_INT_MAX; 'x1' is not a seq at all.
 			return strpos(ltrim($sql), 'SELECT seq') === 0
 				? array_map(static fn ($seq) => ['seq' => (string) $seq], [...range(1, 10000), '18446744073709551615', 'x1'])

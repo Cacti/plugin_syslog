@@ -5818,6 +5818,7 @@ function sql_hosts_where($tab) {
 	$hostfilter     = '';
 	$hostfilter_log = '';
 	$hosts_array    = [];
+	$host_ids       = [];
 
 	if (!isempty_request_var('host') && get_nfilter_request_var('host') != 'null') {
 		$hostarray = explode(',', trim(get_nfilter_request_var('host')));
@@ -5827,6 +5828,8 @@ function sql_hosts_where($tab) {
 				input_validate_input_number($host_id);
 
 				if ($host_id > 0) {
+					$host_ids[] = (int) $host_id;
+
 					$log_host = syslog_db_fetch_cell_prepared("SELECT host
 						FROM `$syslogdb_default`.`syslog_hosts`
 						WHERE host_id = ?",
@@ -5842,7 +5845,8 @@ function sql_hosts_where($tab) {
 				$hostfilter_log = ' host IN(' . implode(',', $hosts_array) . ')';
 			}
 
-			$hostfilter .= ' host_id IN(' . implode(',', $hostarray) . ')';
+			// Host id 0 does not exist: a filter without a usable id matches nothing.
+			$hostfilter .= ' host_id IN(' . implode(',', $host_ids ?: [0]) . ')';
 		}
 	}
 }
@@ -6163,64 +6167,39 @@ function syslog_manage_items($from_table, $to_table) {
 
 			$sql_sel = '';
 			$sql_dlt = '';
+			$where   = '';
+			$params  = [$remove['message']];
 
 			if ($remove['type'] == 'facility') {
-				if ($remove['method'] != 'del') {
-					$sql_sel = "SELECT seq
-						FROM `$syslogdb_default`.`$from_table`
-						WHERE facility_id IN
-							(SELECT distinct facility_id FROM `$syslogdb_default`.`syslog_facilities`
-							WHERE facility = " . db_qstr($remove['message']) . ')';
-				} else {
-					$sql_dlt = "DELETE FROM `$syslogdb_default`.`$from_table`
-						WHERE facility_id IN
-							(SELECT distinct facility_id FROM `$syslogdb_default`.`syslog_facilities`
-							WHERE facility = " . db_qstr($remove['message']) . ')';
-				}
+				$where = "facility_id IN
+					(SELECT distinct facility_id FROM `$syslogdb_default`.`syslog_facilities`
+					WHERE facility = ?)";
 			} elseif ($remove['type'] == 'host') {
-				if ($remove['method'] != 'del') {
-					$sql_sel = "SELECT seq
-						FROM `$syslogdb_default`.`$from_table`
-						WHERE host_id in
-							(SELECT distinct host_id FROM `$syslogdb_default`.`syslog_hosts`
-							WHERE host = " . db_qstr($remove['message']) . ')';
-				} else {
-					$sql_dlt = "DELETE FROM `$syslogdb_default`.`$from_table`
-						WHERE host_id in
-							(SELECT distinct host_id FROM `$syslogdb_default`.`syslog_hosts`
-							WHERE host = " . db_qstr($remove['message']) . ')';
-				}
+				$where = "host_id in
+					(SELECT distinct host_id FROM `$syslogdb_default`.`syslog_hosts`
+					WHERE host = ?)";
 			} elseif ($remove['type'] == 'messageb') {
-				if ($remove['method'] != 'del') {
-					$sql_sel = "SELECT seq FROM `$syslogdb_default`.`$from_table`
-						WHERE message LIKE " . db_qstr($remove['message'] . '%');
-				} else {
-					$sql_dlt = "DELETE FROM `$syslogdb_default`.`$from_table`
-						WHERE message LIKE " . db_qstr($remove['message'] . '%');
-				}
+				$where  = 'message LIKE ?';
+				$params = [$remove['message'] . '%'];
 			} elseif ($remove['type'] == 'messagec') {
-				if ($remove['method'] != 'del') {
-					$sql_sel = "SELECT seq FROM `$syslogdb_default`.`$from_table`
-						WHERE message LIKE " . db_qstr('%' . $remove['message'] . '%');
-				} else {
-					$sql_dlt = "DELETE FROM `$syslogdb_default`.`$from_table`
-						WHERE message LIKE " . db_qstr('%' . $remove['message'] . '%');
-				}
+				$where  = 'message LIKE ?';
+				$params = ['%' . $remove['message'] . '%'];
 			} elseif ($remove['type'] == 'messagee') {
+				$where  = 'message LIKE ?';
+				$params = ['%' . $remove['message']];
+			} elseif ($remove['type'] === 'sql') {
+				// The expression is the rule itself and has nothing to bind.
+				$where  = '(' . $remove['message'] . ')';
+				$params = [];
+			}
+
+			if ($where !== '') {
 				if ($remove['method'] != 'del') {
 					$sql_sel = "SELECT seq FROM `$syslogdb_default`.`$from_table`
-						WHERE message LIKE " . db_qstr('%' . $remove['message']);
+						WHERE $where";
 				} else {
 					$sql_dlt = "DELETE FROM `$syslogdb_default`.`$from_table`
-						WHERE message LIKE " . db_qstr('%' . $remove['message']);
-				}
-			} elseif ($remove['type'] === 'sql') {
-				if ($remove['method'] !== 'del') {
-					$sql_sel = "SELECT seq FROM `$syslogdb_default`.`$from_table`
-						WHERE (" . $remove['message'] . ')';
-				} else {
-					$sql_dlt = "DELETE FROM `$syslogdb_default`.`$from_table`
-						WHERE (" . $remove['message'] . ')';
+						WHERE $where";
 				}
 			}
 
@@ -6231,7 +6210,7 @@ function syslog_manage_items($from_table, $to_table) {
 				if ($sql_sel != '') {
 					$move_count = 0;
 					// first insert, then delete
-					$move_records = syslog_db_fetch_assoc($sql_sel);
+					$move_records = syslog_db_fetch_assoc_prepared($sql_sel, $params);
 					syslog_debug(sprintf('Found   %5s - Message(s)', cacti_sizeof($move_records)));
 
 					if (cacti_sizeof($move_records)) {
@@ -6300,7 +6279,7 @@ function syslog_manage_items($from_table, $to_table) {
 
 				if ($sql_dlt != '') {
 					// now delete the remainder that match
-					syslog_db_execute($sql_dlt);
+					syslog_db_execute_prepared($sql_dlt, $params);
 					$deleted = db_affected_rows($syslog_cnn);
 					$removed += $deleted;
 					$debugm   = sprintf('Deleted %5s Message(s)', $removed);
@@ -6624,9 +6603,12 @@ function syslog_alert_datetime_window_is_active(string $start, string $end, ?int
  */
 function syslog_alert_suppression_check(array $alert, string $hostname, array $matches): array {
 	$scope_key = $hostname !== '' ? $hostname : 'system';
-	$messages  = array_unique(array_map(static fn ($match) => (string) ($match['host'] ?? '') . "\n" . (string) ($match['message'] ?? ''), $matches));
+	// The sender chooses the message text, so each part is serialized with its
+	// length: text in one message cannot imitate a second match. 40 digits fit
+	// the column; a record from an older version only ends its window early.
+	$messages  = array_unique(array_map(static fn ($match) => serialize([(string) ($match['host'] ?? ''), (string) ($match['message'] ?? '')]), $matches));
 	sort($messages, SORT_STRING);
-	$dedup_hash     = sha1(implode("\n", $messages));
+	$dedup_hash     = substr(hash('sha256', serialize($messages)), 0, 40);
 	$cooldown_value = (int) ($alert['cooldown_minutes'] ?? -1);
 	$dedup_value    = (int) ($alert['deduplication_minutes'] ?? -1);
 	$cooldown       = $cooldown_value >= 0 ? $cooldown_value : (int) read_config_option('syslog_alert_cooldown_minutes');
@@ -9494,9 +9476,8 @@ function syslog_process_reports() {
 /**
  * syslog_get_report_sql - Return the SQL syntax for the report query
  *
- * Filter Builder reports are compiled to a parameterized WHERE clause whose
- * values are returned through $params; the other match types embed their
- * quoted value and leave $params empty.
+ * The match value is returned through $params for every type except a SQL
+ * expression, which is the rule itself.
  *
  * @param array<string, mixed> $report The report to process, passed by reference
  * @param array<int, mixed>    $params Set to the bind values of the returned SQL
@@ -9516,7 +9497,8 @@ function syslog_get_report_sql(&$report, &$params = [], string $source = '') {
 			FROM $source AS sl
 			INNER JOIN `$syslogdb_default`.`syslog_hosts` AS sh
 			ON sl.host_id = sh.host_id
-			WHERE message LIKE " . db_qstr($report['message'] . '%');
+			WHERE message LIKE ?";
+		$params = [$report['message'] . '%'];
 	}
 
 	if ($report['type'] == 'messagec') {
@@ -9524,7 +9506,8 @@ function syslog_get_report_sql(&$report, &$params = [], string $source = '') {
 			FROM $source AS sl
 			INNER JOIN `$syslogdb_default`.`syslog_hosts` AS sh
 			ON sl.host_id = sh.host_id
-			WHERE message LIKE " . db_qstr('%' . $report['message'] . '%');
+			WHERE message LIKE ?";
+		$params = ['%' . $report['message'] . '%'];
 	}
 
 	if ($report['type'] == 'messagee') {
@@ -9532,7 +9515,8 @@ function syslog_get_report_sql(&$report, &$params = [], string $source = '') {
 			FROM $source AS sl
 			INNER JOIN `$syslogdb_default`.`syslog_hosts` AS sh
 			ON sl.host_id = sh.host_id
-			WHERE message LIKE " . db_qstr('%' . $report['message']);
+			WHERE message LIKE ?";
+		$params = ['%' . $report['message']];
 	}
 
 	if ($report['type'] == 'host') {
@@ -9540,7 +9524,8 @@ function syslog_get_report_sql(&$report, &$params = [], string $source = '') {
 			FROM $source AS sl
 			INNER JOIN `$syslogdb_default`.`syslog_hosts` AS sh
 			ON sl.host_id = sh.host_id
-			WHERE sh.host = " . db_qstr($report['message']);
+			WHERE sh.host = ?";
+		$params = [$report['message']];
 	}
 
 	if ($report['type'] == 'facility') {
@@ -9548,7 +9533,8 @@ function syslog_get_report_sql(&$report, &$params = [], string $source = '') {
 			FROM $source AS sl
 			INNER JOIN `$syslogdb_default`.`syslog_facilities` AS sf
 			ON sl.facility_id = sf.facility_id
-			WHERE sf.facility = " . db_qstr($report['message']);
+			WHERE sf.facility = ?";
+		$params = [$report['message']];
 	}
 
 	if ($report['type'] == 'program') {
@@ -9556,7 +9542,8 @@ function syslog_get_report_sql(&$report, &$params = [], string $source = '') {
 			FROM $source AS sl
 			INNER JOIN `$syslogdb_default`.`syslog_programs` AS sp
 			ON sl.program_id = sp.program_id
-			WHERE sp.program = " . db_qstr($report['message']);
+			WHERE sp.program = ?";
+		$params = [$report['message']];
 	}
 
 	if ($report['type'] == 'filter') {

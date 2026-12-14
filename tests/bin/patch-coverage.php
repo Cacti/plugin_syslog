@@ -27,6 +27,12 @@
  * Exits 1 if coverage is below the threshold, 2 on bad input.
  */
 
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 if ($argc < 3) {
 	fwrite(STDERR, "usage: patch-coverage.php <clover.xml> <base-ref> [min-percent]\n");
 
