@@ -1,5 +1,12 @@
 <?php
 // Local command fixture: record delivery context without contacting a service.
+
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 file_put_contents($argv[1], json_encode([
 	'event' => getenv('SYSLOG_EVENT'),
 	'breach_id' => getenv('SYSLOG_BREACH_ID'),

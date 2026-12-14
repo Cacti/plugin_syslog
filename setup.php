@@ -344,9 +344,6 @@ function plugin_syslog_check_config(): bool {
 		}
 	}
 
-	require_once(__DIR__ . '/includes/settings.php');
-	syslog_upgrade_hook_module_paths();
-
 	return syslog_check_upgrade();
 }
 
@@ -356,9 +353,6 @@ function plugin_syslog_check_config(): bool {
  * @return bool Always false, the upgrade is handled by syslog_check_upgrade().
  */
 function plugin_syslog_upgrade(): bool {
-	require_once(__DIR__ . '/includes/settings.php');
-
-	syslog_upgrade_hook_module_paths();
 	syslog_check_upgrade();
 
 	return false;
@@ -1073,6 +1067,10 @@ function syslog_check_upgrade(bool $force = false, bool $record_version = true):
 	require_once(__DIR__ . '/includes/schema.php');
 	require_once(__DIR__ . '/includes/settings.php');
 
+	// Every upgrade entry point, cli/syslog_schema.php included, must move
+	// 4.x hooks off setup.php or processing stays stopped after the upgrade.
+	syslog_upgrade_hook_module_paths();
+
 	if (!syslog_connect()) {
 		return false;
 	}
@@ -1103,7 +1101,10 @@ function syslog_check_upgrade(bool $force = false, bool $record_version = true):
 	}
 	syslog_dashboard_seed_default();
 
-	db_execute_prepared('DELETE FROM plugin_hooks WHERE name = ? AND hook = ?', ['syslog', 'config_insert']);
+	// Hooks whose functions 5.x no longer registers, left behind by 4.x.
+	db_execute_prepared('DELETE FROM plugin_hooks WHERE name = ? AND hook IN (?, ?)', ['syslog', 'config_insert', 'top_graph_refresh']);
+	// 4.x never registered the settings page date picker hook.
+	api_plugin_register_hook('syslog', 'settings_bottom', 'syslog_settings_bottom', 'includes/settings.php', api_plugin_is_enabled('syslog'));
 
 	// don't let this script timeout
 	ini_set('max_execution_time', 0);
@@ -1581,4 +1582,13 @@ function syslog_rmtree(string $dir): bool {
 	}
 
 	return $ok;
+}
+
+// Cacti includes this file for 4.x hook rows that still name setup.php, then
+// skips the hook because its function now lives in includes/. Move the rows
+// (which loads the modules) so processing does not stop silently between a
+// file swap and the upgrade. CLI only: the poller fires first, and web
+// requests then use the moved rows without an extra query.
+if (PHP_SAPI === 'cli' && function_exists('db_fetch_assoc_prepared')) {
+	syslog_upgrade_hook_module_paths();
 }

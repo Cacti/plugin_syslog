@@ -120,6 +120,12 @@ if (!syslog_connect()) {
 	} else {
 		$GLOBALS['syslog_master_registered'] = true;
 
+		// Core caches column checks per request, so the second table pass
+		// below would re-add a column the first pass created.
+		if (!defined('IN_PLUGIN_INSTALL')) {
+			define('IN_PLUGIN_INSTALL', 1);
+		}
+
 		try {
 			// The table repair connecting would have run; a failure here is
 			// repaired again and reported by the full upgrade below.

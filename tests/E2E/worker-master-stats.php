@@ -6,7 +6,13 @@
 */
 
 // Run from the root of a disposable, installed Cacti instance.
-if (PHP_SAPI !== 'cli' || getenv('SYSLOG_WORKER_E2E') !== '1') {
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
+if (getenv('SYSLOG_WORKER_E2E') !== '1') {
 	exit(2);
 }
 
