@@ -537,7 +537,9 @@ The plugin declares `compat = 1.2.23` in `INFO`, so it needs Cacti 1.2.23 or
 later, and PHP 8.0 or later. Every non-test PHP file passes `php -l` on PHP 8.0
 and 8.1. The [Linux integration workflow](https://github.com/Cacti/plugin_syslog/blob/develop/.github/workflows/plugin-ci-workflow.yml)
 runs PHP 8.2 through 8.5 against Cacti `1.2.x` on MariaDB 11.8, including
-installation, plugin enablement, polling, and sample Syslog processing. PHP 8.6
+installation, plugin enablement, polling, and sample Syslog processing. A
+separate job runs the database regression scripts on MySQL 8.4; they skip only
+the MariaDB-only Aria and millisecond-timestamp cases there. PHP 8.6
 is a non-blocking experimental job. Use the PHP version required by your Cacti
 release even when the plugin's syntax supports an older interpreter.
 
@@ -1205,9 +1207,10 @@ php tests/bin/check-i18n-pot.php <base commit>
 php tests/bin/patch-coverage.php coverage/clover.xml <base commit> 100
 ```
 
-The same `SYSLOG_TEST_MYSQL_*` variables apply to
-`quality_must_fix_database_test.php` and `incoming_preservation_database_test.php`.
-The database tests need a MariaDB or MySQL account that can create databases.
+The same `SYSLOG_TEST_MYSQL_*` variables apply to every
+`tests/regression/*_database_test.php` script; `sh tests/bin/database-regressions.sh`
+runs them all, as CI does on MariaDB and on MySQL. The database tests need a
+MariaDB or MySQL account that can create databases.
 The Pest suite is run from the Cacti directory with
 `--configuration=plugins/syslog/phpunit.xml`, using the test dependencies
 installed by the CI setup action. The Playwright scripts in `tests/browser` are

@@ -89,6 +89,14 @@ jobs:
         # patch-coverage.php diffs against the base branch below.
         fetch-depth: 0
 
+    - name: Checkout Alarm Manager for the forwarding contract checks
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        repository: Cacti/plugin_alarmmanager
+        ref: 03222745095ff7bd6e33ff4f13040718ce827501
+        path: alarmmanager
+
     - name: Install PHP ${{ matrix.php }}
       uses: shivammathur/setup-php@5ce7e2e576dd15b63ab967b972e95cf477a3a6a0 # main (PHP 8.6 stable; after 2.40.0)
       with:
@@ -225,20 +233,27 @@ jobs:
       working-directory: ${{ github.workspace }}/cacti/plugins/syslog
 
     - name: Run Syslog database regression checks
-      run: |
-        php tests/regression/threshold_recovery_database_test.php
-        php tests/regression/quality_must_fix_database_test.php
-        php tests/regression/incoming_preservation_database_test.php
-        php tests/regression/transfer_dst_range_database_test.php
-        php tests/regression/partition_rebuild_database_test.php
-        php tests/regression/review_fixes_database_test.php
-        php tests/regression/review_fixes_paths_database_test.php
-        php tests/regression/master_claim_database_test.php registry
-        php tests/regression/master_claim_database_test.php named
+      run: sh tests/bin/database-regressions.sh
       working-directory: ${{ github.workspace }}/cacti/plugins/syslog
       env:
         SYSLOG_TEST_MYSQL_DSN: 'mysql:host=127.0.0.1;port=3306'
         SYSLOG_TEST_MYSQL_PASSWORD: cactiroot
+        SYSLOG_TEST_ALARMMANAGER_VALIDATOR: ${{ github.workspace }}/alarmmanager/includes/events.php
+
+    - name: Run Syslog regression checks
+      run: |
+        for test in admin_redirect alarm_filter_builder alarm_filter_new_rule_default alarm_filter_upgrade \
+          import_roundtrip panel_resize partition_observability removal_filter_builder rule_realm_upgrade \
+          rule_save_table_name status_storage threshold_alert_host; do
+          php "tests/regression/${test}_test.php"
+        done
+        php tests/regression/alarmmanager_forward_test.php ${{ github.workspace }}/alarmmanager/includes/events.php
+        for test in tests/regression/*.js; do
+          node "$test"
+        done
+      working-directory: ${{ github.workspace }}/cacti/plugins/syslog
+      env:
+        CACTI_PATH: ${{ github.workspace }}/cacti
 
     # Whole-file coverage is meaningless here: most of the plugin only runs
     # inside a live Cacti. What is enforceable is that a change covers the
@@ -372,6 +387,64 @@ jobs:
             exit 1
           fi
         fi
+
+  mysql-database-test:
+    name: MySQL 8.4 Database Regression Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      mysql:
+        image: mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+        env:
+          MYSQL_ROOT_PASSWORD: cactiroot
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+    - name: Checkout Cacti
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        repository: Cacti/cacti
+        ref: ${{ env.CACTI }}
+        path: cacti
+
+    - name: Checkout Syslog Plugin
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        path: cacti/plugins/syslog
+
+    - name: Checkout Alarm Manager for the forwarding contract checks
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        repository: Cacti/plugin_alarmmanager
+        ref: 03222745095ff7bd6e33ff4f13040718ce827501
+        path: alarmmanager
+
+    - name: Install PHP 8.4
+      uses: shivammathur/setup-php@5ce7e2e576dd15b63ab967b972e95cf477a3a6a0 # main (PHP 8.6 stable; after 2.40.0)
+      with:
+        php-version: '8.4'
+        extensions: intl, mysql, gmp, mbstring
+        coverage: none
+        ini-values: "date.timezone=America/New_York"
+
+    # The scripts skip only the MariaDB-only cases: Aria tables and millisecond timestamps.
+    - name: Run Syslog database regression checks on MySQL
+      run: sh tests/bin/database-regressions.sh
+      working-directory: ${{ github.workspace }}/cacti/plugins/syslog
+      env:
+        SYSLOG_TEST_MYSQL_DSN: 'mysql:host=127.0.0.1;port=3306'
+        SYSLOG_TEST_MYSQL_PASSWORD: cactiroot
+        SYSLOG_TEST_ALARMMANAGER_VALIDATOR: ${{ github.workspace }}/alarmmanager/includes/events.php
 
   result-theme-browser:
     runs-on: ubuntu-24.04

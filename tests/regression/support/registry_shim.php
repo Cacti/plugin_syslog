@@ -59,6 +59,8 @@ function registry_check(bool $ok, string $message): void {
 
 /** The processes table as Cacti before 1.2.32 created it; Cacti 1.2.32+ converts it on first use. */
 function registry_create_legacy_processes_table(): void {
+	// Cacti clears the zero-date modes from its session, which MySQL's default sql_mode sets.
+	$GLOBALS['pdo']->exec("SET SESSION sql_mode = REPLACE(REPLACE(@@SESSION.sql_mode, 'NO_ZERO_IN_DATE', ''), 'NO_ZERO_DATE', '')");
 	$GLOBALS['pdo']->exec('CREATE TABLE processes (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, pid INT UNSIGNED NOT NULL DEFAULT 0,
 		tasktype VARCHAR(20) NOT NULL DEFAULT \'\', taskname VARCHAR(40) NOT NULL DEFAULT \'\', taskid INT UNSIGNED NOT NULL DEFAULT 0,
 		timeout INT UNSIGNED DEFAULT 300, connection_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
