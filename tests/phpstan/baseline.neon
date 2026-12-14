@@ -1,0 +1,253 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Variable \$config might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: ../../cli/syslog_schema.php
+
+		-
+			message: '#^Function syslog_db_replace\(\) never returns false so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: ../../includes/database.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between array\{\}\|array\{0\: non\-empty\-string, 1\: string, database\: string, 2\: string, table\: non\-empty\-string, 3\: non\-empty\-string\} and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../includes/database.php
+
+		-
+			message: '#^Function cacti_process_signalable not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: ../../includes/functions.php
+
+		-
+			message: '#^Function syslog_partition_create\(\) never assigns null to &\$reason so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: ../../includes/functions.php
+
+		-
+			message: '#^Function syslog_process_alerts\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: ../../includes/functions.php
+
+		-
+			message: '#^Function syslog_process_alerts\(\) has parameter \$max_seq with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: ../../includes/functions.php
+
+		-
+			message: '#^Function syslog_search_time_presets\(\) should return array\{last\: array\<string, string\>, during\: array\<string, string\>\} but returns array\{last\: array\{1800\: string, 3600\: string, 7200\: string, 14400\: string, 21600\: string, 43200\: string, 86400\: string, 172800\: string, \.\.\.\}, during\: array\{day_shift\: string, this_day\: string, this_week\: string, this_month\: string, this_year\: string, previous_day\: string, previous_week\: string, previous_month\: string, \.\.\.\}\}\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../includes/functions.php
+
+		-
+			message: '#^Function syslog_threshold_accept_central\(\) has parameter \$central with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: ../../includes/functions.php
+
+		-
+			message: '#^Function syslog_threshold_replication_states\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: ../../includes/functions.php
+
+		-
+			message: '#^Function syslog_update_reference_tables\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: ../../includes/functions.php
+
+		-
+			message: '#^Function syslog_update_reference_tables\(\) has parameter \$max_seq with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: ../../includes/functions.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../includes/functions.php
+
+		-
+			message: '#^Parameter \#10 \$headers of function mailer expects array\|null, string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../includes/functions.php
+
+		-
+			message: '#^Parameter &\$report by\-ref type of function syslog_get_report_sql\(\) expects array\<string, mixed\>, array given\.$#'
+			identifier: parameterByRef.type
+			count: 1
+			path: ../../includes/functions.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: ../../includes/functions.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../includes/functions.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../includes/functions.php
+
+		-
+			message: '#^Left side of \|\| is always false\.$#'
+			identifier: booleanOr.leftAlwaysFalse
+			count: 1
+			path: ../../includes/installer.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: ../../includes/installer.php
+
+		-
+			message: '#^Offset ''name'' on array\{name\: string, passwd\: string, uid\: int, gid\: int, gecos\: string, dir\: string, shell\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../includes/installer.php
+
+		-
+			message: '#^Parameter \#3 \$syslog_exists of function syslog_confirm_button expects int, bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../includes/installer.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../includes/utilities.php
+
+		-
+			message: '#^Parameter &\$params by\-ref type of method Cacti\\Syslog\\QueryBuilder\:\:compileConditions\(\) expects array\<int, string\>, array given\.$#'
+			identifier: parameterByRef.type
+			count: 1
+			path: ../../lib/QueryBuilder.php
+
+		-
+			message: '#^Function syslog_status_format_bytes\(\) has parameter \$bytes with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: ../../lib/syslog_status.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between float\|int and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../lib/syslog_status.php
+
+		-
+			message: '#^Parameter \#1 \$syslog_exists of function syslog_execute_update expects int, bool given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../setup.php
+
+		-
+			message: '#^Parameter \#1 \$syslog_exists of function syslog_install_advisor expects int, bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../setup.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 3
+			path: ../../syslog.php
+
+		-
+			message: '#^Function api_syslog_alert_save\(\) has parameter \$alarm_destination with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: ../../syslog_alerts.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-empty\-array\<string, array\<string, mixed\>\> and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../syslog_alerts.php
+
+		-
+			message: '#^Variable \$config might not be defined\.$#'
+			identifier: variable.undefined
+			count: 3
+			path: ../../syslog_batch_transfer.php
+
+		-
+			message: '#^Parameter \#2 \$id of function form_checkbox_cell expects string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../syslog_dashboards.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-empty\-array\<string, array\<string, mixed\>\> and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../syslog_dashboards.php
+
+		-
+			message: '#^Variable \$title might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../syslog_dashboards.php
+
+		-
+			message: '#^Variable \$usernames in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.variable
+			count: 1
+			path: ../../syslog_dashboards.php
+
+		-
+			message: '#^Parameter \#2 \$id of function form_checkbox_cell expects string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../syslog_recommendations.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-empty\-array\<string, array\<string, mixed\>\> and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../syslog_removal.php
+
+		-
+			message: '#^Variable \$removal in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.variable
+			count: 1
+			path: ../../syslog_removal.php
+
+		-
+			message: '#^Variable \$report in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.variable
+			count: 1
+			path: ../../syslog_reports.php
+
+		-
+			message: '#^Parameter \#2 \$id of function form_checkbox_cell expects string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../syslog_saved_searches.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-empty\-array\<string, array\<string, mixed\>\> and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../syslog_saved_searches.php
