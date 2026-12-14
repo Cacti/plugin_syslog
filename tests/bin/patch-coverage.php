@@ -288,6 +288,12 @@ if ($unmeasured !== []) {
 	print "Changed production PHP files absent from Clover:\n  " . implode("\n  ", $unmeasured) . "\n";
 }
 
+// Annotate the pull request, so a change the gate cannot measure is not taken for a covered one.
+foreach (array_intersect($unmeasured, $unmeasured_allowlist) as $file) {
+	printf("::warning file=%s,title=Not measured by the coverage gate::%d changed line(s) in %s are not measured; check by hand that tests cover them.\n",
+		$file, count($changed[$file]), $file);
+}
+
 if ($unexpected_unmeasured !== []) {
 	print "FAIL: changed production PHP files are not measured or allowlisted:\n  "
 		. implode("\n  ", $unexpected_unmeasured) . "\n";
@@ -296,7 +302,9 @@ if ($unexpected_unmeasured !== []) {
 }
 
 if ($total === 0) {
-	print "Patch coverage: no measured lines changed.\n";
+	print $unmeasured === []
+		? "Patch coverage: no measured lines changed.\n"
+		: "Patch coverage: no measured lines changed; every changed production line is in a file the gate does not measure.\n";
 
 	exit(0);
 }
