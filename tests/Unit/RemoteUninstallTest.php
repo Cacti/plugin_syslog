@@ -22,28 +22,33 @@
  +-------------------------------------------------------------------------+
 */
 
-it('drops all remote plugin tables only for a full uninstall on the main poller', function ($method, $poller, $expected) {
+it('drops all remote plugin tables and settings only for a full uninstall on the main poller', function ($method, $poller, $expected, $settings) {
 	$setup = plugin_test_read_source('setup.php');
 	preg_match('/^function plugin_syslog_uninstall\(\): void \{.*?^\}/ms', $setup, $match);
 	$body = str_replace('__DIR__', var_export(dirname(__DIR__, 2), true), $match[0]);
-	$script = '<?php ' . '$config = ["poller_id" => ' . $poller . ']; $syslogdb_default = "syslogdb"; $drops = [];' .
+	$script = '<?php ' . '$config = ["poller_id" => ' . $poller . ']; $syslogdb_default = "syslogdb"; $drops = []; $settings = [];' .
 		'function syslog_determine_config() {} function syslog_connect() {} ' .
 		'function isset_request_var($name) { return $name === "uninstall_method"; } ' .
 		'function get_nfilter_request_var($name) { return ' . var_export($method, true) . '; } ' .
-		'function syslog_db_execute($sql) { return true; } function db_execute_prepared($sql, $params = []) { return true; } ' .
+		'function syslog_db_execute($sql) { return true; } ' .
+		'function db_execute_prepared($sql, $params = [], $log = true, $conn = false) { if (str_contains($sql, "settings WHERE name LIKE")) { $GLOBALS["settings"][] = [$sql, $params, $conn]; } return true; } ' .
+		'function db_fetch_assoc($sql) { return [["id" => 3]]; } function poller_connect_to_remote($id) { return "remote-" . $id; } ' .
 		'function api_plugin_drop_remote_table($table) { $GLOBALS["drops"][] = $table; } ' .
-		$body . ' plugin_syslog_uninstall(); echo json_encode($drops);';
+		$body . ' plugin_syslog_uninstall(); echo json_encode([$drops, $settings]);';
 	$file = tempnam(sys_get_temp_dir(), 'syslog-uninstall-');
 	try {
 		file_put_contents($file, $script);
 		exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($file), $output, $status);
 		expect($status)->toBe(0)
-			->and(json_decode(implode("\n", $output), true))->toBe($expected);
+			->and(json_decode(implode("\n", $output), true))->toBe([$expected, $settings]);
 	} finally {
 		unlink($file);
 	}
 })->with([
-	['all', 1, ['syslog', 'syslog_removed', 'syslog_programs', 'syslog_status', 'syslog_device_rule', 'syslog_recommendations', 'syslog_alert_counts', 'syslog_alert_suppression', 'syslog_threshold_state', 'syslog_threshold_messages', 'syslog_incoming', 'syslog_threshold_recovery_queue', 'syslog_alert', 'syslog_remove', 'syslog_reports', 'syslog_facilities', 'syslog_statistics', 'syslog_host_facilities', 'syslog_priorities', 'syslog_logs', 'syslog_hosts', 'syslog_saved_searches', 'syslog_dashboard_panels', 'syslog_dashboards', 'syslog_dashboards_perm', 'syslog_saved_searches_perm', 'syslog_replication_output', 'syslog_replication_receipts', 'syslog_replication_collectors', 'syslog_replication_recovery']],
-	['data', 1, []],
-	['all', 2, []],
+	['all', 1, ['syslog', 'syslog_removed', 'syslog_programs', 'syslog_status', 'syslog_device_rule', 'syslog_recommendations', 'syslog_alert_counts', 'syslog_alert_suppression', 'syslog_threshold_state', 'syslog_threshold_messages', 'syslog_incoming', 'syslog_threshold_recovery_queue', 'syslog_alert', 'syslog_remove', 'syslog_reports', 'syslog_facilities', 'syslog_statistics', 'syslog_host_facilities', 'syslog_priorities', 'syslog_logs', 'syslog_hosts', 'syslog_saved_searches', 'syslog_dashboard_panels', 'syslog_dashboards', 'syslog_dashboards_perm', 'syslog_saved_searches_perm', 'syslog_replication_output', 'syslog_replication_receipts', 'syslog_replication_collectors', 'syslog_replication_recovery'], [
+		['DELETE FROM settings WHERE name LIKE ?', ['syslog\\_%'], false],
+		['DELETE FROM settings WHERE name LIKE ?', ['syslog\\_%'], 'remote-3'],
+	]],
+	['data', 1, [], []],
+	['all', 2, [], []],
 ]);

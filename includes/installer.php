@@ -539,6 +539,34 @@ function syslog_install_advisor(int $syslog_exists, array $submitted_options = [
 }
 
 /**
+ * Remove every Syslog setting from the Main and enabled Remote Data Collectors.
+ *
+ * Leftover options and processing cursors would otherwise silently configure
+ * a later reinstall. Cacti's settings replication never deletes remote rows.
+ *
+ * @return void
+ */
+function syslog_uninstall_remove_settings(): void {
+	global $config;
+
+	if (!function_exists('poller_connect_to_remote')) {
+		include_once($config['base_path'] . '/lib/poller.php');
+	}
+
+	db_execute_prepared('DELETE FROM settings WHERE name LIKE ?', ['syslog\\_%']);
+
+	$pollers = db_fetch_assoc('SELECT id FROM poller WHERE id > 1 AND disabled = ""');
+
+	foreach (is_array($pollers) ? $pollers : [] as $poller) {
+		$rcnn_id = poller_connect_to_remote($poller['id']);
+
+		if ($rcnn_id !== false) {
+			db_execute_prepared('DELETE FROM settings WHERE name LIKE ?', ['syslog\\_%'], false, $rcnn_id);
+		}
+	}
+}
+
+/**
  * Display the uninstall advisor form.
  *
  * @return void

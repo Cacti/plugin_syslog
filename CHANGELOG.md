@@ -6,6 +6,7 @@
 
 --- develop ---
 
+* issue: Remove Everything uninstall now also deletes the Syslog settings on the Main and Remote Data Collectors, so a reinstall no longer inherits old options and processing cursors
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
 
 --- 5.0.1 ---
