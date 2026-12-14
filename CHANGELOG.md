@@ -6,6 +6,7 @@
 
 --- develop ---
 
+* issue: Fix Strip Domains: trim each listed domain, remove only the matching trailing domain instead of everything after the first dot, stop matching look-alike names such as notexample.com, and ignore empty entries that stripped every host
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
 
 --- 5.0.1 ---

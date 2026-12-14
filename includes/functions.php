@@ -7942,19 +7942,24 @@ function syslog_strip_incoming_programs(int $max_seq): bool {
 function syslog_strip_incoming_domains($max_seq) {
 	global $syslogdb_default;
 
-	$syslog_domains = read_config_option('syslog_domains');
+	foreach (explode(',', (string) read_config_option('syslog_domains')) as $domain) {
+		$domain = trim($domain, " \t.");
 
-	if ($syslog_domains != '') {
-		$domains = explode(',', trim($syslog_domains));
-
-		foreach ($domains as $domain) {
-			syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_incoming`
-				SET host = SUBSTRING_INDEX(host, '.', 1)
-				WHERE host LIKE ?
-				AND `status` = 1
-				AND `seq` <= ?",
-				['%' . $domain, $max_seq]);
+		if ($domain === '') {
+			continue;
 		}
+
+		// Remove only a whole trailing ".domain" so subdomains and look-alike names survive.
+		$suffix = '.' . $domain;
+		$length = mb_strlen($suffix);
+
+		syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_incoming`
+			SET host = LEFT(host, CHAR_LENGTH(host) - ?)
+			WHERE RIGHT(host, ?) = ?
+			AND CHAR_LENGTH(host) > ?
+			AND `status` = 1
+			AND `seq` <= ?",
+			[$length, $length, $suffix, $length, $max_seq]);
 	}
 }
 
