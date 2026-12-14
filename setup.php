@@ -307,6 +307,8 @@ function plugin_syslog_uninstall(): void {
 				] as $table) {
 					api_plugin_drop_remote_table($table);
 				}
+
+				syslog_uninstall_remove_settings();
 			}
 		} else {
 			syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog`");
