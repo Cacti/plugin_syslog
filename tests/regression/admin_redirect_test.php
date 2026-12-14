@@ -2,6 +2,12 @@
 // Native submissions must return to a complete Cacti page, not an AJAX fragment.
 namespace SyslogAdminRedirectTest;
 
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 class Redirect extends \RuntimeException {}
 function header($value) { throw new Redirect($value); }
 function __($text, ...$args) { return $text; }

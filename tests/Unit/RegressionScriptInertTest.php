@@ -104,11 +104,25 @@ it('answers 404 with an empty body when requested over the web', function ($dire
 
 	expect($status)->toBe(404)
 		->and($body)->toBe('');
-})->with([
-	'database checks'      => ['regression', 'review_fixes_database_test.php'],
-	'database path checks' => ['regression', 'review_fixes_paths_database_test.php'],
-	'live pipeline checks' => ['regression', 'live_pipeline_test.php'],
-	'shared setup'         => ['regression/support', 'database_shim.php'],
-	'coverage report'      => ['bin', 'coverage-report.php'],
-	'coverage prepend'     => ['bin', 'coverage-prepend.php'],
-]);
+})->with(function () {
+	$root  = dirname(__DIR__) . '/';
+	$files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
+	$cases = [];
+
+	foreach ($files as $file) {
+		$path = substr($file->getPathname(), strlen($root));
+
+		// Pest files need the Pest runner, and index.php only redirects.
+		if ($file->getExtension() === 'php' && $path !== 'index.php' && !preg_match('~^(Unit|Security)/~', $path)) {
+			$cases[$path] = [dirname($path), basename($path)];
+		}
+	}
+
+	ksort($cases);
+
+	return $cases;
+});
+
+it('denies web access to the whole tests directory on Apache', function () {
+	expect((string) file_get_contents(dirname(__DIR__) . '/.htaccess'))->toContain('Require all denied')->toContain('Deny from all');
+});

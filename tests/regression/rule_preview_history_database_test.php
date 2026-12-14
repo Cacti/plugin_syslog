@@ -1,5 +1,12 @@
 <?php
 // Uses only an explicitly supplied disposable MariaDB instance.
+
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 $socket = getenv('SYSLOG_TEST_MYSQL_SOCKET');
 $dsn = $socket ? 'mysql:unix_socket=' . $socket : getenv('SYSLOG_TEST_MYSQL_DSN');
 if (!$dsn) { fwrite(STDERR, "Set SYSLOG_TEST_MYSQL_SOCKET or SYSLOG_TEST_MYSQL_DSN.\n"); exit(2); }

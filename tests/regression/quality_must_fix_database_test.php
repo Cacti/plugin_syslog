@@ -22,6 +22,12 @@
  +-------------------------------------------------------------------------+
 */
 
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 // Use only an explicitly supplied disposable server, as in the recovery fixture.
 $dsn = getenv('SYSLOG_TEST_MYSQL_DSN');
 if (!$dsn) {

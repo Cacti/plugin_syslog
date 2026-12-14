@@ -2,6 +2,13 @@
 /** SQLite fixture for preserving Syslog grants while retiring the umbrella realm.
  * Run: php tests/regression/rule_realm_upgrade_test.php
  */
+
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 require dirname(__DIR__, 2) . '/setup.php';
 
 $db = new PDO('sqlite::memory:');

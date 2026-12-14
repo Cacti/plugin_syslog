@@ -1,5 +1,12 @@
 <?php
 // Render the real message-row markup with marked, unmarked, and grouped fixtures.
+
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 require dirname(__DIR__) . '/bootstrap-unit.php';
 syslog_load_plugin_source('includes/functions.php');
 syslog_load_plugin_source('includes/recommendations.php');

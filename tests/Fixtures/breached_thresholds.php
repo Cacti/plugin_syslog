@@ -1,4 +1,10 @@
 <?php
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 require dirname(__DIR__) . '/bootstrap-unit.php';
 syslog_load_plugin_source('lib/syslog_thresholds.php');
 $config['url_path'] = '/cacti/';
