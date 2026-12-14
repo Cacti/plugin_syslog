@@ -1,0 +1,67 @@
+<?php
+/*
+ +-------------------------------------------------------------------------+
+ | Copyright (C) 2004-2026 The Cacti Group                                 |
+ +-------------------------------------------------------------------------+
+ | Cacti: The Complete RRDTool-based Graphing Solution                     |
+ +-------------------------------------------------------------------------+
+*/
+
+afterEach(function () {
+	syslog_test_reset_globals();
+});
+
+/**
+ * Run one rule import with an existing row for 'known-hash' (id 9) and return the saved rows.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function rule_import_id_run(string $file, string $function, string $payload): array {
+	syslog_load_plugin_source('includes/functions.php');
+	$GLOBALS['syslogdb_default']    = 'syslogdb';
+	$GLOBALS['config']['poller_id'] = 1;
+	$GLOBALS['request']['import_text'] = $payload;
+
+	$import = syslog_test_extract_function($file, $function);
+
+	test_override('db_fetch_assoc_prepared', static fn($sql) => str_contains($sql, 'plugin_realms') ? [['id' => 2]] : []);
+	test_override('syslog_db_column_exists', static fn() => true);
+	test_override('syslog_db_fetch_cell_prepared', static fn($sql, $params) => ($params[0] ?? '') === 'known-hash' ? 9 : false);
+	test_override('syslog_db_fetch_assoc_prepared', static fn() => []);
+
+	$saved = [];
+
+	test_override('sql_save', function ($row) use (&$saved) {
+		$saved[] = $row;
+
+		return 1;
+	});
+
+	$import();
+
+	return $saved;
+}
+
+it('does not let an imported removal rule choose the row id', function () {
+	$saved = rule_import_id_run('syslog_removal.php', 'removal_import', json_encode(['version' => 1, 'table' => 'syslog_remove', 'templates' => [[
+		'hash' => 'known-hash', 'id' => 77, 'name' => 'Imported', 'type' => 'messagec', 'message' => 'noise', 'method' => 'del',
+	]]]));
+
+	expect($saved)->toHaveCount(1)
+		->and((int) $saved[0]['id'])->toBe(9);
+});
+
+it('does not let an imported report choose the row id', function () {
+	if (!function_exists('xml2array')) {
+		// Cacti core's lib/xml.php shape: template element => [column => value].
+		function xml2array($xml) {
+			return json_decode(json_encode(simplexml_load_string($xml)), true);
+		}
+	}
+
+	$saved = rule_import_id_run('syslog_reports.php', 'report_import', '<templates><template1><hash>known-hash</hash><id>77</id>'
+		. '<name>Imported</name><type>messagec</type><message>noise</message><timespan>86400</timespan></template1></templates>');
+
+	expect($saved)->toHaveCount(1)
+		->and((int) $saved[0]['id'])->toBe(9);
+});

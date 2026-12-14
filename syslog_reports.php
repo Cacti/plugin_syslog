@@ -1027,6 +1027,9 @@ function report_import(): void {
 			if (cacti_sizeof($contents)) {
 				foreach ($contents as $name => $value) {
 					switch($name) {
+						case 'id':
+							// The row to update is chosen by hash, never by the file.
+							break;
 						case 'hash':
 							// See if the hash exists, if it does, update the alert
 							$found = syslog_db_fetch_cell_prepared('SELECT id
