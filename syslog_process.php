@@ -507,7 +507,7 @@ syslog_postprocess_tables();
 if ($config['poller_id'] <= 1) {
 	require_once(__DIR__ . '/includes/processing.php');
 
-	syslog_push_rules();
+	syslog_flag_rule_sync();
 }
 
 // State is derived from Cacti reachability plus the plugin-owned outbox. One
