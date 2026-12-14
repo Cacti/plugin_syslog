@@ -261,46 +261,6 @@ it('skips a report with no email address instead of failing the poller run', fun
 	'saved with only spaces'      => ['  '],
 ]);
 
-it('counts a report as sent only when the mailer accepts it', function (string $error, int $sent) {
-	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
-	$GLOBALS['forcer']              = true;
-
-	test_override('read_config_option', static fn ($key) => $key === 'syslog_html' ? 'on' : '');
-	test_override('syslog_db_fetch_assoc', static fn () => [[
-		'id' => 12, 'name' => 'Refused', 'type' => 'messageb', 'message' => 'core', 'timepart' => 0, 'lastsent' => 0,
-		'timespan' => 3600, 'email' => 'ops;noc', 'body' => '', 'notify' => 0
-	]]);
-	test_override('syslog_db_fetch_assoc_prepared', static fn () => [['host' => 'sw1', 'logtime' => '2026-01-01 00:00:00', 'message' => 'core down']]);
-
-	$updates = [];
-	test_override('syslog_db_execute_prepared', function ($sql) use (&$updates) {
-		$updates[] = $sql;
-
-		return true;
-	});
-	test_override('mailer', static fn () => $error);
-
-	// The send time still moves on, so a bad address is not retried every poll; the mailer logs why it failed.
-	expect(syslog_process_reports())->toBe(['total_reports' => 1, 'sent_reports' => $sent])
-		->and(implode("\n", $updates))->toContain('SET lastsent = ?');
-})->with([
-	'accepted' => ['', 1],
-	'refused'  => ['Invalid address:  (to): ops;noc', 0],
-]);
-
-it('reports a failure when any part of an alert or report mail is refused', function (array $results, bool $expected) {
-	test_override('read_config_option', static fn () => '');
-	test_override('mailer', function () use (&$results) {
-		return array_shift($results);
-	});
-
-	expect(syslog_sendemail('sms@5551234, ops@example.com', ['cacti@example.com', 'Cacti'], 'Subject', 'Body', 'SMS'))->toBe($expected);
-})->with([
-	'both accepted'    => [['', ''], true],
-	'SMS refused'      => [['SMS gateway refused', ''], false],
-	'email refused'    => [['', 'Invalid address'], false],
-]);
-
 it('retries a failed first report run on the next unforced poll', function () {
 	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
 	$GLOBALS['forcer']              = false;
@@ -347,3 +307,43 @@ it('retries a failed first report run on the next unforced poll', function () {
 		->and($lastsent)->toBe($first)
 		->and(implode("\n", $logged))->toContain("Report 'Broken' query failed");
 });
+
+it('counts a report as sent only when the mailer accepts it', function (string $error, int $sent) {
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['forcer']              = true;
+
+	test_override('read_config_option', static fn ($key) => $key === 'syslog_html' ? 'on' : '');
+	test_override('syslog_db_fetch_assoc', static fn () => [[
+		'id' => 12, 'name' => 'Refused', 'type' => 'messageb', 'message' => 'core', 'timepart' => 0, 'lastsent' => 0,
+		'timespan' => 3600, 'email' => 'ops;noc', 'body' => '', 'notify' => 0
+	]]);
+	test_override('syslog_db_fetch_assoc_prepared', static fn () => [['host' => 'sw1', 'logtime' => '2026-01-01 00:00:00', 'message' => 'core down']]);
+
+	$updates = [];
+	test_override('syslog_db_execute_prepared', function ($sql) use (&$updates) {
+		$updates[] = $sql;
+
+		return true;
+	});
+	test_override('mailer', static fn () => $error);
+
+	// The send time still moves on, so a bad address is not retried every poll; the mailer logs why it failed.
+	expect(syslog_process_reports())->toBe(['total_reports' => 1, 'sent_reports' => $sent])
+		->and(implode("\n", $updates))->toContain('SET lastsent = ?');
+})->with([
+	'accepted' => ['', 1],
+	'refused'  => ['Invalid address:  (to): ops;noc', 0],
+]);
+
+it('reports a failure when any part of an alert or report mail is refused', function (array $results, bool $expected) {
+	test_override('read_config_option', static fn () => '');
+	test_override('mailer', function () use (&$results) {
+		return array_shift($results);
+	});
+
+	expect(syslog_sendemail('sms@5551234, ops@example.com', ['cacti@example.com', 'Cacti'], 'Subject', 'Body', 'SMS'))->toBe($expected);
+})->with([
+	'both accepted'    => [['', ''], true],
+	'SMS refused'      => [['SMS gateway refused', ''], false],
+	'email refused'    => [['', 'Invalid address'], false],
+]);
