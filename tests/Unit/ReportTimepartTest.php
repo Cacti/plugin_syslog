@@ -35,9 +35,8 @@ it('stores seconds with a 0 default on install and converts old rows on upgrade'
 		->toBeLessThan(strpos($check_upgrade, "['name' => 'timepart'"));
 });
 
-it('converts imported HH:MM send times and processes old rows without warnings', function () {
-	expect(plugin_test_read_source('syslog_reports.php'))->toContain("\$save['timepart'] = syslog_report_timepart_seconds(\$value);")
-		->toContain("\$syslog_times[\$timepart] ?? gmdate('H:i', \$timepart)");
+it('shows and processes old rows through the same conversion', function () {
+	expect(plugin_test_read_source('syslog_reports.php'))->toContain("\$syslog_times[\$timepart] ?? gmdate('H:i', \$timepart)");
 	expect(plugin_test_read_source('includes/functions.php'))
 		->toContain("\$base_start_time = syslog_report_timepart_seconds(\$report['timepart']);");
 });

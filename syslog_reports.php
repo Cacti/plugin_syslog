@@ -1021,48 +1021,11 @@ function report_import(): void {
 
 	if (is_array($xml_array) && cacti_sizeof($xml_array)) {
 		foreach ($xml_array as $template => $contents) {
-			$tname = '';
-			$save  = [];
+			$save  = syslog_rule_import_row('syslog_reports', $contents);
+			$tname = $save['name'] ?? '';
 
-			if (cacti_sizeof($contents)) {
-				foreach ($contents as $name => $value) {
-					switch($name) {
-						case 'id':
-							// The row to update is chosen by hash, never by the file.
-							break;
-						case 'hash':
-							// See if the hash exists, if it does, update the alert
-							$found = syslog_db_fetch_cell_prepared('SELECT id
-							FROM syslog_reports
-							WHERE hash = ?',
-								[$value]);
-
-							if (!empty($found)) {
-								$save['hash'] = $value;
-								$save['id']   = $found;
-							} else {
-								$save['hash'] = $value;
-								$save['id']   = 0;
-							}
-
-							break;
-						case 'name':
-							$tname        = $value;
-							$save['name'] = $value;
-
-							break;
-						case 'timepart':
-							$save['timepart'] = syslog_report_timepart_seconds($value);
-
-							break;
-						default:
-							if (syslog_db_column_exists('syslog_reports', $name)) {
-								$save[$name] = $value;
-							}
-
-							break;
-					}
-				}
+			if (isset($save['timepart'])) {
+				$save['timepart'] = syslog_report_timepart_seconds($save['timepart']);
 			}
 
 			if (syslog_rule_save_refused('syslog_reports', $save['id'] ?? 0, $save)) {

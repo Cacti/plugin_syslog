@@ -1523,6 +1523,31 @@ function syslog_rule_change_allowed(string $table, $id, array $save): bool {
  *
  * @return bool True if the save must not proceed.
  */
+/**
+ * Map one imported rule to the row to save. The row to update is chosen by
+ * hash, never by an id in the file; other elements are kept when they name a
+ * column of the table.
+ *
+ * @param string $table    syslog_alert, syslog_remove or syslog_reports.
+ * @param mixed  $contents One imported rule.
+ *
+ * @return array<string, mixed>
+ */
+function syslog_rule_import_row(string $table, $contents): array {
+	$save = ['id' => 0];
+
+	foreach (is_array($contents) ? $contents : [] as $name => $value) {
+		if ($name === 'hash') {
+			$save['hash'] = $value;
+			$save['id']   = (int) syslog_db_fetch_cell_prepared("SELECT id FROM $table WHERE hash = ?", [$value]);
+		} elseif ($name !== 'id' && syslog_db_column_exists($table, $name)) {
+			$save[$name] = $value;
+		}
+	}
+
+	return $save;
+}
+
 function syslog_rule_save_refused(string $table, $id, array $save): bool {
 	if (!syslog_rule_change_allowed($table, $id, $save)) {
 		syslog_raise_text_message('syslog_rule_privileged', __('Only users with both the Syslog Administration and Cacti Settings permissions can save SQL Expression rules or change alert commands.', 'syslog'), MESSAGE_LEVEL_ERROR);

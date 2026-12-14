@@ -1408,45 +1408,8 @@ function alert_import(): void {
 
 	if ($import_array !== false && cacti_sizeof($import_array)) {
 		foreach ($import_array as $template => $contents) {
-			$save  = ['id' => 0];
-			$tname = '';
-
-			if (cacti_sizeof($contents)) {
-				foreach ($contents as $name => $value) {
-					switch($name) {
-						case 'id':
-							// The row to update is chosen by hash, never by the file.
-							break;
-						case 'hash':
-							// See if the hash exists, if it does, update the alert
-							$found = syslog_db_fetch_cell_prepared('SELECT id
-							FROM syslog_alert
-							WHERE hash = ?',
-								[$value]);
-
-							if (!empty($found)) {
-								$save['hash'] = $value;
-								$save['id']   = $found;
-							} else {
-								$save['hash'] = $value;
-								$save['id']   = 0;
-							}
-
-							break;
-						case 'name':
-							$tname        = $value;
-							$save['name'] = $value;
-
-							break;
-						default:
-							if (syslog_db_column_exists('syslog_alert', $name)) {
-								$save[$name] = $value;
-							}
-
-							break;
-					}
-				}
-			}
+			$save  = syslog_rule_import_row('syslog_alert', $contents);
+			$tname = $save['name'] ?? '';
 
 			$save['alarm_destination'] = $save['alarm_destination'] ?? 'syslog';
 			if (!in_array($save['alarm_destination'], ['syslog', 'alarmmanager'], true)) {

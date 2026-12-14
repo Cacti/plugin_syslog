@@ -51,7 +51,7 @@ it('does not let an imported removal rule choose the row id', function () {
 		->and((int) $saved[0]['id'])->toBe(9);
 });
 
-it('does not let an imported report choose the row id', function () {
+it('does not let an imported report choose the row id, and converts an HH:MM send time', function () {
 	if (!function_exists('xml2array')) {
 		// Cacti core's lib/xml.php shape: template element => [column => value].
 		function xml2array($xml) {
@@ -60,8 +60,19 @@ it('does not let an imported report choose the row id', function () {
 	}
 
 	$saved = rule_import_id_run('syslog_reports.php', 'report_import', '<templates><template1><hash>known-hash</hash><id>77</id>'
-		. '<name>Imported</name><type>messagec</type><message>noise</message><timespan>86400</timespan></template1></templates>');
+		. '<name>Imported</name><type>messagec</type><message>noise</message><timespan>86400</timespan><timepart>13:30</timepart></template1></templates>');
 
 	expect($saved)->toHaveCount(1)
-		->and((int) $saved[0]['id'])->toBe(9);
+		->and((int) $saved[0]['id'])->toBe(9)
+		->and($saved[0]['timepart'])->toBe(48600);
+});
+
+it('inserts an imported rule without a hash as a new row', function () {
+	$saved = rule_import_id_run('syslog_removal.php', 'removal_import', json_encode(['version' => 1, 'table' => 'syslog_remove', 'templates' => [[
+		'id' => 77, 'name' => 'No hash', 'type' => 'messagec', 'message' => 'noise', 'method' => 'del',
+	]]]));
+
+	expect($saved)->toHaveCount(1)
+		->and($saved[0]['id'])->toBe(0)
+		->and($saved[0]['name'])->toBe('No hash');
 });
