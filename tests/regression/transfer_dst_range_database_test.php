@@ -74,6 +74,17 @@ try {
 	check(syslog_incoming_to_syslog(2)['success'], 'The transfer succeeds');
 	check(table_count('syslog') === 2, 'No second copy is archived of a row already archived in the repeated hour');
 	check(table_count('syslog_incoming') === 0, 'Both archived rows are removed from incoming');
+
+	// A row kept for a transfer retry (status 2) was archived before its delete failed, hours before this batch.
+	$pdo->exec("SET time_zone = '+00:00'");
+	run_sql("INSERT INTO syslog_incoming (seq, status, logtime, host, program, message) VALUES
+		(3, 2, '2026-11-01 04:10:00', 'router', 'app', 'kept for retry'),
+		(4, 1, '2026-11-01 06:50:00', 'router', 'app', 'new batch')");
+	run_sql("INSERT INTO syslog (logtime, program_id, host_id, message, message_digest,
+		replication_source_poller_id, replication_source_event_id) VALUES ('2026-11-01 04:10:00', 1, 1, 'kept for retry', MD5('kept for retry'), 1, 3)");
+	check(syslog_incoming_to_syslog(4)['success'], 'The transfer with a retried row succeeds');
+	check(table_count('syslog') === 4, 'The bounds reach the retried row, so it is not archived a second time');
+	check(table_count('syslog_incoming') === 0, 'The retried and new rows are removed from incoming');
 } catch (Throwable $error) {
 	$failures[] = $error->getMessage() . ' (' . basename($error->getFile()) . ':' . $error->getLine() . ')';
 } finally {

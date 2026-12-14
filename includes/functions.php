@@ -9118,7 +9118,7 @@ function syslog_incoming_to_syslog($max_seq, $seq_start = 0, $seq_end = 0) {
 	// hour each way; the exact logtime comparison still decides what matches.
 	$bounds         = syslog_db_fetch_row_prepared("SELECT MIN(si.logtime) AS low, MAX(si.logtime) AS high
 		FROM `$syslogdb_default`.`syslog_incoming` AS si
-		WHERE si.status = 1 AND si.seq <= ? $slice_where", array_merge([$max_seq], $slice_param));
+		WHERE si.status IN (1, 2) AND si.seq <= ? $slice_where", array_merge([$max_seq], $slice_param));
 	$logtime_range  = isset($bounds['low'], $bounds['high']) ? [$bounds['low'], $bounds['high']] : [];
 	$archived_range = $logtime_range ? ' AND archived.logtime BETWEEN ? - INTERVAL 1 HOUR AND ? + INTERVAL 1 HOUR' : '';
 	$receipt_range  = $logtime_range ? ' AND receipt.logtime BETWEEN ? - INTERVAL 1 HOUR AND ? + INTERVAL 1 HOUR' : '';
