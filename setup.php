@@ -1583,3 +1583,12 @@ function syslog_rmtree(string $dir): bool {
 
 	return $ok;
 }
+
+// Cacti includes this file for 4.x hook rows that still name setup.php, then
+// skips the hook because its function now lives in includes/. Move the rows
+// (which loads the modules) so processing does not stop silently between a
+// file swap and the upgrade. CLI only: the poller fires first, and web
+// requests then use the moved rows without an extra query.
+if (PHP_SAPI === 'cli' && function_exists('db_fetch_assoc_prepared')) {
+	syslog_upgrade_hook_module_paths();
+}
