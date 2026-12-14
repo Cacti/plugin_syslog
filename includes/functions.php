@@ -9127,6 +9127,15 @@ function syslog_incoming_to_syslog($max_seq, $seq_start = 0, $seq_end = 0) {
 		return ['moved' => 0, 'stale' => 0, 'success' => false];
 	}
 
+	// Bound archive lookups to this slice's logtimes so they probe only matching partitions;
+	// without bounds the lookups stay exact, just slower.
+	$bounds         = syslog_db_fetch_row_prepared("SELECT MIN(si.logtime) AS low, MAX(si.logtime) AS high
+		FROM `$syslogdb_default`.`syslog_incoming` AS si
+		WHERE si.status = 1 AND si.seq <= ? $slice_where", array_merge([$max_seq], $slice_param));
+	$logtime_range  = isset($bounds['low'], $bounds['high']) ? [$bounds['low'], $bounds['high']] : [];
+	$archived_range = $logtime_range ? ' AND archived.logtime BETWEEN ? AND ?' : '';
+	$receipt_range  = $logtime_range ? ' AND receipt.logtime BETWEEN ? AND ?' : '';
+
 	if (syslog_replication_is_enabled()) {
 		$replication_where = 'WHERE si.`status` = 1 AND si.`seq` <= ?' . $slice_where;
 
@@ -9158,13 +9167,13 @@ function syslog_incoming_to_syslog($max_seq, $seq_start = 0, $seq_end = 0) {
 				LEFT JOIN `$syslogdb_default`.`syslog` AS archived
 				ON archived.replication_source_poller_id = ?
 				AND archived.replication_source_event_id = si.seq
-				AND archived.logtime = si.logtime
+				AND archived.logtime = si.logtime$archived_range
 				WHERE archived.seq IS NULL
 				AND si.`status` = 1
 				AND si.`seq` <= ?
 				$slice_where
 			) AS merge",
-			array_merge([(int) $config['poller_id'], (int) $config['poller_id'], $max_seq], $slice_param));
+			array_merge([(int) $config['poller_id'], (int) $config['poller_id']], $logtime_range, [$max_seq], $slice_param));
 	}
 
 	if (!$archived) {
@@ -9195,8 +9204,8 @@ function syslog_incoming_to_syslog($max_seq, $seq_start = 0, $seq_end = 0) {
 			SELECT 1 FROM `$syslogdb_default`.`$receipt_table` AS receipt
 			WHERE receipt.`$receipt_poller` = ?
 			AND receipt.`$receipt_event` = syslog_incoming.seq
-			AND receipt.logtime = syslog_incoming.logtime
-		)", array_merge([$max_seq], $slice_param, [(int) $config['poller_id']]));
+			AND receipt.logtime = syslog_incoming.logtime$receipt_range
+		)", array_merge([$max_seq], $slice_param, [(int) $config['poller_id']], $logtime_range));
 
 	syslog_debug(sprintf('Deleted %5s - Already Processed Message(s) from incoming', db_affected_rows($syslog_cnn)));
 
