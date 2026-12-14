@@ -2428,6 +2428,30 @@ function syslog_pipeline_health(): array {
 		}
 	}
 
+	// Remote collectors record each completed run here; see syslog_replication_heartbeat().
+	$cycles = (int) ($config['poller_id'] ?? 1) <= 1 && read_config_option('syslog_remote_enabled') === 'on'
+		? syslog_db_fetch_assoc("SELECT `name`, `value` FROM `$syslogdb_default`.`syslog_status` WHERE `name` LIKE 'remote_cycle_%'", false)
+		: [];
+
+	if (is_array($cycles) && cacti_sizeof($cycles)) {
+		$pollers = array_column(db_fetch_assoc("SELECT id, name FROM poller WHERE id > 1 AND disabled = ''", false) ?: [], 'name', 'id');
+		$stopped = [];
+
+		foreach ($cycles as $cycle) {
+			$poller_id = (int) substr($cycle['name'], strlen('remote_cycle_'));
+
+			if (isset($pollers[$poller_id]) && $now - (int) $cycle['value'] > $delay) {
+				$stopped[] = $pollers[$poller_id];
+			}
+		}
+
+		$health['checks']['remotes'] = __('Every remote collector is completing processing runs.', 'syslog');
+
+		if ($stopped) {
+			$health['issues']['remotes'] = __('No processing run has completed on remote collector %s for more than %d seconds.', implode(', ', $stopped), $delay, 'syslog');
+		}
+	}
+
 	$health['checks']['partition'] = __('Partition maintenance is not blocked.', 'syslog');
 
 	if ((int) ($status['partition_maintenance_blocked'] ?? 0) === 1) {
@@ -8671,6 +8695,29 @@ function syslog_replication_get_state(): ?string {
 	$connection = defined('CACTI_CONNECTION') ? CACTI_CONNECTION : ($config['connection'] ?? 'offline');
 
 	return $connection === 'recovery' && syslog_replication_has_backlog() ? 'recovery' : 'online';
+}
+
+/**
+ * Record on the Main Collector that this remote collector completed a run.
+ *
+ * Record receipts alone cannot tell a stopped remote collector from one that
+ * has no messages, so the Main Collector's pipeline health reads this instead.
+ *
+ * @return bool Whether the Main Collector recorded the run.
+ */
+function syslog_replication_heartbeat(): bool {
+	global $config;
+
+	$main = syslog_replication_main_database();
+
+	if ($main === false) {
+		return false;
+	}
+
+	return (bool) db_execute_prepared("INSERT INTO `{$main['database']}`.`syslog_status` (`name`, `value`, `updated`)
+		VALUES (?, UNIX_TIMESTAMP(), UNIX_TIMESTAMP())
+		ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), `updated` = VALUES(`updated`)",
+		['remote_cycle_' . (int) $config['poller_id']], false, $main['connection']);
 }
 
 /**

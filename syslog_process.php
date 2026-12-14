@@ -512,6 +512,10 @@ if ($replication_state === 'recovery') {
 }
 syslog_replication_record_state();
 
+if ($replication_state === 'online' || $replication_state === 'recovery') {
+	syslog_replication_heartbeat();
+}
+
 /**
  * log messages to the Cacti log and save statistics
  * to the settings table

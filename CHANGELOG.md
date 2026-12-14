@@ -6,6 +6,7 @@
 
 --- develop ---
 
+* issue: Pipeline health on the Main Data Collector now reports a remote collector that has stopped processing; each remote collector records its completed runs on the Main Data Collector, so a stopped remote is no longer shown as Healthy and a quiet one is not reported
 * issue: Keep processing and alerts running after the 5.x files replace 4.x and before the upgrade runs; hooks that still name setup.php are moved to their modules on the next poller run instead of being skipped silently
 * issue: Remove the dead top_graph_refresh hook left behind by 4.x during upgrade, and register the settings page date picker hook that 4.x never had
 * issue: Move hooks off setup.php during cli/syslog_schema.php --upgrade too; after a CLI upgrade from 4.x, processing stayed stopped until the plugin was disabled and enabled again
