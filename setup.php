@@ -344,9 +344,6 @@ function plugin_syslog_check_config(): bool {
 		}
 	}
 
-	require_once(__DIR__ . '/includes/settings.php');
-	syslog_upgrade_hook_module_paths();
-
 	return syslog_check_upgrade();
 }
 
@@ -356,9 +353,6 @@ function plugin_syslog_check_config(): bool {
  * @return bool Always false, the upgrade is handled by syslog_check_upgrade().
  */
 function plugin_syslog_upgrade(): bool {
-	require_once(__DIR__ . '/includes/settings.php');
-
-	syslog_upgrade_hook_module_paths();
 	syslog_check_upgrade();
 
 	return false;
@@ -1072,6 +1066,10 @@ function syslog_check_upgrade(bool $force = false, bool $record_version = true):
 
 	require_once(__DIR__ . '/includes/schema.php');
 	require_once(__DIR__ . '/includes/settings.php');
+
+	// Every upgrade entry point, cli/syslog_schema.php included, must move
+	// 4.x hooks off setup.php or processing stays stopped after the upgrade.
+	syslog_upgrade_hook_module_paths();
 
 	if (!syslog_connect()) {
 		return false;
