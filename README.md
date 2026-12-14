@@ -463,8 +463,9 @@ permissions, and that work must not run automatically inside the ordinary page
 requests of Cacti users or the poller, where it would slow down or stall the
 website. Starting it yourself lets you choose when it runs. The command line
 method keeps it out of the web server entirely; the Upgrade Advisor runs it
-inside the web request that confirms it, or, when the `syslog` table holds more
-than 10,000 records, starts the command line upgrade in the background.
+inside the web request that confirms it, or, when the `syslog` or
+`syslog_removed` table holds more than 10,000 records, starts the command line
+upgrade in the background.
 
 Use one of these methods:
 
@@ -487,9 +488,9 @@ Use one of these methods:
 2. **Plugin Management (Upgrade Advisor).** Under Console > Configuration >
    Plugins, **Disable** the Syslog plugin and then **Enable** it again. Enabling
    a plugin whose files are newer than the installed version opens the
-   **Syslog Upgrade Advisor**; confirm the upgrade there. For a small `syslog`
-   table the upgrade runs inside that web request. Above 10,000 records the
-   advisor says so, and confirming starts the command line upgrade in the
+   **Syslog Upgrade Advisor**; confirm the upgrade there. For small `syslog`
+   and `syslog_removed` tables the upgrade runs inside that web request. When
+   either holds more than 10,000 records the advisor says so, and confirming starts the command line upgrade in the
    background with the PHP Binary Path from Settings > Paths; a message
    confirms it started and names its progress file, `syslog_schema_upgrade.log`
    beside the Cacti log. While it runs the advisor cannot start another
