@@ -355,7 +355,7 @@ if ($parallel && $max_seq > 0) {
 	$run_id = bin2hex(random_bytes(16));
 
 	// ROUND 1: resolve hostnames for incoming records in parallel
-	$host_slices = syslog_compute_slices(1, $max_seq, $syslog_max_workers);
+	$host_slices = syslog_compute_row_slices($max_seq, $syslog_max_workers);
 
 	$launched = syslog_launch_workers('references', $host_slices, $run_id, $debug);
 
@@ -417,26 +417,15 @@ api_plugin_hook('plugin_syslog_after_processing');
  * move records from incoming to syslog table, retaining unarchived rows
  *
  * In parallel mode the transfer is spread across workers
- * over disjoint seq slices.  Slices are recomputed after
- * removal rules have deleted their share of rows so
- * workers never spawn for empty ranges.
+ * over disjoint seq slices holding about the same number
+ * of rows.  Slices are recomputed after removal rules have
+ * deleted their share of rows so workers never spawn for
+ * empty ranges.
  */
 if ($parallel && $max_seq > 0) {
-	$remaining = (int) syslog_db_fetch_cell_prepared("SELECT COUNT(seq)
-		FROM `$syslogdb_default`.`syslog_incoming`
-		WHERE `status` = 1
-		AND `seq` <= ?",
-		[$max_seq]);
+	$transfer_slices = syslog_compute_row_slices($max_seq, $syslog_max_workers);
 
-	if ($remaining > 0) {
-		$min_seq = (int) syslog_db_fetch_cell_prepared("SELECT MIN(seq)
-			FROM `$syslogdb_default`.`syslog_incoming`
-			WHERE `status` = 1
-			AND `seq` <= ?",
-			[$max_seq]);
-
-		$transfer_slices = syslog_compute_slices($min_seq, $max_seq, $syslog_max_workers);
-
+	if (cacti_sizeof($transfer_slices)) {
 		$phase_start = time();
 		$phase_micro = microtime(true);
 

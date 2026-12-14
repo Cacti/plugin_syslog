@@ -8,76 +8,96 @@
 */
 
 /*
- * Coverage for parallel worker slice computation: slices must be disjoint,
- * contiguous, and cover the requested inclusive seq range exactly so that
- * parallel workers never skip or double-process incoming records.  Edge
- * cases (empty ranges, inverted ranges, more workers than records) must
- * degrade to safe, non-throwing results.
+ * Parallel workers each take one seq slice of the incoming batch. The slices
+ * must cover the batch without overlap and hold about the same number of rows,
+ * even when the batch's seq range has large gaps.
  */
 
-function syslog_slice_coverage(array $slices): array {
-	$covered = [];
+/**
+ * Answer the slice queries from an in-memory incoming table.
+ *
+ * @param array<int, int> $rows   seq => status
+ * @param bool            $broken Whether the boundary query fails.
+ */
+function syslog_slice_fixture(array $rows, bool $broken = false): void {
+	syslog_test_reset_globals();
+	syslog_load_plugin_source('includes/functions.php');
+	$GLOBALS['syslogdb_default'] = 'syslog';
 
-	foreach ($slices as $slice) {
-		for ($seq = $slice['start']; $seq <= $slice['end']; $seq++) {
-			$covered[$seq] = true;
-		}
-	}
+	$batch = function (int $max_seq) use ($rows): array {
+		$seqs = array_keys(array_filter($rows, fn ($status, $seq) => $status === 1 && $seq <= $max_seq, ARRAY_FILTER_USE_BOTH));
+		sort($seqs);
 
-	return array_keys($covered);
+		return $seqs;
+	};
+
+	test_override('syslog_db_fetch_row_prepared', function ($sql, $params) use ($batch) {
+		$seqs = $batch((int) $params[0]);
+
+		return ['rows' => (string) count($seqs), 'first' => $seqs ? (string) $seqs[0] : null];
+	});
+	test_override('syslog_db_fetch_cell_prepared', function ($sql, $params) use ($batch, $broken) {
+		preg_match('/OFFSET (\d+)/', $sql, $offset);
+
+		return $broken ? false : (string) ($batch((int) $params[0])[(int) $offset[1]] ?? '');
+	});
 }
 
-syslog_load_plugin_source('includes/functions.php');
+/** Count the batch rows in each slice, checking the slices are contiguous. */
+function syslog_slice_rows(array $slices, array $rows, int $max_seq): array {
+	$counts = [];
+	$next   = null;
 
-it('splits a seq range into disjoint contiguous slices', function (int $start, int $end, int $workers) {
-	$slices = syslog_compute_slices($start, $end, $workers);
+	foreach ($slices as $slice) {
+		expect($slice['start'])->toBeLessThanOrEqual($slice['end']);
 
-	$covered = syslog_slice_coverage($slices);
+		if ($next !== null) {
+			expect($slice['start'])->toBe($next);
+		}
 
-	sort($covered);
+		$next     = $slice['end'] + 1;
+		$counts[] = count(array_filter($rows, fn ($status, $seq) => $status === 1 && $seq >= $slice['start'] && $seq <= $slice['end'], ARRAY_FILTER_USE_BOTH));
+	}
 
-	expect($covered)->toBe(range($start, $end), 'Slice union covers the range exactly once');
-})->with([
-	'even split'    => [1, 100, 4],
-	'odd remainder' => [1, 103, 4],
-	'single record' => [1, 1, 4],
-	'one worker'    => [5, 900, 1],
-	'seq offset'    => [77, 1234, 3],
-	'many records'  => [1000, 5000, 8],
-]);
+	expect(end($slices)['end'])->toBe($max_seq);
 
-it('produces at most one slice per worker', function (int $start, int $end, int $workers) {
-	$slices = syslog_compute_slices($start, $end, $workers);
+	return $counts;
+}
 
-	expect(count($slices))->toBeLessThanOrEqual($workers);
-})->with([
-	[1, 100, 4],
-	[1, 1, 8],
-	[10, 20, 16],
-]);
+it('gives each worker about the same number of rows when the seq range has gaps', function (int $workers) {
+	// One row stuck far below the batch, as a message with no host stays queued.
+	$rows = [1000 => 1];
 
-it('clamps worker counts below one to a single slice', function () {
-	$slices = syslog_compute_slices(1, 100, 0);
+	for ($seq = 50001; $seq <= 70000; $seq++) {
+		$rows[$seq] = $seq % 10 === 0 ? 0 : 1;
+	}
 
-	expect(count($slices))->toBe(1);
-	expect($slices[0]['start'])->toBe(1);
-	expect($slices[0]['end'])->toBe(100);
+	syslog_slice_fixture($rows);
+	$slices = syslog_compute_row_slices(69990, $workers);
+	$counts = syslog_slice_rows($slices, $rows, 69990);
+
+	expect($slices)->toHaveCount($workers)
+		->and($slices[0]['start'])->toBe(1000)
+		->and(array_sum($counts))->toBe(17992)
+		->and(max($counts) - min($counts))->toBeLessThanOrEqual(1);
+})->with([2, 3, 4, 7]);
+
+it('uses one slice per row when the batch has fewer rows than workers', function () {
+	$rows = [5 => 1, 9 => 1, 40 => 0];
+
+	syslog_slice_fixture($rows);
+
+	expect(syslog_compute_row_slices(40, 8))->toBe([['start' => 5, 'end' => 5], ['start' => 6, 'end' => 40]]);
 });
 
-it('returns an empty set for empty or inverted ranges', function () {
-	expect(syslog_compute_slices(0, 0, 4))->toBe([]);
-	expect(syslog_compute_slices(10, 5, 4))->toBe([]);
-	expect(syslog_compute_slices(-1, 10, 4))->toBe([]);
-	expect(syslog_compute_slices(5, 5, 4))->toBe([['start' => 5, 'end' => 5]], 'A single record range is one valid slice');
+it('returns no slices for an empty batch', function () {
+	syslog_slice_fixture([3 => 0, 4 => 0]);
+
+	expect(syslog_compute_row_slices(4, 2))->toBe([]);
 });
 
-it('tolerates more workers than records without duplicating rows', function () {
-	$slices = syslog_compute_slices(1, 2, 16);
+it('falls back to one slice when a boundary cannot be read', function () {
+	syslog_slice_fixture([10 => 1, 20 => 1, 30 => 1], true);
 
-	$covered = syslog_slice_coverage($slices);
-
-	sort($covered);
-
-	expect($covered)->toBe([1, 2], 'Every record still covered exactly once');
-	expect(count($slices))->toBe(2, 'No empty trailing slices for a tiny range');
+	expect(syslog_compute_row_slices(30, 3))->toBe([['start' => 10, 'end' => 30]]);
 });

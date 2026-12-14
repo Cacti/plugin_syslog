@@ -14,6 +14,7 @@
 * security: Keep each host and message separate when duplicate alerts are detected; an alert inside its duplicate window can notify once more after the upgrade
 * security: Pass the match values of removal rules and saved reports as bound parameters, and accept only positive ids in the host filter
 * security: Answer 404 for test scripts opened over the web, and let tests/seed_syslog.php write only with --confirm=<database>
+* issue: Parallel processing workers now each get about the same number of incoming messages; the seq range was split evenly, so a few old queued messages far below the batch left nearly all of it to one worker. The README notes that the workers' transfers only overlap with innodb_autoinc_lock_mode = 2
 
 --- 5.0.1 ---
 
