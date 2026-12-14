@@ -769,7 +769,9 @@ msgid "Remote Data Collector Rules Sync"
 msgstr "Απομακρυσμένος συγχρονισμός κανόνων Συλλογής δεδομένων"
 
 #: includes/installer.php includes/settings.php
-msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+#, fuzzy
+#| msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+msgid "If your Remote Data Collectors have their own Syslog databases and process their messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
 msgstr "Εάν οι απομακρυσμένοι συλλέκτες δεδομένων σας διαθέτουν δικές τους βάσεις δεδομένων Syslog και επεξεργάζονται τα μηνύματά τους ανεξάρτητα, επιλέξτε αυτό το πλαίσιο ελέγχου εάν θέλετε οι κανόνες ειδοποιήσεων, αφαίρεσης και αναφορών της κύριας βάσης δεδομένων Cacti να αποστέλλονται στο απομακρυσμένο σύστημα Cacti."
 
 #: includes/installer.php includes/settings.php
@@ -1460,6 +1462,14 @@ msgid "Suppress a notification with the same matched message set for this many m
 msgstr "Καταστολή ειδοποίησης με το ίδιο σύνολο αντιστοιχισμένων μηνυμάτων για τόσα λεπτά. Οι τιμές ανά κανόνα παρακάμπτουν αυτή τη ρύθμιση. Ορίστε σε 0 για απενεργοποίηση."
 
 #: includes/settings.php
+msgid "Main Collector Delivery Batch Size"
+msgstr ""
+
+#: includes/settings.php
+msgid "Maximum number of Syslog events a Remote Data Collector sends to the Main Collector in one database transaction. While the Main Collector is reachable, one batch is sent per poller cycle, so this must be larger than the number of messages the collector receives per cycle or its outbox will keep growing. Larger batches hold Main Collector locks longer."
+msgstr ""
+
+#: includes/settings.php
 msgid "Remote Syslog Recovery"
 msgstr "Απομακρυσμένη ανάκτηση Syslog"
 
@@ -1468,7 +1478,9 @@ msgid "Maximum Recovery Records Per Execution"
 msgstr "Μέγιστος αριθμός εγγραφών ανάκτησης ανά εκτέλεση"
 
 #: includes/settings.php
-msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+#, fuzzy
+#| msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction is limited by the Main Collector Delivery Batch Size. Increase gradually while observing Main Collector load and lock waits."
 msgstr "Μέγιστος αριθμός διατηρημένων απομακρυσμένων συμβάντων Syslog που αποστέλλονται στον κύριο συλλέκτη από μία εκτέλεση διεργασίας ανάκτησης. Κάθε συναλλαγή της κεντρικής βάσης δεδομένων παραμένει περιορισμένη στις 100 εγγραφές. Αυξήστε σταδιακά παρακολουθώντας το φορτίο του κύριου συλλέκτη και τις αναμονές κλειδώματος."
 
 #: includes/settings.php
@@ -1476,7 +1488,9 @@ msgid "Recovery Pause Between Batches"
 msgstr "Παύση ανάκαμψης μεταξύ δεσμών"
 
 #: includes/settings.php
-msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+#, fuzzy
+#| msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+msgid "Pause between Main Collector delivery transactions. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
 msgstr "Παύση μεταξύ κάθε συναλλαγής παράδοσης 100 εγγραφών στον Κύριο Συλλέκτη. Μεγαλύτερη παύση μειώνει το φόρτο στον Κύριο Συλλέκτη· μικρότερη παύση επιταχύνει τη σύγκλιση της ουράς εκκρεμοτήτων."
 
 #: includes/settings.php
