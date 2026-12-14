@@ -7,6 +7,7 @@
 --- develop ---
 
 * issue: With Remote Data Collector Rules Sync on, a rule change on the Main Data Collector now marks the remote collectors for a sync, so Cacti copies the rules at its next poller run instead of at the next scheduled Full Sync (every 2 hours by default); each collector also keeps its own report send times when the rules are copied, and staging tables left by an interrupted copy are removed
+* issue: Alerts are no longer mailed to a Notification List that is disabled in thold, which skips such lists
 * issue: Keep processing and alerts running after the 5.x files replace 4.x and before the upgrade runs; hooks that still name setup.php are moved to their modules on the next poller run instead of being skipped silently
 * issue: Remove the dead top_graph_refresh hook left behind by 4.x during upgrade, and register the settings page date picker hook that 4.x never had
 * issue: Move hooks off setup.php during cli/syslog_schema.php --upgrade too; after a CLI upgrade from 4.x, processing stayed stopped until the plugin was disabled and enabled again
