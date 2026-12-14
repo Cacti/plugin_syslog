@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-11 16:56-0500\n"
+"POT-Creation-Date: 2026-12-14 11:49-0500\n"
 "PO-Revision-Date: 2026-11-25 10:18+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Chinese (Traditional Han script) <https://translate.cacti.net/projects/cacti/syslog/zh_Hant/>\n"
@@ -247,6 +247,29 @@ msgstr "無法取得最舊的同步記錄時間戳記。"
 #: includes/functions.php
 msgid "Synchronization has failed or queued records exceed the allowed delay."
 msgstr "同步失敗或佇列中的記錄超出允許的延遲時間。"
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Waiting for a completed processing run."
+msgid "Every remote collector is completing processing runs."
+msgstr "正在等待處理作業執行完成。"
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "No remote collector records have been received yet."
+msgid "No remote collector has reported a processing run yet: %s."
+msgstr "尚未收到任何遠端收集器記錄。"
+
+#: includes/functions.php
+#, php-format
+msgid "Every remote collector that has reported is completing processing runs; no run reported yet from %s."
+msgstr ""
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "No processing run has completed for more than %d seconds."
+msgid "Remote collector %s has not reported a completed processing run for more than %d seconds."
+msgstr "超過 %d 秒沒有任何處理執行作業完成。"
 
 #: includes/functions.php
 msgid "Partition maintenance is not blocked."
@@ -2307,12 +2330,18 @@ msgid "Processing"
 msgstr "處理中"
 
 #: lib/syslog_status.php
-msgid "Partition maintenance"
-msgstr "分割區維護"
+#, fuzzy
+#| msgid "Remote collector receipts"
+msgid "Remote collectors"
+msgstr "遠端收集器接收記錄"
 
 #: lib/syslog_status.php
 msgid "Synchronization"
 msgstr "同步"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "分割區維護"
 
 #: lib/syslog_status.php
 msgid "Attention required"
