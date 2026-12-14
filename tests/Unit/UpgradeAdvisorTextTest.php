@@ -144,10 +144,11 @@ function upgrade_gate_output(array $state): string {
  * @return string The progress log path.
  */
 function upgrade_gate_log(): string {
-	$dir = sys_get_temp_dir() . '/syslog-advisor-log-' . getmypid();
+	static $dir = null;
 
-	if (!is_dir($dir)) {
-		mkdir($dir);
+	if ($dir === null) {
+		$dir = sys_get_temp_dir() . '/syslog-advisor-log-' . bin2hex(random_bytes(6));
+		mkdir($dir, 0700);
 		register_shutdown_function(static function () use ($dir) {
 			if (file_exists($dir . '/syslog_schema_upgrade.log')) {
 				unlink($dir . '/syslog_schema_upgrade.log');

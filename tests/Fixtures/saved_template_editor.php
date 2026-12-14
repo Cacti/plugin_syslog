@@ -1,5 +1,12 @@
 <?php
 // Render the real template view with Cacti helpers and fixture data, without a DB.
+
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 $cacti = $argv[1];
 function __($text, ...$args) { return $text; }
 function __esc($text, ...$args) { return html_escape($text); }
