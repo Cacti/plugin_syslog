@@ -120,7 +120,11 @@ log. Intentionally disabled processing does not generate health notifications.
 Monitoring requires a running Cacti poller and an accessible Syslog database.
 Use external monitoring for a complete Cacti or database outage. Remote health
 checks run on each enabled remote collector; this does not infer a collector
-outage merely from a quiet stream of device messages.
+outage merely from a quiet stream of device messages. Each remote collector
+also records its completed processing runs on the Main Collector, whose check
+names any enabled remote that has not reported one within the Collector
+Staleness Threshold. A remote enabled again gets the same grace period, and
+one that has never reported is listed without an alarm.
 
 ## Intropage integration
 
@@ -706,7 +710,11 @@ By default, delivery uses the Main Collector Cacti connection and
 database on that server, set `$syslog_replication_main_db_default` in the
 remote collector's Syslog config file. If it uses a separate database server or
 credentials, also set `$syslog_replication_main_db_hostname`, username,
-password, and any required port or SSL options there.
+password, and any required port or SSL options there. The delivery account also
+needs `SELECT`, `INSERT` and `UPDATE` on the Main Collector's `syslog_status`
+table, where each remote collector records its completed processing runs.
+MariaDB refuses the `INSERT ... ON DUPLICATE KEY UPDATE` statement without
+`SELECT`.
 
 With **Remote Data Collector Rules Sync** on, Cacti copies the alert, removal,
 device and report rules to a remote collector during its Full Sync, which runs

@@ -18,6 +18,7 @@ function pipeline_health_fixture(): void {
 	test_override('syslog_db_table_exists', fn () => true);
 	test_override('syslog_db_fetch_assoc', function ($sql) {
 		$GLOBALS['pipeline_fixture']['queries'][] = $sql;
+		if (str_contains($sql, 'remote_cycle_')) return $GLOBALS['pipeline_fixture']['cycles'] ?? [];
 		$rows = [];
 		foreach ($GLOBALS['pipeline_fixture']['status'] as $key => $value) {
 			$rows[] = ['name' => $key, 'value' => $value, 'updated' => time()];
@@ -403,4 +404,160 @@ it('passes lock logging flags in the database helper logging argument', function
 		['SELECT GET_LOCK(?, 0)', '', false],
 		['SELECT RELEASE_LOCK(?)', '', false]
 	]);
+});
+
+/** Remotes 3, 4 and 5 are enabled; $ages are seconds since each one's last recorded run. */
+function remote_health_fixture(array $ages, ?array $seen = null): void {
+	pipeline_health_fixture();
+	$GLOBALS['pipeline_fixture']['settings']['syslog_remote_enabled'] = 'on';
+	remote_health_ages($ages);
+	$GLOBALS['pipeline_fixture']['status']['pipeline_health_monitor'] = json_encode(['remotes_seen' => $seen ?? [3 => time() - 5000, 4 => time() - 5000, 5 => time() - 5000]]);
+	test_override('db_fetch_assoc', fn () => [['id' => 3, 'name' => 'branch office'], ['id' => 4, 'name' => 'datacenter'], ['id' => 5, 'name' => 'lab']]);
+}
+
+function remote_health_ages(array $ages): void {
+	$GLOBALS['pipeline_fixture']['cycles'] = array_map(fn ($id, $age) => ['name' => "remote_cycle_$id", 'age' => (string) $age], array_keys($ages), $ages);
+}
+
+it('reports an enabled remote collector that stopped completing processing runs', function () {
+	// Collector 9 is disabled or deleted in Cacti, so its old run is ignored.
+	remote_health_fixture([3 => 1000, 4 => 0, 5 => 10, 9 => 5000]);
+
+	$health = syslog_pipeline_health();
+
+	expect($health['state'])->toBe('down')
+		->and($health['issues']['remotes'])->toBe('Remote collector branch office has not reported a completed processing run for more than 900 seconds.')
+		->and($health['stopped_remotes'])->toBe([3])
+		->and(implode("\n", $GLOBALS['pipeline_fixture']['queries']))->toContain('UNIX_TIMESTAMP() - CAST(`value` AS SIGNED) AS age');
+
+	remote_health_ages([3 => 0, 4 => 0, 5 => 10]);
+	$health = syslog_pipeline_health();
+
+	expect($health['state'])->toBe('up')
+		->and($health['checks']['remotes'])->toBe('Every remote collector is completing processing runs.');
+});
+
+it('lists remote collectors that have never reported without raising an alarm', function () {
+	remote_health_fixture([3 => 0]);
+
+	$health = syslog_pipeline_health();
+
+	expect($health['state'])->toBe('up')
+		->and($health['checks']['remotes'])->toBe('Every remote collector that has reported is completing processing runs; no run reported yet from datacenter, lab.');
+
+	remote_health_fixture([]);
+
+	expect(syslog_pipeline_health()['checks']['remotes'])->toBe('No remote collector has reported a processing run yet: branch office, datacenter, lab.');
+});
+
+it('gives a remote collector enabled or watched again a grace period', function () {
+	remote_health_fixture([3 => 5000, 4 => 0, 5 => 0], []);
+
+	$health = syslog_pipeline_health();
+
+	expect($health['issues'])->toBeEmpty()
+		->and($health['monitor']['remotes_seen'][3])->toBeGreaterThanOrEqual(time() - 1);
+
+	remote_health_fixture([3 => 5000, 4 => 0, 5 => 0], [3 => time() - 1000, 4 => time() - 1000, 5 => time() - 1000]);
+
+	expect(syslog_pipeline_health()['stopped_remotes'])->toBe([3]);
+
+	$GLOBALS['pipeline_fixture']['settings']['syslog_enabled'] = '';
+
+	expect(syslog_pipeline_health()['monitor']['remotes_seen'])->toBe([]);
+});
+
+it('announces each remote collector that stops or recovers while another stays stopped', function () {
+	remote_health_fixture([3 => 1000, 4 => 0, 5 => 0]);
+	$GLOBALS['pipeline_fixture']['settings']['syslog_pipeline_health_email'] = 'ops@example.test';
+	$check = function (array $ages): void {
+		remote_health_ages($ages);
+		$monitor = json_decode($GLOBALS['pipeline_fixture']['status']['pipeline_health_monitor'], true);
+		$monitor['last_attempt'] = time() - 301;
+		$GLOBALS['pipeline_fixture']['status']['pipeline_health_monitor'] = json_encode($monitor);
+		syslog_pipeline_health_check();
+	};
+
+	$check([3 => 1000, 4 => 0, 5 => 0]);
+	$check([3 => 1000, 4 => 1000, 5 => 0]);
+	$check([3 => 0, 4 => 1000, 5 => 0]);
+	$check([3 => 0, 4 => 1000, 5 => 0]);
+
+	$logs = array_values(array_filter($GLOBALS['pipeline_fixture']['logs'], fn ($line) => str_starts_with($line, 'SYSLOG PIPELINE')));
+
+	expect($logs)->toHaveCount(3)
+		->and($logs[0])->toContain('Remote collector branch office has not')
+		->and($logs[1])->toContain('Remote collector branch office, datacenter has not')
+		->and($logs[2])->toContain('Remote collector datacenter has not')
+		->and($GLOBALS['pipeline_fixture']['mails'])->toHaveCount(3);
+});
+
+it('checks remote collector runs only on the main collector with remote collection on', function (int $poller, string $remote) {
+	remote_health_fixture([3 => 5000]);
+	$GLOBALS['config']['poller_id'] = $poller;
+	$GLOBALS['pipeline_fixture']['settings']['syslog_remote_enabled'] = $remote;
+
+	expect(syslog_pipeline_health()['checks'])->not->toHaveKey('remotes');
+})->with([
+	'remote collection off' => [1, ''],
+	'on a remote collector' => [3, 'on'],
+]);
+
+it('records each remote collector run on the main collector without waiting on its locks', function () {
+	pipeline_health_fixture();
+	$GLOBALS['config']['poller_id'] = 3;
+	$GLOBALS['database_default']   = 'cacti';
+	$GLOBALS['remote_db_cnn_id']   = new stdClass();
+	$calls = [];
+	test_override('db_fetch_row', fn () => ['table_wait' => '86400', 'row_wait' => '50']);
+	test_override('db_execute', function ($sql, $log, $connection) use (&$calls) {
+		$calls[] = [$sql, $connection];
+
+		return true;
+	});
+	test_override('db_execute_prepared', function ($sql, $params, $log, $connection) use (&$calls) {
+		$calls[] = [$sql, $params, $connection];
+
+		return true;
+	});
+
+	expect(syslog_replication_heartbeat())->toBeTrue()
+		->and($calls[0])->toBe(['SET SESSION lock_wait_timeout = 5, innodb_lock_wait_timeout = 5', $GLOBALS['remote_db_cnn_id']])
+		->and($calls[1][0])->toContain('INSERT INTO `cacti`.`syslog_status`')
+		->and($calls[1][1])->toBe(['remote_cycle_3'])
+		->and($calls[1][2])->toBe($GLOBALS['remote_db_cnn_id'])
+		->and($calls[2])->toBe(['SET SESSION lock_wait_timeout = 86400, innodb_lock_wait_timeout = 50', $GLOBALS['remote_db_cnn_id']])
+		->and($GLOBALS['pipeline_fixture']['logs'])->toBe([]);
+});
+
+it('logs once when a remote collector cannot record its runs and once when it can again', function () {
+	pipeline_health_fixture();
+	$GLOBALS['config']['poller_id'] = 3;
+	$GLOBALS['database_default']   = 'cacti';
+	$GLOBALS['remote_db_cnn_id']   = new stdClass();
+	$GLOBALS['heartbeat_ok']       = false;
+	$GLOBALS['heartbeat_failed']   = '';
+	test_override('db_fetch_row', fn () => ['table_wait' => '86400', 'row_wait' => '50']);
+	test_override('db_execute_prepared', fn () => $GLOBALS['heartbeat_ok']);
+	test_override('syslog_db_fetch_cell', fn () => $GLOBALS['heartbeat_failed']);
+	test_override('syslog_db_execute_prepared', function ($sql, $params) {
+		if ($params[0] === 'heartbeat_failed') {
+			$GLOBALS['heartbeat_failed'] = $params[1];
+		}
+
+		return true;
+	});
+
+	expect(syslog_replication_heartbeat())->toBeFalse();
+	expect(syslog_replication_heartbeat())->toBeFalse();
+	$GLOBALS['heartbeat_ok'] = true;
+	expect(syslog_replication_heartbeat())->toBeTrue();
+	expect(syslog_replication_heartbeat())->toBeTrue();
+	$GLOBALS['remote_db_cnn_id'] = null;
+	expect(syslog_replication_heartbeat())->toBeFalse();
+
+	expect($GLOBALS['pipeline_fixture']['logs'])->toHaveCount(3)
+		->and($GLOBALS['pipeline_fixture']['logs'][0])->toContain('WARNING: Unable to record a processing run of this collector')
+		->and($GLOBALS['pipeline_fixture']['logs'][1])->toContain('NOTE: The Main Collector is recording the processing runs of this collector again')
+		->and($GLOBALS['pipeline_fixture']['logs'][2])->toContain('WARNING: Unable to record');
 });

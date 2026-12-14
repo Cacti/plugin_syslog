@@ -2364,7 +2364,8 @@ function syslog_pipeline_health(): array {
 
 	if (read_config_option('syslog_enabled') !== 'on'
 		|| ((int) ($config['poller_id'] ?? 1) > 1 && read_config_option('syslog_remote_enabled') !== 'on')) {
-		$health['state'] = 'disabled';
+		$health['state']                   = 'disabled';
+		$health['monitor']['remotes_seen'] = [];
 
 		return $health;
 	}
@@ -2428,6 +2429,49 @@ function syslog_pipeline_health(): array {
 		}
 	}
 
+	// Remote collectors record each completed run here; see syslog_replication_heartbeat().
+	$pollers = (int) ($config['poller_id'] ?? 1) <= 1 && read_config_option('syslog_remote_enabled') === 'on'
+		? db_fetch_assoc("SELECT id, name FROM poller WHERE id > 1 AND disabled = '' ORDER BY id", false)
+		: [];
+	$seen    = [];
+
+	if (is_array($pollers) && cacti_sizeof($pollers)) {
+		// The age is taken on the database clock, which wrote the time.
+		$ages    = array_column(syslog_db_fetch_assoc("SELECT `name`, UNIX_TIMESTAMP() - CAST(`value` AS SIGNED) AS age
+			FROM `$syslogdb_default`.`syslog_status`
+			WHERE `name` LIKE 'remote_cycle_%'", false) ?: [], 'age', 'name');
+		$stopped = [];
+		$waiting = [];
+
+		foreach ($pollers as $poller) {
+			$id        = (int) $poller['id'];
+			$age       = $ages['remote_cycle_' . $id] ?? null;
+			$seen[$id] = (int) ($monitor['remotes_seen'][$id] ?? $now);
+
+			if ($age === null) {
+				$waiting[] = $poller['name'];
+			} elseif ((int) $age > $delay && $now - $seen[$id] > $delay) {
+				// A remote enabled again, or watched again, first gets the same grace as a new processor.
+				$stopped[$id] = $poller['name'];
+			}
+		}
+
+		if (!$waiting) {
+			$health['checks']['remotes'] = __('Every remote collector is completing processing runs.', 'syslog');
+		} elseif (cacti_sizeof($waiting) === cacti_sizeof($pollers)) {
+			$health['checks']['remotes'] = __('No remote collector has reported a processing run yet: %s.', implode(', ', $waiting), 'syslog');
+		} else {
+			$health['checks']['remotes'] = __('Every remote collector that has reported is completing processing runs; no run reported yet from %s.', implode(', ', $waiting), 'syslog');
+		}
+
+		if ($stopped) {
+			$health['issues']['remotes'] = __('Remote collector %s has not reported a completed processing run for more than %d seconds.', implode(', ', $stopped), $delay, 'syslog');
+			$health['stopped_remotes']   = array_keys($stopped);
+		}
+	}
+
+	$health['monitor']['remotes_seen'] = $seen;
+
 	$health['checks']['partition'] = __('Partition maintenance is not blocked.', 'syslog');
 
 	if ((int) ($status['partition_maintenance_blocked'] ?? 0) === 1) {
@@ -2463,7 +2507,8 @@ function syslog_pipeline_health_check(): void {
 		$now     = time();
 		$keys    = array_keys($health['issues']);
 		sort($keys);
-		$signature                = $health['state'] . ':' . implode(',', $keys);
+		// Name the stopped remotes, so a second one stopping or one recovering is announced too.
+		$signature                = $health['state'] . ':' . implode(',', $keys) . (isset($health['stopped_remotes']) ? '=' . implode(',', $health['stopped_remotes']) : '');
 		$prior                    = $monitor['signature'] ?? '';
 		$monitor['first_checked'] = $prior === 'disabled:' ? $now : ($monitor['first_checked'] ?? $now);
 		$monitor['checked']       = $now;
@@ -8694,6 +8739,48 @@ function syslog_replication_get_state(): ?string {
 	$connection = defined('CACTI_CONNECTION') ? CACTI_CONNECTION : ($config['connection'] ?? 'offline');
 
 	return $connection === 'recovery' && syslog_replication_has_backlog() ? 'recovery' : 'online';
+}
+
+/**
+ * Record on the Main Collector that this remote collector completed a run.
+ *
+ * Record receipts alone cannot tell a stopped remote collector from one that
+ * has no messages, so the Main Collector's pipeline health reads this instead.
+ *
+ * @return bool Whether the Main Collector recorded the run.
+ */
+function syslog_replication_heartbeat(): bool {
+	global $config, $syslogdb_default;
+
+	$main     = syslog_replication_main_database();
+	$recorded = false;
+
+	if ($main !== false) {
+		// A table or row lock on the Main Collector, such as a backup's, must not hold up this collector's run.
+		$waits   = db_fetch_row('SELECT @@SESSION.lock_wait_timeout AS table_wait, @@SESSION.innodb_lock_wait_timeout AS row_wait', false, $main['connection']);
+		$limited = ctype_digit((string) ($waits['table_wait'] ?? '')) && ctype_digit((string) ($waits['row_wait'] ?? ''))
+			&& db_execute('SET SESSION lock_wait_timeout = 5, innodb_lock_wait_timeout = 5', false, $main['connection']);
+		$recorded  = (bool) db_execute_prepared("INSERT INTO `{$main['database']}`.`syslog_status` (`name`, `value`, `updated`)
+			VALUES (?, UNIX_TIMESTAMP(), UNIX_TIMESTAMP())
+			ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), `updated` = VALUES(`updated`)",
+			['remote_cycle_' . (int) $config['poller_id']], false, $main['connection']);
+
+		if ($limited) {
+			db_execute('SET SESSION lock_wait_timeout = ' . (int) $waits['table_wait'] . ', innodb_lock_wait_timeout = ' . (int) $waits['row_wait'], false, $main['connection']);
+		}
+	}
+
+	// Log only when recording starts failing or works again.
+	$failed = syslog_db_fetch_cell("SELECT `value` FROM `$syslogdb_default`.`syslog_status` WHERE `name` = 'heartbeat_failed'") === '1';
+
+	if ($recorded === $failed) {
+		cacti_log($recorded
+			? 'NOTE: The Main Collector is recording the processing runs of this collector again'
+			: 'WARNING: Unable to record a processing run of this collector on the Main Collector, which reports this collector as stopped until it works; check that the remote delivery account can write to syslog_status there', false, 'SYSLOG');
+		syslog_status_set('heartbeat_failed', $recorded ? '0' : '1');
+	}
+
+	return $recorded;
 }
 
 /**
