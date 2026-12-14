@@ -7313,11 +7313,13 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 	 */
 	$alert['email'] = trim($alert['email'], ', ');
 
+	// thold skips a disabled notification list, and so does the pipeline health mail.
 	if ($alert['notify'] > 0) {
 		$additional = db_fetch_cell_prepared('SELECT emails
 			FROM plugin_notification_lists
-			WHERE id = ?',
-			[$alert['notify']]);
+			WHERE id = ?
+			AND enabled = ?',
+			[$alert['notify'], 'on']);
 
 		if ($additional != '') {
 			$alert['email'] .= ', ' . trim($additional, ' ,');
