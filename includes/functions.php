@@ -9460,6 +9460,12 @@ function syslog_process_reports() {
 							}
 						}
 
+						// Send to the report's notification list too, as alerts do.
+						if ((int) ($report['notify'] ?? 0) > 0 && db_table_exists('plugin_notification_lists')) {
+							$list            = (string) db_fetch_cell_prepared('SELECT emails FROM plugin_notification_lists WHERE id = ?', [(int) $report['notify']]);
+							$report['email'] = implode(', ', array_filter([trim((string) $report['email'], ' ,'), trim($list, ' ,')], 'strlen'));
+						}
+
 						// The address may be NULL (an import without <email>); sending to it would end the poller run and disable the plugin.
 						$to = trim((string) $report['email']);
 

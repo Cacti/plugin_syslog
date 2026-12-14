@@ -261,6 +261,44 @@ it('skips a report with no email address instead of failing the poller run', fun
 	'saved with only spaces'      => ['  '],
 ]);
 
+it('sends a report to its notification list as well as its own addresses', function ($email, $list, $table, $expected) {
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['forcer']              = true;
+
+	test_override('read_config_option', static fn ($key) => $key === 'syslog_html' ? 'on' : '');
+	test_override('syslog_db_fetch_assoc', static fn () => [[
+		'id' => 11, 'name' => 'Listed', 'type' => 'messageb', 'message' => 'core', 'timepart' => 0, 'lastsent' => 0,
+		'timespan' => 3600, 'email' => $email, 'body' => '', 'notify' => 4
+	]]);
+	test_override('syslog_db_fetch_assoc_prepared', static fn () => [['host' => 'sw1', 'logtime' => '2026-01-01 00:00:00', 'message' => 'core down']]);
+	test_override('syslog_db_execute_prepared', static fn () => true);
+	test_override('db_table_exists', static fn ($name) => $table && $name === 'plugin_notification_lists');
+
+	$lookups = [];
+	test_override('db_fetch_cell_prepared', function ($sql, $params) use ($list, &$lookups) {
+		$lookups[] = $params;
+
+		return $list;
+	});
+
+	$to = [];
+	test_override('mailer', function (...$args) use (&$to) {
+		$to[] = $args[1];
+
+		return '';
+	});
+
+	expect(syslog_process_reports()['sent_reports'])->toBe($expected === null ? 0 : 1)
+		->and($to)->toBe($expected === null ? [] : [$expected])
+		->and($lookups)->toBe($table ? [[4]] : []);
+})->with([
+	'list only'                 => [null, 'noc@example.com, ', true, 'noc@example.com'],
+	'addresses and a list'      => ['ops@example.com,', ' noc@example.com', true, 'ops@example.com, noc@example.com'],
+	'an empty list'             => ['ops@example.com', '', true, 'ops@example.com'],
+	'an empty list and no mail' => ['', '', true, null],
+	'no list table'             => ['ops@example.com', 'noc@example.com', false, 'ops@example.com'],
+]);
+
 it('retries a failed first report run on the next unforced poll', function () {
 	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
 	$GLOBALS['forcer']              = false;
