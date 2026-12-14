@@ -241,7 +241,7 @@ function syslog_replace_data($table, &$data, $target = null, $source = null, $po
 			true,
 			$target);
 
-		foreach ((array) $leftovers as $leftover) {
+		foreach (is_array($leftovers) ? $leftovers : [] as $leftover) {
 			if (preg_match('/^' . $table . '_sync_[0-9a-f]{12}(_old)?$/', $leftover['name'])) {
 				db_execute('DROP TABLE IF EXISTS `' . $leftover['name'] . '`', true, $target);
 			}
