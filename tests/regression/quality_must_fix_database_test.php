@@ -114,6 +114,24 @@ try {
 	check_quality((int) $collector->query('SELECT COUNT(*) FROM syslog_alert')->fetchColumn() === 0, 'Last deleted rule disappears in dedicated collector storage');
 	check_quality(!$remote->query("SHOW TABLES LIKE '%sync%'")->fetchColumn(), 'Snapshot staging tables are cleaned up');
 
+	// Each collector keeps the time it sent its own reports.
+	$syslog_cnn->exec('ALTER TABLE syslog_reports ADD COLUMN lastsent INT UNSIGNED NOT NULL DEFAULT 0');
+	$reports = [['id' => 1, 'name' => 'daily', 'lastsent' => 500], ['id' => 2, 'name' => 'weekly', 'lastsent' => 0]];
+	check_quality(syslog_replace_data('syslog_reports', $reports, $remote, $syslog_cnn), 'Reports copy to a remote without them');
+	check_quality((int) $remote->query('SELECT lastsent FROM syslog_reports WHERE id = 1')->fetchColumn() === 500, 'A new remote report starts from the main send time');
+	$remote->exec('UPDATE syslog_reports SET lastsent = 900 WHERE id = 1');
+	$remote->exec('CREATE TABLE syslog_reports_sync_0123456789ab (id INT)');
+	$remote->exec('SET timestamp = UNIX_TIMESTAMP() + 3600');
+	$reports = [['id' => 1, 'name' => 'daily edited', 'lastsent' => 700], ['id' => 3, 'name' => 'new', 'lastsent' => 650]];
+	check_quality(syslog_replace_data('syslog_reports', $reports, $remote, $syslog_cnn), 'Edited reports copy to the remote');
+	$remote->exec('SET timestamp = DEFAULT');
+	check_quality($remote->query('SELECT id, name, lastsent FROM syslog_reports ORDER BY id')->fetchAll(PDO::FETCH_NUM) == [[1, 'daily edited', 900], [3, 'new', 650]], 'The remote keeps its own report send time and takes the edits');
+	check_quality(!$remote->query("SHOW TABLES LIKE 'syslog\\_reports\\_sync\\_%'")->fetchColumn(), 'A staging table left by a dropped copy is removed');
+	$remote->exec('CREATE TABLE syslog_reports_sync_0123456789ab (id INT)');
+	check_quality(syslog_replace_data('syslog_reports', $reports, $remote, $syslog_cnn), 'Reports copy beside a recent staging table');
+	check_quality($remote->query("SHOW TABLES LIKE 'syslog\\_reports\\_sync\\_%'")->fetchColumn() === 'syslog_reports_sync_0123456789ab', 'A staging table under 10 minutes old is kept');
+	$remote->exec('DROP TABLE syslog_reports_sync_0123456789ab');
+
 	// Execute the actual counting query strings, rather than a rewritten example.
 	foreach (['syslog', 'syslog_removed'] as $table) {
 		$syslog_cnn->exec("CREATE TABLE `$table` (seq INT AUTO_INCREMENT PRIMARY KEY, host_id INT, message TEXT, message_digest CHAR(32) NOT NULL DEFAULT '', program_id INT, facility_id INT, priority_id INT) ENGINE=InnoDB");

@@ -494,6 +494,12 @@ syslog_status_record_phase('reports', $phase_start, time(), microtime(true) - $p
  */
 syslog_postprocess_tables();
 
+if ($config['poller_id'] <= 1) {
+	require_once(__DIR__ . '/includes/processing.php');
+
+	syslog_flag_rule_sync();
+}
+
 // State is derived from Cacti reachability plus the plugin-owned outbox. One
 // bounded batch may make gradual recovery progress; no recovery loop is used.
 $replication_state = syslog_replication_record_state();
