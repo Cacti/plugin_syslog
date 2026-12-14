@@ -769,7 +769,9 @@ msgid "Remote Data Collector Rules Sync"
 msgstr "远程数据收集器规则同步"
 
 #: includes/installer.php includes/settings.php
-msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+#, fuzzy
+#| msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+msgid "If your Remote Data Collectors have their own Syslog databases and process their messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
 msgstr "如果您的远程数据收集器拥有自己的 Syslog 数据库并独立处理其消息，且您希望将主 Cacti 数据库中的警报、移除和报告规则发送到远程 Cacti 系统，请勾选此复选框。"
 
 #: includes/installer.php includes/settings.php
@@ -1460,6 +1462,14 @@ msgid "Suppress a notification with the same matched message set for this many m
 msgstr "在指定的分钟数内抑制具有相同匹配消息集的通知。每条规则的单独设置会覆盖此选项。设为 0 表示禁用。"
 
 #: includes/settings.php
+msgid "Main Collector Delivery Batch Size"
+msgstr ""
+
+#: includes/settings.php
+msgid "Maximum number of Syslog events a Remote Data Collector sends to the Main Collector in one database transaction. While the Main Collector is reachable, one batch is sent per poller cycle, so this must be larger than the number of messages the collector receives per cycle or its outbox will keep growing. Larger batches hold Main Collector locks longer."
+msgstr ""
+
+#: includes/settings.php
 msgid "Remote Syslog Recovery"
 msgstr "远程 Syslog 恢复"
 
@@ -1468,7 +1478,9 @@ msgid "Maximum Recovery Records Per Execution"
 msgstr "每次执行的最大恢复记录数"
 
 #: includes/settings.php
-msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+#, fuzzy
+#| msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction is limited by the Main Collector Delivery Batch Size. Increase gradually while observing Main Collector load and lock waits."
 msgstr "单次恢复工作进程执行向主采集器发送的保留远程 Syslog 事件的最大数量。每个中心数据库事务仍限制为最多 100 条记录。请在观察主采集器负载和锁等待的同时逐步增大此值。"
 
 #: includes/settings.php
@@ -1476,7 +1488,9 @@ msgid "Recovery Pause Between Batches"
 msgstr "批次间恢复暂停时间"
 
 #: includes/settings.php
-msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+#, fuzzy
+#| msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+msgid "Pause between Main Collector delivery transactions. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
 msgstr "每次向主收集器投递 100 条记录的事务之间的暂停时间。较长的暂停可降低主收集器压力；较短的暂停可加快积压数据收敛。"
 
 #: includes/settings.php
