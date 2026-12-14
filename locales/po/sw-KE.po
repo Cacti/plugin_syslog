@@ -768,7 +768,9 @@ msgid "Remote Data Collector Rules Sync"
 msgstr "Usawazishaji wa Kanuni za Kikusanya Data cha Mbali"
 
 #: includes/installer.php includes/settings.php
-msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+#, fuzzy
+#| msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+msgid "If your Remote Data Collectors have their own Syslog databases and process their messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
 msgstr "Ikiwa Wakusanyaji Data wako wa Mbali wana hifadhidata zao za Syslog na wanachakata ujumbe wao kwa kujitegemea, teua kisanduku hiki cha kuteua ikiwa ungependa kanuni za Arifa, Uondoaji na Ripoti za hifadhidata Kuu za Cacti zitumwe kwa Mfumo wa Mbali wa Cacti."
 
 #: includes/installer.php includes/settings.php
@@ -1459,6 +1461,14 @@ msgid "Suppress a notification with the same matched message set for this many m
 msgstr "Zuia arifa yenye seti sawa ya ujumbe uliolingana kwa idadi hii ya dakika. Thamani za kila kanuni hubatilisha mpangilio huu. Weka 0 ili kuzima."
 
 #: includes/settings.php
+msgid "Main Collector Delivery Batch Size"
+msgstr ""
+
+#: includes/settings.php
+msgid "Maximum number of Syslog events a Remote Data Collector sends to the Main Collector in one database transaction. While the Main Collector is reachable, one batch is sent per poller cycle, so this must be larger than the number of messages the collector receives per cycle or its outbox will keep growing. Larger batches hold Main Collector locks longer."
+msgstr ""
+
+#: includes/settings.php
 msgid "Remote Syslog Recovery"
 msgstr "Urejeshaji wa Syslog ya Mbali"
 
@@ -1467,7 +1477,9 @@ msgid "Maximum Recovery Records Per Execution"
 msgstr "Idadi ya Juu ya Rekodi za Urejeshaji kwa Kila Utekelezaji"
 
 #: includes/settings.php
-msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+#, fuzzy
+#| msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction is limited by the Main Collector Delivery Batch Size. Increase gradually while observing Main Collector load and lock waits."
 msgstr "Idadi ya juu ya matukio ya Syslog ya mbali yaliyohifadhiwa yanayotumwa kwa Kikusanyaji Kikuu katika utekelezaji mmoja wa mchakato wa urejeshaji. Kila muamala wa hifadhidata kuu unasalia na kikomo cha rekodi 100. Ongeza hatua kwa hatua huku ukifuatilia mzigo wa Kikusanyaji Kikuu na muda wa kusubiri kufuli."
 
 #: includes/settings.php
@@ -1475,7 +1487,9 @@ msgid "Recovery Pause Between Batches"
 msgstr "Sitisho la Urejesho Kati ya Mafungu"
 
 #: includes/settings.php
-msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+#, fuzzy
+#| msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+msgid "Pause between Main Collector delivery transactions. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
 msgstr "Sitisha kati ya kila muamala wa uwasilishaji wa rekodi 100 wa Kikusanyaji Kikuu. Kusitisha kwa muda mrefu kunapunguza shinikizo la Kikusanyaji Kikuu; kusitisha kwa muda mfupi kunaharakisha upunguzaji wa mlundikano."
 
 #: includes/settings.php
