@@ -14,6 +14,7 @@
 * security: Keep each host and message separate when duplicate alerts are detected; an alert inside its duplicate window can notify once more after the upgrade
 * security: Pass the match values of removal rules and saved reports as bound parameters, and accept only positive ids in the host filter
 * security: Answer 404 for test scripts opened over the web, and let tests/seed_syslog.php write only with --confirm=<database>
+* issue: Alert rules no longer fire a second time on messages whose transfer to the syslog table failed and was retried; the processor marks the rows its alerts have checked and the retry only transfers them
 
 --- 5.0.1 ---
 
