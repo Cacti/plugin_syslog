@@ -597,7 +597,8 @@ function syslog_status_card_body(string $key, ?int $limit = null): string {
 			$pipeline = syslog_status_pipeline();
 			$labels   = [
 				'processing'  => __('Processing', 'syslog'), 'backlog' => __('Incoming backlog', 'syslog'),
-				'replication' => __('Synchronization', 'syslog'), 'partition' => __('Partition maintenance', 'syslog')
+				'replication' => __('Synchronization', 'syslog'), 'remotes' => __('Remote collectors', 'syslog'),
+				'partition'   => __('Partition maintenance', 'syslog')
 			];
 			print '<table class="syslogStatusTable syslogStatusKv"><tbody>';
 			$states = [
