@@ -9461,7 +9461,8 @@ function syslog_process_reports() {
 						}
 
 						// The address may be NULL (an import without <email>); sending to it would end the poller run and disable the plugin.
-						$to = trim((string) $report['email']);
+						// Separators alone leave no address either, as for alerts.
+						$to = trim((string) $report['email'], " \t\n\r\0\x0B,");
 
 						if ($to === '') {
 							cacti_log("SYSLOG WARNING: Report '" . $report['name'] . "' has no email address, so it was not sent", false, 'SYSLOG');
