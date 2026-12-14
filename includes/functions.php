@@ -2364,7 +2364,8 @@ function syslog_pipeline_health(): array {
 
 	if (read_config_option('syslog_enabled') !== 'on'
 		|| ((int) ($config['poller_id'] ?? 1) > 1 && read_config_option('syslog_remote_enabled') !== 'on')) {
-		$health['state'] = 'disabled';
+		$health['state']                   = 'disabled';
+		$health['monitor']['remotes_seen'] = [];
 
 		return $health;
 	}
@@ -2428,6 +2429,49 @@ function syslog_pipeline_health(): array {
 		}
 	}
 
+	// Remote collectors record each completed run here; see syslog_replication_heartbeat().
+	$pollers = (int) ($config['poller_id'] ?? 1) <= 1 && read_config_option('syslog_remote_enabled') === 'on'
+		? db_fetch_assoc("SELECT id, name FROM poller WHERE id > 1 AND disabled = '' ORDER BY id", false)
+		: [];
+	$seen    = [];
+
+	if (is_array($pollers) && cacti_sizeof($pollers)) {
+		// The age is taken on the database clock, which wrote the time.
+		$ages    = array_column(syslog_db_fetch_assoc("SELECT `name`, UNIX_TIMESTAMP() - CAST(`value` AS SIGNED) AS age
+			FROM `$syslogdb_default`.`syslog_status`
+			WHERE `name` LIKE 'remote_cycle_%'", false) ?: [], 'age', 'name');
+		$stopped = [];
+		$waiting = [];
+
+		foreach ($pollers as $poller) {
+			$id        = (int) $poller['id'];
+			$age       = $ages['remote_cycle_' . $id] ?? null;
+			$seen[$id] = (int) ($monitor['remotes_seen'][$id] ?? $now);
+
+			if ($age === null) {
+				$waiting[] = $poller['name'];
+			} elseif ((int) $age > $delay && $now - $seen[$id] > $delay) {
+				// A remote enabled again, or watched again, first gets the same grace as a new processor.
+				$stopped[$id] = $poller['name'];
+			}
+		}
+
+		if (!$waiting) {
+			$health['checks']['remotes'] = __('Every remote collector is completing processing runs.', 'syslog');
+		} elseif (cacti_sizeof($waiting) === cacti_sizeof($pollers)) {
+			$health['checks']['remotes'] = __('No remote collector has reported a processing run yet: %s.', implode(', ', $waiting), 'syslog');
+		} else {
+			$health['checks']['remotes'] = __('Every remote collector that has reported is completing processing runs; no run reported yet from %s.', implode(', ', $waiting), 'syslog');
+		}
+
+		if ($stopped) {
+			$health['issues']['remotes'] = __('Remote collector %s has not reported a completed processing run for more than %d seconds.', implode(', ', $stopped), $delay, 'syslog');
+			$health['stopped_remotes']   = array_keys($stopped);
+		}
+	}
+
+	$health['monitor']['remotes_seen'] = $seen;
+
 	$health['checks']['partition'] = __('Partition maintenance is not blocked.', 'syslog');
 
 	if ((int) ($status['partition_maintenance_blocked'] ?? 0) === 1) {
@@ -2463,7 +2507,8 @@ function syslog_pipeline_health_check(): void {
 		$now     = time();
 		$keys    = array_keys($health['issues']);
 		sort($keys);
-		$signature                = $health['state'] . ':' . implode(',', $keys);
+		// Name the stopped remotes, so a second one stopping or one recovering is announced too.
+		$signature                = $health['state'] . ':' . implode(',', $keys) . (isset($health['stopped_remotes']) ? '=' . implode(',', $health['stopped_remotes']) : '');
 		$prior                    = $monitor['signature'] ?? '';
 		$monitor['first_checked'] = $prior === 'disabled:' ? $now : ($monitor['first_checked'] ?? $now);
 		$monitor['checked']       = $now;
@@ -3832,45 +3877,63 @@ function syslog_partition_table_allowed($table) {
 }
 
 /**
- * syslog_compute_slices - Compute a list of disjoint seq slices covering
- * the given inclusive seq range.  Used to distribute incoming syslog
- * records across parallel worker processes.
+ * Split the incoming batch into worker slices holding about the same number
+ * of rows.
  *
- * When $seq_start and $seq_end are both 0, or the range is empty, the
- * function returns an empty array as there is nothing to slice.
+ * Splitting the seq range evenly can leave most rows to one worker, since
+ * gaps in the range (rows removed, rows kept from an earlier batch) are not
+ * spread evenly. Each boundary is instead the seq of the row at that share
+ * of the batch, read in seq order from the status index or, with $retried,
+ * the primary key.
  *
- * The worker count is clamped to at least 1.  When the number of workers
- * exceeds the number of records in the range, excess slices are empty
- * arrays which callers tolerate.
+ * @param int  $max_seq The highest seq in the batch.
+ * @param int  $workers The number of slices wanted.
+ * @param bool $retried Include rows kept from a failed transfer (status 2),
+ *                      as the transfer round does.
  *
- * @param int $seq_start The first seq of the range (inclusive)
- * @param int $seq_end   The last seq of the range (inclusive)
- * @param int $workers   The number of slices to compute
- *
- * @return array An array of ['start' => int, 'end' => int] slices
+ * @return array An array of ['start' => int, 'end' => int] slices covering the
+ *               batch; fewer than $workers when the batch has fewer rows.
  */
-function syslog_compute_slices($seq_start, $seq_end, $workers) {
-	$seq_start = (int) $seq_start;
-	$seq_end   = (int) $seq_end;
-	$workers   = max(1, (int) $workers);
+function syslog_compute_row_slices(int $max_seq, int $workers, bool $retried = false): array {
+	global $syslogdb_default;
 
-	if ($seq_end < $seq_start || $seq_start <= 0) {
+	$status = $retried ? 'IN (1, 2)' : '= 1';
+
+	$batch = syslog_db_fetch_row_prepared("SELECT COUNT(*) AS `rows`, MIN(seq) AS `first`
+		FROM `$syslogdb_default`.`syslog_incoming`
+		WHERE `status` $status
+		AND `seq` <= ?",
+		[$max_seq]);
+
+	$rows = (int) ($batch['rows'] ?? 0);
+
+	if ($rows === 0) {
 		return [];
 	}
 
-	$total     = $seq_end - $seq_start + 1;
-	$per_slice = (int) ceil($total / $workers);
+	$workers = max(1, min($workers, $rows));
+	$slices  = [];
+	$start   = (int) $batch['first'];
 
-	$slices = [];
-	$start  = $seq_start;
+	for ($slice = 1; $slice < $workers; $slice++) {
+		$offset = intdiv($slice * $rows, $workers) - 1;
+		$end    = (int) syslog_db_fetch_cell_prepared("SELECT seq
+			FROM `$syslogdb_default`.`syslog_incoming`
+			WHERE `status` $status
+			AND `seq` <= ?
+			ORDER BY `seq`
+			LIMIT 1 OFFSET $offset",
+			[$max_seq]);
 
-	while ($start <= $seq_end) {
-		$end = min($start + $per_slice - 1, $seq_end);
+		if ($end < $start) {
+			return [['start' => (int) $batch['first'], 'end' => $max_seq]];
+		}
 
 		$slices[] = ['start' => $start, 'end' => $end];
-
-		$start = $end + 1;
+		$start    = $end + 1;
 	}
+
+	$slices[] = ['start' => $start, 'end' => $max_seq];
 
 	return $slices;
 }
@@ -7295,11 +7358,13 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 	 */
 	$alert['email'] = trim($alert['email'], ', ');
 
+	// thold skips a disabled notification list, and so does the pipeline health mail.
 	if ($alert['notify'] > 0) {
 		$additional = db_fetch_cell_prepared('SELECT emails
 			FROM plugin_notification_lists
-			WHERE id = ?',
-			[$alert['notify']]);
+			WHERE id = ?
+			AND enabled = ?',
+			[$alert['notify'], 'on']);
 
 		if ($additional != '') {
 			$alert['email'] .= ', ' . trim($additional, ' ,');
@@ -7823,9 +7888,10 @@ function syslog_get_alert_sql(&$alert, $max_seq, $processing_boundary = true, $c
 function syslog_preprocess_incoming_records(): array {
 	global $syslogdb_default;
 
+	// Status 0 is new, 1 is in this cycle's batch, and 2 is already alerted on and waiting for a transfer retry.
 	$max_seq = syslog_db_fetch_cell("SELECT MAX(seq)
 		FROM `$syslogdb_default`.`syslog_incoming`
-		WHERE status IN (0, 1)");
+		WHERE status IN (0, 1, 2)");
 
 	if ($max_seq > 0) {
 		// flag all records with the status = 1 prior to moving
@@ -8360,11 +8426,13 @@ function syslog_resolve_incoming_hosts($max_seq, $seq_start = 0, $seq_end = 0, $
 function syslog_normalize_reference_tables($max_seq) {
 	global $syslogdb_default;
 
+	// Include rows kept for a transfer retry, whose references the transfer joins on.
+
 	syslog_db_execute_prepared("INSERT INTO `$syslogdb_default`.`syslog_programs`
 		(program, last_updated)
 		SELECT DISTINCT program, NOW()
 		FROM `$syslogdb_default`.`syslog_incoming`
-		WHERE `status` = 1
+		WHERE `status` IN (1, 2)
 		AND `seq` <= ?
 		ON DUPLICATE KEY UPDATE
 			program = VALUES(program),
@@ -8375,7 +8443,7 @@ function syslog_normalize_reference_tables($max_seq) {
 		(host, last_updated)
 		SELECT DISTINCT host, NOW() AS last_updated
 		FROM `$syslogdb_default`.`syslog_incoming`
-		WHERE `status` = 1
+		WHERE `status` IN (1, 2)
 		AND `seq` <= ?
 		ON DUPLICATE KEY UPDATE
 			host = VALUES(host),
@@ -8389,7 +8457,7 @@ function syslog_normalize_reference_tables($max_seq) {
 			(
 				SELECT DISTINCT host, facility_id
 				FROM `$syslogdb_default`.`syslog_incoming`
-				WHERE `status` = 1
+				WHERE `status` IN (1, 2)
 				AND `seq` <= ?
 			) AS s
 			INNER JOIN `$syslogdb_default`.`syslog_hosts` AS sh
@@ -8676,6 +8744,48 @@ function syslog_replication_get_state(): ?string {
 	$connection = defined('CACTI_CONNECTION') ? CACTI_CONNECTION : ($config['connection'] ?? 'offline');
 
 	return $connection === 'recovery' && syslog_replication_has_backlog() ? 'recovery' : 'online';
+}
+
+/**
+ * Record on the Main Collector that this remote collector completed a run.
+ *
+ * Record receipts alone cannot tell a stopped remote collector from one that
+ * has no messages, so the Main Collector's pipeline health reads this instead.
+ *
+ * @return bool Whether the Main Collector recorded the run.
+ */
+function syslog_replication_heartbeat(): bool {
+	global $config, $syslogdb_default;
+
+	$main     = syslog_replication_main_database();
+	$recorded = false;
+
+	if ($main !== false) {
+		// A table or row lock on the Main Collector, such as a backup's, must not hold up this collector's run.
+		$waits   = db_fetch_row('SELECT @@SESSION.lock_wait_timeout AS table_wait, @@SESSION.innodb_lock_wait_timeout AS row_wait', false, $main['connection']);
+		$limited = ctype_digit((string) ($waits['table_wait'] ?? '')) && ctype_digit((string) ($waits['row_wait'] ?? ''))
+			&& db_execute('SET SESSION lock_wait_timeout = 5, innodb_lock_wait_timeout = 5', false, $main['connection']);
+		$recorded  = (bool) db_execute_prepared("INSERT INTO `{$main['database']}`.`syslog_status` (`name`, `value`, `updated`)
+			VALUES (?, UNIX_TIMESTAMP(), UNIX_TIMESTAMP())
+			ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), `updated` = VALUES(`updated`)",
+			['remote_cycle_' . (int) $config['poller_id']], false, $main['connection']);
+
+		if ($limited) {
+			db_execute('SET SESSION lock_wait_timeout = ' . (int) $waits['table_wait'] . ', innodb_lock_wait_timeout = ' . (int) $waits['row_wait'], false, $main['connection']);
+		}
+	}
+
+	// Log only when recording starts failing or works again.
+	$failed = syslog_db_fetch_cell("SELECT `value` FROM `$syslogdb_default`.`syslog_status` WHERE `name` = 'heartbeat_failed'") === '1';
+
+	if ($recorded === $failed) {
+		cacti_log($recorded
+			? 'NOTE: The Main Collector is recording the processing runs of this collector again'
+			: 'WARNING: Unable to record a processing run of this collector on the Main Collector, which reports this collector as stopped until it works; check that the remote delivery account can write to syslog_status there', false, 'SYSLOG');
+		syslog_status_set('heartbeat_failed', $recorded ? '0' : '1');
+	}
+
+	return $recorded;
 }
 
 /**
@@ -9106,16 +9216,27 @@ function syslog_incoming_to_syslog($max_seq, $seq_start = 0, $seq_end = 0) {
 
 	// Lock the incoming slice so overlapping retries cannot archive it twice.
 	if (!syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_incoming` AS si
-		SET status = 1
-		WHERE si.status = 1 AND si.seq <= ? $slice_where", array_merge([$max_seq], $slice_param))) {
+		SET si.status = si.status
+		WHERE si.status IN (1, 2) AND si.seq <= ? $slice_where", array_merge([$max_seq], $slice_param))) {
 		syslog_db_execute('ROLLBACK');
 		cacti_log('SYSLOG ERROR: Unable to lock incoming transfer rows', false, 'SYSLOG');
 
 		return ['moved' => 0, 'stale' => 0, 'success' => false];
 	}
 
+	// Bound archive lookups to this slice's logtimes so they probe only matching partitions;
+	// without bounds the lookups stay exact, just slower. The bounds are local-time text, which
+	// names two instants in the hour repeated when daylight saving ends, so widen them by an
+	// hour each way; the exact logtime comparison still decides what matches.
+	$bounds         = syslog_db_fetch_row_prepared("SELECT MIN(si.logtime) AS low, MAX(si.logtime) AS high
+		FROM `$syslogdb_default`.`syslog_incoming` AS si
+		WHERE si.status IN (1, 2) AND si.seq <= ? $slice_where", array_merge([$max_seq], $slice_param));
+	$logtime_range  = isset($bounds['low'], $bounds['high']) ? [$bounds['low'], $bounds['high']] : [];
+	$archived_range = $logtime_range ? ' AND archived.logtime BETWEEN ? - INTERVAL 1 HOUR AND ? + INTERVAL 1 HOUR' : '';
+	$receipt_range  = $logtime_range ? ' AND receipt.logtime BETWEEN ? - INTERVAL 1 HOUR AND ? + INTERVAL 1 HOUR' : '';
+
 	if (syslog_replication_is_enabled()) {
-		$replication_where = 'WHERE si.`status` = 1 AND si.`seq` <= ?' . $slice_where;
+		$replication_where = 'WHERE si.`status` IN (1, 2) AND si.`seq` <= ?' . $slice_where;
 
 		if (!syslog_replication_enqueue_incoming($replication_where, array_merge([$max_seq], $slice_param), 'syslog')) {
 			syslog_db_execute('ROLLBACK');
@@ -9145,13 +9266,13 @@ function syslog_incoming_to_syslog($max_seq, $seq_start = 0, $seq_end = 0) {
 				LEFT JOIN `$syslogdb_default`.`syslog` AS archived
 				ON archived.replication_source_poller_id = ?
 				AND archived.replication_source_event_id = si.seq
-				AND archived.logtime = si.logtime
+				AND archived.logtime = si.logtime$archived_range
 				WHERE archived.seq IS NULL
-				AND si.`status` = 1
+				AND si.`status` IN (1, 2)
 				AND si.`seq` <= ?
 				$slice_where
 			) AS merge",
-			array_merge([(int) $config['poller_id'], (int) $config['poller_id'], $max_seq], $slice_param));
+			array_merge([(int) $config['poller_id'], (int) $config['poller_id']], $logtime_range, [$max_seq], $slice_param));
 	}
 
 	if (!$archived) {
@@ -9176,14 +9297,14 @@ function syslog_incoming_to_syslog($max_seq, $seq_start = 0, $seq_end = 0) {
 	$receipt_poller = syslog_replication_is_enabled() ? 'source_poller_id' : 'replication_source_poller_id';
 	$receipt_event  = syslog_replication_is_enabled() ? 'source_event_id' : 'replication_source_event_id';
 	$deleted = syslog_db_execute_prepared("DELETE FROM `$syslogdb_default`.`syslog_incoming`
-		WHERE `status` = 1
+		WHERE `status` IN (1, 2)
 		AND `seq` <= ?" . ($seq_start > 0 && $seq_end > 0 ? ' AND `seq` BETWEEN ? AND ?' : '') . "
 		AND EXISTS (
 			SELECT 1 FROM `$syslogdb_default`.`$receipt_table` AS receipt
 			WHERE receipt.`$receipt_poller` = ?
 			AND receipt.`$receipt_event` = syslog_incoming.seq
-			AND receipt.logtime = syslog_incoming.logtime
-		)", array_merge([$max_seq], $slice_param, [(int) $config['poller_id']]));
+			AND receipt.logtime = syslog_incoming.logtime$receipt_range
+		)", array_merge([$max_seq], $slice_param, [(int) $config['poller_id']], $logtime_range));
 
 	syslog_debug(sprintf('Deleted %5s - Already Processed Message(s) from incoming', db_affected_rows($syslog_cnn)));
 
@@ -9421,8 +9542,6 @@ function syslog_process_reports() {
 
 						$smsalert  = '';
 
-						$sent_reports++;
-
 						if ($html) {
 							if ($format_ok) {
 								if ($report_tag) {
@@ -9435,7 +9554,17 @@ function syslog_process_reports() {
 							}
 						}
 
-						syslog_sendemail($report['email'], $from, __esc('Event Report - %s', $report['name'], 'syslog'), $message, $smsalert);
+						// The address may be NULL (an import without <email>); sending to it would end the poller run and disable the plugin.
+						// Separators alone leave no address either, as for alerts.
+						$to = trim((string) $report['email'], " \t\n\r\0\x0B,");
+
+						if ($to === '') {
+							cacti_log("SYSLOG WARNING: Report '" . $report['name'] . "' has no email address, so it was not sent", false, 'SYSLOG');
+						} else {
+							syslog_sendemail($to, $from, __esc('Event Report - %s', $report['name'], 'syslog'), $message, $smsalert);
+
+							$sent_reports++;
+						}
 					}
 
 					// Record the run only once its query has succeeded, so a failure retries next poll.
