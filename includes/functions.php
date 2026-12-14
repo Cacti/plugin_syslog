@@ -1657,13 +1657,14 @@ function syslog_sync_save(array $data, string $table, string $primary = ''): voi
  * @param string             $message    Email message body (HTML).
  * @param string             $smsmessage SMS message body.
  *
- * @return void
+ * @return bool Whether every mail was accepted.
  */
-function syslog_sendemail(string $to, array $from, string $subject, string $message, string $smsmessage = ''): void {
+function syslog_sendemail(string $to, array $from, string $subject, string $message, string $smsmessage = ''): bool {
 	syslog_debug("Sending Alert email to '" . $to . "'");
 
 	$sms    = '';
 	$nonsms = '';
+	$errors = '';
 
 	// if there are SMS emails, process separately
 	if (substr_count($to, 'sms@')) {
@@ -1683,17 +1684,20 @@ function syslog_sendemail(string $to, array $from, string $subject, string $mess
 	}
 
 	if (strlen($sms) && $smsmessage != '') {
-		mailer($from, $sms, '', '', '', $subject, '', $smsmessage);
+		$errors .= mailer($from, $sms, '', '', '', $subject, '', $smsmessage);
 	}
 
 	if (strlen($nonsms)) {
 		if (read_config_option('syslog_html') == 'on') {
-			mailer($from, $nonsms, '', '', '', $subject, $message, __('Please use an HTML Email Client', 'syslog'));
+			$errors .= mailer($from, $nonsms, '', '', '', $subject, $message, __('Please use an HTML Email Client', 'syslog'));
 		} else {
 			$message = strip_tags(str_replace('<br>', "\n", $message));
-			mailer($from, $nonsms, '', '', '', $subject, '', $message, '', '', false);
+			$errors .= mailer($from, $nonsms, '', '', '', $subject, '', $message, '', '', false);
 		}
 	}
+
+	// mailer() returns an empty string when the mail was accepted, and logs why it was not.
+	return $errors === '';
 }
 
 const SYSLOG_IMPORT_MAX_BYTES       = 5 * 1024 * 1024;
@@ -9624,9 +9628,9 @@ function syslog_process_reports() {
 						if ($to === '') {
 							cacti_log("SYSLOG WARNING: Report '" . $report['name'] . "' has no email address, so it was not sent", false, 'SYSLOG');
 						} else {
-							syslog_sendemail($to, $from, __esc('Event Report - %s', $report['name'], 'syslog'), $message, $smsalert);
-
-							$sent_reports++;
+							if (syslog_sendemail($to, $from, __esc('Event Report - %s', $report['name'], 'syslog'), $message, $smsalert)) {
+								$sent_reports++;
+							}
 						}
 					}
 

@@ -17,6 +17,7 @@
 * issue: Rules Sync now records the rules each remote collector last received and marks only the remotes that are out of date, so a remote whose sync failed is marked again, with a growing wait up to its Sync Interval, until one succeeds; remotes set to sync manually are no longer marked or named in the log
 * issue: Limit the message transfer's duplicate checks to the incoming batch's time range so they read only the matching partitions instead of every partition, with an hour of margin each side so the hour repeated when daylight saving ends is still covered
 * security: Pass the match values of removal rules and saved reports as bound parameters, and accept only positive ids in the host filter
+* issue: A report is counted as sent only when the mailer accepts it; one refused, for example for an address separated by semicolons, was counted as sent
 * issue: A report with no email address no longer ends the poller run when it comes due; Cacti then disabled the plugin and all syslog processing stopped. The report is skipped with a warning
 * issue: A report whose email address holds only commas or spaces is skipped with a warning, as one with no address is; it was passed to the mailer, which refused it, and the report was counted as sent
 * security: Answer 404 for test scripts opened over the web, and let tests/seed_syslog.php write only with --confirm=<database>
