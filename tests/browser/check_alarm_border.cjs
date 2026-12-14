@@ -23,7 +23,7 @@ const cacti = process.env.CACTI_ROOT || path.resolve(root, '../cacti');
 			return {borderWidth: cs.borderTopWidth, borderStyle: cs.borderTopStyle, borderColor: cs.borderTopColor, background: cs.backgroundColor};
 		});
 		console.log('text field style:', JSON.stringify(style));
-		await page.screenshot({path: '/tmp/alarm_builder_border.png', clip: {x: 0, y: 0, width: 900, height: 220}});
+		if (process.env.TEST_ARTIFACT_DIR) await page.screenshot({path: path.join(process.env.TEST_ARTIFACT_DIR, 'alarm_builder_border.png'), clip: {x: 0, y: 0, width: 900, height: 220}});
 	} finally {
 		await browser.close();
 	}

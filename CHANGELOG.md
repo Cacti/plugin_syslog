@@ -11,6 +11,9 @@
 * issue: Move hooks off setup.php during cli/syslog_schema.php --upgrade too; after a CLI upgrade from 4.x, processing stayed stopped until the plugin was disabled and enabled again
 * issue: Fix the first cli/syslog_schema.php --upgrade from 4.x failing with "Duplicate column name 'threshold_window'"; repair and upgrade no longer use Cacti's cached column checks
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
+* security: Keep each host and message separate when duplicate alerts are detected; an alert inside its duplicate window can notify once more after the upgrade
+* security: Pass the match values of removal rules and saved reports as bound parameters, and accept only positive ids in the host filter
+* security: Answer 404 for test scripts opened over the web, and let tests/seed_syslog.php write only with --confirm=<database>
 
 --- 5.0.1 ---
 

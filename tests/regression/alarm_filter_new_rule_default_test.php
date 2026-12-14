@@ -1,4 +1,9 @@
 <?php
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
 
 $source = file_get_contents(dirname(__DIR__, 2) . '/syslog_alerts.php');
 

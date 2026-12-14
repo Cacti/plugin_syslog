@@ -1,5 +1,12 @@
 <?php
 // Exercise live storage formatting without a Cacti database connection.
+
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 function __($text, ...$args) { return $text; }
 function syslog_db_fetch_cell($sql) {
 	global $incoming;
