@@ -220,7 +220,7 @@ it('sends fallback email only when Alarm Manager does not accept a message alert
 	test_override('syslog_db_fetch_assoc_prepared', static fn() => []);
 	test_override('syslog_db_fetch_cell_prepared', static fn() => 1);
 	test_override('sql_save', static fn() => 1);
-	test_override('mailer', function () use (&$sent) { $sent++; });
+	test_override('mailer', function (...$args) use (&$sent) { $sent++; });
 	syslog_process_alert($rule, 'SELECT 1', [], 1, 'router', $matches);
 	expect($sent)->toBe($emails);
 })->with([['accepted', 0], ['rejected', 1]]);

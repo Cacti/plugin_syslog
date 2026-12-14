@@ -241,7 +241,7 @@ it('skips a report with no email address instead of failing the poller run', fun
 	});
 
 	$mail = 0;
-	test_override('mailer', function () use (&$mail) {
+	test_override('mailer', function (...$args) use (&$mail) {
 		$mail++;
 
 		return '';
@@ -368,7 +368,7 @@ it('counts a report as sent only when the mailer accepts it', function (string $
 
 		return true;
 	});
-	test_override('mailer', static fn () => $error);
+	test_override('mailer', static fn (...$args) => $error);
 
 	// The send time still moves on, so a bad address is not retried every poll; the mailer logs why it failed.
 	expect(syslog_process_reports())->toBe(['total_reports' => 1, 'sent_reports' => $sent])
@@ -380,7 +380,7 @@ it('counts a report as sent only when the mailer accepts it', function (string $
 
 it('reports a failure when any part of an alert or report mail is refused', function (array $results, bool $expected) {
 	test_override('read_config_option', static fn () => '');
-	test_override('mailer', function () use (&$results) {
+	test_override('mailer', function (...$args) use (&$results) {
 		return array_shift($results);
 	});
 
