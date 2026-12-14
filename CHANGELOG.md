@@ -6,13 +6,13 @@
 
 --- develop ---
 
-* issue: Limit the message transfer's duplicate checks to the incoming batch's time range so they read only the matching partitions instead of every partition, with an hour of margin each side so the hour repeated when daylight saving ends is still covered
 * issue: Keep processing and alerts running after the 5.x files replace 4.x and before the upgrade runs; hooks that still name setup.php are moved to their modules on the next poller run instead of being skipped silently
 * issue: Remove the dead top_graph_refresh hook left behind by 4.x during upgrade, and register the settings page date picker hook that 4.x never had
 * issue: Move hooks off setup.php during cli/syslog_schema.php --upgrade too; after a CLI upgrade from 4.x, processing stayed stopped until the plugin was disabled and enabled again
 * issue: Fix the first cli/syslog_schema.php --upgrade from 4.x failing with "Duplicate column name 'threshold_window'"; repair and upgrade no longer use Cacti's cached column checks
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
 * security: Keep each host and message separate when duplicate alerts are detected; an alert inside its duplicate window can notify once more after the upgrade
+* issue: Limit the message transfer's duplicate checks to the incoming batch's time range so they read only the matching partitions instead of every partition, with an hour of margin each side so the hour repeated when daylight saving ends is still covered
 * security: Pass the match values of removal rules and saved reports as bound parameters, and accept only positive ids in the host filter
 * security: Answer 404 for test scripts opened over the web, and let tests/seed_syslog.php write only with --confirm=<database>
 
