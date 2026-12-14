@@ -6,7 +6,7 @@
 
 --- develop ---
 
-* issue: Limit the message transfer's duplicate checks to the incoming batch's time range so they read only the matching partitions instead of every partition
+* issue: Limit the message transfer's duplicate checks to the incoming batch's time range so they read only the matching partitions instead of every partition, with an hour of margin each side so the hour repeated when daylight saving ends is still covered
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
 
 --- 5.0.1 ---

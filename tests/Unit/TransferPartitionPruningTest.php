@@ -36,9 +36,9 @@ function transfer_pruning_run(array $bounds): array {
 it('bounds both archive lookups to the slice logtime range', function () {
 	$calls = transfer_pruning_run(['low' => '2026-12-14 04:00:00.000', 'high' => '2026-12-14 04:00:09.999']);
 
-	expect($calls['INSERT'][0])->toContain('AND archived.logtime = si.logtime AND archived.logtime BETWEEN ? AND ?')
+	expect($calls['INSERT'][0])->toContain('AND archived.logtime = si.logtime AND archived.logtime BETWEEN ? - INTERVAL 1 HOUR AND ? + INTERVAL 1 HOUR')
 		->and($calls['INSERT'][1])->toBe([1, 1, '2026-12-14 04:00:00.000', '2026-12-14 04:00:09.999', 100, 51, 100])
-		->and($calls['DELETE'][0])->toContain('AND receipt.logtime = syslog_incoming.logtime AND receipt.logtime BETWEEN ? AND ?')
+		->and($calls['DELETE'][0])->toContain('AND receipt.logtime = syslog_incoming.logtime AND receipt.logtime BETWEEN ? - INTERVAL 1 HOUR AND ? + INTERVAL 1 HOUR')
 		->and($calls['DELETE'][1])->toBe([100, 51, 100, 1, '2026-12-14 04:00:00.000', '2026-12-14 04:00:09.999']);
 });
 
