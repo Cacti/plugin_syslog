@@ -6,6 +6,7 @@
 
 --- develop ---
 
+* issue: Fix the "thrie" typo in the Remote Data Collector Rules Sync description
 * issue: Make the "45 Minutes" alert re-alert choice wait 45 minutes instead of 40; the upgrade moves existing rules to the corrected value
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
 

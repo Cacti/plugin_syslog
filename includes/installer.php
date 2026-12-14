@@ -386,7 +386,7 @@ function syslog_install_advisor(int $syslog_exists, array $submitted_options = [
 		'syslog_remote_sync_rules' => [
 			'method'        => 'checkbox',
 			'friendly_name' => __('Remote Data Collector Rules Sync', 'syslog'),
-			'description'   => __('If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System.', 'syslog'),
+			'description'   => __('If your Remote Data Collectors have their own Syslog databases and process their messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System.', 'syslog'),
 			'value'         => $submitted_options ? (isset($submitted_options['syslog_remote_sync_rules']) ? 'on' : '') : read_config_option('syslog_remote_sync_rules')
 		],
 		'syslog_remote_store_records' => [
