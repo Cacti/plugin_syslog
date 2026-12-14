@@ -768,7 +768,9 @@ msgid "Remote Data Collector Rules Sync"
 msgstr "Sinchronisering van afgeleë dataversamelaarreëls"
 
 #: includes/installer.php includes/settings.php
-msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+#, fuzzy
+#| msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+msgid "If your Remote Data Collectors have their own Syslog databases and process their messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
 msgstr "Indien u Afgeleë Data-insamelaars hul eie Syslog-databasisse het en hul boodskappe onafhanklik verwerk, merk hierdie merkblokkie indien u wil hê die Hoof-Cacti-databasis se Alarm-, Verwyderings- en Verslagreëls na die Afgeleë Cacti-stelsel gestuur moet word."
 
 #: includes/installer.php includes/settings.php
@@ -1459,6 +1461,14 @@ msgid "Suppress a notification with the same matched message set for this many m
 msgstr "Onderdruk 'n kennisgewing met dieselfde gepaste boodskapstel vir soveel minute. Per-reëlwaardes oorheers hierdie instelling. Stel op 0 om te deaktiveer."
 
 #: includes/settings.php
+msgid "Main Collector Delivery Batch Size"
+msgstr ""
+
+#: includes/settings.php
+msgid "Maximum number of Syslog events a Remote Data Collector sends to the Main Collector in one database transaction. While the Main Collector is reachable, one batch is sent per poller cycle, so this must be larger than the number of messages the collector receives per cycle or its outbox will keep growing. Larger batches hold Main Collector locks longer."
+msgstr ""
+
+#: includes/settings.php
 msgid "Remote Syslog Recovery"
 msgstr "Afgeleë Syslog-herstel"
 
@@ -1467,7 +1477,9 @@ msgid "Maximum Recovery Records Per Execution"
 msgstr "Maksimum herstelrekords per uitvoering"
 
 #: includes/settings.php
-msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+#, fuzzy
+#| msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction is limited by the Main Collector Delivery Batch Size. Increase gradually while observing Main Collector load and lock waits."
 msgstr "Maksimum aantal behoue afgeleë Syslog-gebeure wat deur een herstelwerker-uitvoering na die Hoofversamelaar gestuur word. Elke sentrale databasis-transaksie bly beperk tot 100 rekords. Verhoog geleidelik terwyl u die Hoofversamelaar se las en sluitwagtye dophou."
 
 #: includes/settings.php
@@ -1475,7 +1487,9 @@ msgid "Recovery Pause Between Batches"
 msgstr "Herstelpouse tussen bondels"
 
 #: includes/settings.php
-msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+#, fuzzy
+#| msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+msgid "Pause between Main Collector delivery transactions. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
 msgstr "Pouse tussen elke 100-rekord-afleweringstransaksie van die Hoofversamelaar. 'n Langer pouse verlaag druk op die Hoofversamelaar; 'n korter pouse versnel agterstandskonvergensie."
 
 #: includes/settings.php
