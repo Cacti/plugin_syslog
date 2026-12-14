@@ -769,7 +769,9 @@ msgid "Remote Data Collector Rules Sync"
 msgstr "दूरस्थ डेटा संग्राहक नियम सिंक्रनाइज़ेशन"
 
 #: includes/installer.php includes/settings.php
-msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+#, fuzzy
+#| msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+msgid "If your Remote Data Collectors have their own Syslog databases and process their messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
 msgstr "यदि आपके दूरस्थ डेटा संग्राहकों के पास अपने स्वयं के Syslog डेटाबेस हैं और स्वतंत्र रूप से संदेशों को संसाधित करते हैं, तो इस चेकबॉक्स को चेक करें यदि आप चाहते हैं कि मुख्य कैक्टि डेटाबेस अलर्ट, निष्कासन और रिपोर्ट नियम दूरस्थ कैक्टि सिस्टम को भेजे जाएं।"
 
 #: includes/installer.php includes/settings.php
@@ -1460,6 +1462,14 @@ msgid "Suppress a notification with the same matched message set for this many m
 msgstr "समान मिलान किए गए संदेश सेट वाली अधिसूचना को इतने मिनटों के लिए दबाएं। प्रति-नियम मान इस सेटिंग को ओवरराइड करते हैं। अक्षम करने के लिए 0 पर सेट करें।"
 
 #: includes/settings.php
+msgid "Main Collector Delivery Batch Size"
+msgstr ""
+
+#: includes/settings.php
+msgid "Maximum number of Syslog events a Remote Data Collector sends to the Main Collector in one database transaction. While the Main Collector is reachable, one batch is sent per poller cycle, so this must be larger than the number of messages the collector receives per cycle or its outbox will keep growing. Larger batches hold Main Collector locks longer."
+msgstr ""
+
+#: includes/settings.php
 msgid "Remote Syslog Recovery"
 msgstr "रिमोट Syslog रिकवरी"
 
@@ -1468,7 +1478,9 @@ msgid "Maximum Recovery Records Per Execution"
 msgstr "प्रति निष्पादन अधिकतम रिकवरी रिकॉर्ड"
 
 #: includes/settings.php
-msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+#, fuzzy
+#| msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction is limited by the Main Collector Delivery Batch Size. Increase gradually while observing Main Collector load and lock waits."
 msgstr "एक रिकवरी वर्कर निष्पादन द्वारा मुख्य कलेक्टर (Main Collector) को भेजे जाने वाले संग्रहीत रिमोट Syslog इवेंट्स की अधिकतम संख्या। प्रत्येक केंद्रीय डेटाबेस लेनदेन 100 रिकॉर्ड तक सीमित रहता है। मुख्य कलेक्टर का लोड और लॉक प्रतीक्षा देखते हुए इसे धीरे-धीरे बढ़ाएं।"
 
 #: includes/settings.php
@@ -1476,7 +1488,9 @@ msgid "Recovery Pause Between Batches"
 msgstr "बैचों के बीच पुनर्प्राप्ति विराम"
 
 #: includes/settings.php
-msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+#, fuzzy
+#| msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+msgid "Pause between Main Collector delivery transactions. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
 msgstr "प्रत्येक 100-रिकॉर्ड Main Collector डिलीवरी लेनदेन के बीच विराम। लंबा विराम Main Collector पर दबाव कम करता है; छोटा विराम बैकलॉग अभिसरण (convergence) को तेज़ करता है।"
 
 #: includes/settings.php
