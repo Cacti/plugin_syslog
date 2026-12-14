@@ -413,6 +413,13 @@ syslog_status_record_phase('alerts', $phase_start, time(), microtime(true) - $ph
  */
 api_plugin_hook('plugin_syslog_after_processing');
 
+// Alerts have seen these rows. A transfer that fails keeps them for the next cycle, which must not alert on them again.
+syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_incoming`
+	SET `status` = 2
+	WHERE `status` = 1
+	AND `seq` <= ?",
+	[$max_seq]);
+
 /**
  * move records from incoming to syslog table, retaining unarchived rows
  *
@@ -424,14 +431,14 @@ api_plugin_hook('plugin_syslog_after_processing');
 if ($parallel && $max_seq > 0) {
 	$remaining = (int) syslog_db_fetch_cell_prepared("SELECT COUNT(seq)
 		FROM `$syslogdb_default`.`syslog_incoming`
-		WHERE `status` = 1
+		WHERE `status` IN (1, 2)
 		AND `seq` <= ?",
 		[$max_seq]);
 
 	if ($remaining > 0) {
 		$min_seq = (int) syslog_db_fetch_cell_prepared("SELECT MIN(seq)
 			FROM `$syslogdb_default`.`syslog_incoming`
-			WHERE `status` = 1
+			WHERE `status` IN (1, 2)
 			AND `seq` <= ?",
 			[$max_seq]);
 

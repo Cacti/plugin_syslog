@@ -187,6 +187,14 @@ try {
 	check_incoming(syslog_incoming_to_syslog(13,12,13)['moved'] === 2,
 		'Distinct incoming sequences with identical content remain distinct events');
 
+	// Status 2 marks a row alerts already saw before its transfer failed.
+	$pdo->exec("INSERT INTO syslog_incoming (seq,status,logtime,host,program,message) VALUES
+		(16,2,NOW(),'router','app','alerted before a failed transfer')");
+	$batch = syslog_preprocess_incoming_records();
+	check_incoming($batch['max_seq'] === 16, 'A row kept for a transfer retry is in the next batch');
+	check_incoming((int)$pdo->query('SELECT status FROM syslog_incoming WHERE seq = 16')->fetchColumn() === 2, 'A row kept for a transfer retry is not claimed as new');
+	check_incoming(syslog_incoming_to_syslog(16,16,16)['moved'] === 1 && !in_array(16, incoming_ids(), true), 'A row kept for a transfer retry is archived');
+
 	// The archived digest only groups rows in the viewer. Two different texts with
 	// the same MD5 must both be archived and both be listed with their own text.
 	$same_digest = ['TEXTCOLLBYfGiJUETHQ4hAcKSMd5zYpgqf1YRDhkmxHkhPWptrkoyz28wnI9V0aHeAuaKnak',
