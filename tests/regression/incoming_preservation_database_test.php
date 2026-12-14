@@ -82,6 +82,8 @@ function incoming_ids() {
 try {
 	test_database($pdo, 'CREATE DATABASE', $syslogdb_default);
 	test_database($pdo, 'USE', $syslogdb_default);
+	test_database_sequences($pdo, 100001);
+	$mariadb = test_database_is_mariadb($pdo);
 	$pdo->exec('CREATE TABLE syslog_incoming (
 		seq BIGINT PRIMARY KEY, status TINYINT DEFAULT 0, logtime TIMESTAMP NOT NULL,
 		host VARCHAR(64), program VARCHAR(40), message TEXT,
@@ -167,19 +169,21 @@ try {
 	check_incoming(syslog_incoming_to_syslog(10,10,10)['success'], 'Original slice commits after overlap is rejected');
 	check_incoming(syslog_incoming_to_syslog(10,10,10)['moved'] === 0, 'Overlapping retry adds no duplicate after commit');
 
-	// Aria history cannot roll back: a retry must recognize the persisted insert.
-	$pdo->exec('ALTER TABLE syslog ENGINE=Aria');
-	$pdo->exec("INSERT INTO syslog_incoming (seq,status,logtime,host,program,message)
-		VALUES (11,1,NOW(),'router','app','nontransactional retry')");
-	$fail_sql = 'DELETE FROM';
-	check_incoming(!syslog_incoming_to_syslog(11,11,11)['success'], 'Aria transfer failure is reported');
-	check_incoming(in_array(11, incoming_ids(), true), 'Aria failure preserves incoming');
-	$fail_sql = '';
-	check_incoming(syslog_incoming_to_syslog(11,11,11)['moved'] === 0, 'Aria retry skips its existing history identity');
-	check_incoming(!in_array(11, incoming_ids(), true), 'Aria retry acknowledges existing history');
-	check_incoming((int)$pdo->query('SELECT COUNT(*) FROM syslog WHERE replication_source_event_id = 11')->fetchColumn() === 1,
-		'Aria retry leaves exactly one history row');
-	$pdo->exec('ALTER TABLE syslog ENGINE=InnoDB');
+	// Aria history cannot roll back: a retry must recognize the persisted insert. Aria is MariaDB-only.
+	if ($mariadb) {
+		$pdo->exec('ALTER TABLE syslog ENGINE=Aria');
+		$pdo->exec("INSERT INTO syslog_incoming (seq,status,logtime,host,program,message)
+			VALUES (11,1,NOW(),'router','app','nontransactional retry')");
+		$fail_sql = 'DELETE FROM';
+		check_incoming(!syslog_incoming_to_syslog(11,11,11)['success'], 'Aria transfer failure is reported');
+		check_incoming(in_array(11, incoming_ids(), true), 'Aria failure preserves incoming');
+		$fail_sql = '';
+		check_incoming(syslog_incoming_to_syslog(11,11,11)['moved'] === 0, 'Aria retry skips its existing history identity');
+		check_incoming(!in_array(11, incoming_ids(), true), 'Aria retry acknowledges existing history');
+		check_incoming((int)$pdo->query('SELECT COUNT(*) FROM syslog WHERE replication_source_event_id = 11')->fetchColumn() === 1,
+			'Aria retry leaves exactly one history row');
+		$pdo->exec('ALTER TABLE syslog ENGINE=InnoDB');
+	}
 
 	$pdo->exec("INSERT INTO syslog_incoming (seq,status,logtime,host,program,message) VALUES
 		(12,1,'2026-10-16 12:00:00','router','app','identical event text'),
@@ -222,7 +226,10 @@ try {
 	check_incoming((int)$pdo->query('SELECT COUNT(*) FROM syslog_replication_output')->fetchColumn() === 2, 'Both malformed rows survive in the outbox');
 	// Verify the metadata guard against a populated physical overflow partition.
 	$pdo->exec('CREATE TABLE syslog_removed LIKE syslog');
-	$pdo->exec('ALTER TABLE syslog_removed ENGINE=Aria');
+	// MySQL partitions only InnoDB tables.
+	if ($mariadb) {
+		$pdo->exec('ALTER TABLE syslog_removed ENGINE=Aria');
+	}
 	$reason = '';
 	check_incoming(syslog_partition_create('syslog_removed', time(), $reason), 'Small overflow can be reorganized');
 	$pdo->exec("INSERT INTO syslog_removed (logtime,message)

@@ -95,7 +95,7 @@ try {
 	$bad = [['id' => 3, 'name' => 'first'], ['id' => 3, 'name' => 'duplicate']];
 	check_quality(!syslog_replace_data('syslog_alert', $bad, $remote, $syslog_cnn), 'Failed batch must not publish');
 	check_quality($remote->query('SELECT id FROM syslog_alert')->fetchAll(PDO::FETCH_COLUMN) === [2], 'Failed snapshot preserves the live rules');
-	$syslog_cnn->exec("ALTER TABLE syslog_alert ADD COLUMN body TEXT NOT NULL DEFAULT ''");
+	$syslog_cnn->exec("ALTER TABLE syslog_alert ADD COLUMN body VARCHAR(8192) NOT NULL DEFAULT ''");
 	$rows = [['id' => 2, 'name' => 'current', 'body' => 'new schema']];
 	check_quality(syslog_replace_data('syslog_alert', $rows, $remote, $syslog_cnn), 'Source schema upgrades publish with the new snapshot');
 	check_quality($remote->query('SELECT body FROM syslog_alert')->fetchColumn() === 'new schema', 'Remote schema and rows advance together');

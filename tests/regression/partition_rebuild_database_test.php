@@ -130,6 +130,7 @@ function unregister_process($tasktype, $taskname, $taskid = 0, $pid = -1) {
 $GLOBALS['config']['poller_id'] = 1;
 
 require dirname(__DIR__, 2) . '/includes/schema.php';
+require __DIR__ . '/support/test_database.php';
 
 // The partitioning-level helpers come from the real functions.php source.
 $helpers = file_get_contents(dirname(__DIR__, 2) . '/includes/functions.php');
@@ -180,6 +181,7 @@ try {
 	$pdo->exec('DROP DATABASE IF EXISTS `syslog_rebuild_test`');
 	$pdo->exec('CREATE DATABASE `syslog_rebuild_test`');
 	$pdo->exec('USE `syslog_rebuild_test`');
+	test_database_sequences($pdo, 10, 10001, 10005, 12000);
 	$pdo->exec("SET SESSION time_zone = '+00:00'");
 	$pdo->exec("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,NO_AUTO_VALUE_ON_ZERO'");
 	$pdo->exec("CREATE TABLE syslog (
@@ -230,27 +232,29 @@ try {
 	rebuild_check(!syslog_db_table_exists('syslog_removed_rebuild') && (int) syslog_db_fetch_cell('SELECT COUNT(*) FROM syslog_removed') === 10, 'The sequence headroom check runs before any change');
 	$pdo->exec('DROP TABLE syslog_removed');
 
-	$pdo->exec('CREATE TABLE syslog_removed (seq BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, logtime TIMESTAMP NOT NULL, message TEXT) ENGINE=Aria');
-	rebuild_check(rebuild_table('syslog_removed', false, 'Aria'), 'An empty legacy table can be repartitioned');
+	// Aria is MariaDB-only; MySQL covers the same recovery paths with InnoDB.
+	$legacy_engine = test_database_is_mariadb($pdo) ? 'Aria' : 'InnoDB';
+	$pdo->exec("CREATE TABLE syslog_removed (seq BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, logtime TIMESTAMP NOT NULL, message TEXT) ENGINE=$legacy_engine");
+	rebuild_check(rebuild_table('syslog_removed', false, $legacy_engine), 'An empty legacy table can be repartitioned');
 	rebuild_check(syslog_detect_logtime_precision('syslog_removed') === 'sec', 'A plain rebuild must preserve second precision');
 	rebuild_check(syslog_db_fetch_cell("SELECT ENGINE FROM information_schema.TABLES
-		WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='syslog_removed'") === 'Aria', 'Configured Aria engine is supported');
+		WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='syslog_removed'") === $legacy_engine, 'The configured engine is used');
 	$pdo->exec("INSERT INTO syslog_removed (logtime,message) VALUES (CONCAT(UTC_DATE(),' 12:00:00'),'removed')");
 	$removed_epoch = syslog_db_fetch_cell('SELECT UNIX_TIMESTAMP(logtime) FROM syslog_removed');
 	$fail_prefix = "CREATE TABLE `$syslogdb_default`.`syslog_removed`";
-	rebuild_check(!rebuild_table('syslog_removed', false, 'Aria'), 'A create failure after rename must be recoverable');
+	rebuild_check(!rebuild_table('syslog_removed', false, $legacy_engine), 'A create failure after rename must be recoverable');
 	rebuild_check(!syslog_db_table_exists('syslog_removed') && syslog_db_table_exists('syslog_removed_rebuild'), 'The renamed original survives a create failure');
 	$fail_prefix = "ALTER TABLE `$syslogdb_default`.`syslog_removed` AUTO_INCREMENT";
-	rebuild_check(!rebuild_table('syslog_removed', false, 'Aria'), 'A setup failure before the checkpoint must be recoverable');
+	rebuild_check(!rebuild_table('syslog_removed', false, $legacy_engine), 'A setup failure before the checkpoint must be recoverable');
 	rebuild_check(syslog_db_table_exists('syslog_removed') && (int) syslog_db_fetch_cell('SELECT COUNT(*) FROM syslog_removed') === 0, 'An interrupted setup leaves an empty replacement');
 	$fail_prefix = '';
-	rebuild_check(rebuild_table('syslog_removed', false, 'Aria'), 'An empty replacement without a checkpoint is recreated on retry');
+	rebuild_check(rebuild_table('syslog_removed', false, $legacy_engine), 'An empty replacement without a checkpoint is recreated on retry');
 	rebuild_check((int) syslog_db_fetch_cell('SELECT COUNT(*) FROM syslog_removed') === 1, 'Aria data survives recovery');
 	rebuild_check(syslog_db_fetch_cell('SELECT UNIX_TIMESTAMP(logtime) FROM syslog_removed') === $removed_epoch, 'TIMESTAMP history keeps its UTC instant');
 
 	$pdo->exec('ALTER TABLE syslog_removed REMOVE PARTITIONING');
 	$pdo->exec('ALTER TABLE syslog_removed MODIFY logtime DATETIME NOT NULL');
-	rebuild_check(!rebuild_table('syslog_removed', false, 'Aria'), 'Preserving a legacy DATETIME table is refused');
+	rebuild_check(!rebuild_table('syslog_removed', false, $legacy_engine), 'Preserving a legacy DATETIME table is refused');
 	rebuild_check(!syslog_db_table_exists('syslog_removed_rebuild'), 'The DATETIME refusal happens before any change');
 	$options['syslog_enabled'] = '';
 	ob_start();
@@ -278,6 +282,13 @@ try {
 	ob_end_clean();
 	rebuild_check(!syslog_db_table_exists('syslog_rebuild') && !syslog_db_table_exists('syslog_removed_rebuild'), 'Refusals leave the message tables untouched');
 	$GLOBALS['master_registered_by'] = 0;
+
+	if (!test_database_is_mariadb($pdo)) {
+		// shortcut: every case below builds on --convert-ms, which needs MariaDB; split out the hourly rebuild to run it on MySQL too.
+		print "$checks partition rebuild database checks passed; the millisecond and DATETIME conversion cases need MariaDB.\n";
+
+		return;
+	}
 
 	$pdo->exec('CREATE TABLE syslog_incoming (seq BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, logtime TIMESTAMP NOT NULL, status INT, message TEXT) ENGINE=InnoDB');
 	$pdo->exec("INSERT INTO syslog_incoming VALUES(30,UTC_DATE(),1,'queued'),(40,UTC_DATE(),0,'new')");
