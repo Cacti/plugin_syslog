@@ -6,7 +6,7 @@
 
 --- develop ---
 
-* issue: Add the missing replication source index on syslog and syslog_removed during upgrades from 4.x, which made message transfer scan the whole archive for every incoming row
+* issue: Add the missing replication source index on syslog and syslog_removed during upgrades from 4.x, which made message transfer scan the whole archive for every incoming row; the schema CLI audit now reports the index when it is missing
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
 
 --- 5.0.1 ---

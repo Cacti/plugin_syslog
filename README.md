@@ -500,7 +500,7 @@ Both methods run the same upgrade and keep existing messages, rules, and
 preferences. The upgrade has completed when Plugin Management shows the new
 version: the stored version is the last thing the upgrade updates. Do not rely
 on `php plugins/syslog/cli/syslog_schema.php --audit` for this. It only checks
-that the Syslog tables exist, and missing tables can be created automatically
+that the Syslog tables and their required indexes exist, and missing tables can be created automatically
 when the plugin connects to its database, so an installation that has not been
 upgraded can still pass the audit.
 
@@ -660,7 +660,7 @@ at any time with the CLI:
 php plugins/syslog/cli/syslog_schema.php --audit
 ```
 
-`--audit` reports missing tables and runs no migrations itself, although while
+`--audit` reports missing tables and required indexes and runs no migrations itself, although while
 the plugin is enabled, connecting to the database can create missing tables
 first. It does not tell you whether an upgrade has completed; the version in
 Plugin Management does. `--repair` creates missing tables and reruns schema

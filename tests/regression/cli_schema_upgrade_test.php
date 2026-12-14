@@ -156,6 +156,7 @@ function syslog_check_upgrade($force, $record_version = true) {
 	if (getenv('SYSLOG_TEST_SQL_ERROR')) { $GLOBALS['database_last_error'] = 'fixture error'; }
 	return !getenv('SYSLOG_TEST_UPGRADE_FAILURE');
 }
+function syslog_replication_source_index_exists($table) { return $table !== getenv('SYSLOG_TEST_MISSING_INDEX'); }
 function syslog_db_table_exists($table, $cache) {
 	if (getenv('SYSLOG_TEST_REMOTE') && in_array($table, ['syslog_replication_receipts', 'syslog_replication_collectors'], true)) {
 		throw new Exception('Main-only table required remotely');
@@ -191,6 +192,10 @@ try {
 	check($status === 1 && strpos($output, 'syslog_recommendations') !== false, 'Remote audit did not report the missing recommendations table');
 	putenv('SYSLOG_TEST_REMOTE');
 	putenv('SYSLOG_TEST_MISSING');
+	putenv('SYSLOG_TEST_MISSING_INDEX=syslog_removed');
+	[$status, $output] = run_cli($fixture, ['--audit']);
+	check($status === 1 && strpos($output, 'Missing indexes: syslog_removed.replication_source') !== false, 'Audit did not report the missing replication source index');
+	putenv('SYSLOG_TEST_MISSING_INDEX');
 	check(run_cli($fixture, ['--audit', '--repair'])[0] === 1, 'Audit accepted repair');
 	check(run_cli($fixture, ['--audit', '--upgrade'])[0] === 1, 'Audit accepted upgrade');
 	putenv('SYSLOG_TEST_REMOTE=1');
@@ -208,7 +213,7 @@ try {
 	[$status, $output] = run_cli($fixture, ['--upgrade']);
 	check($status === 0, 'CLI upgrade failed');
 	foreach (['REGISTER syslog schema_upgrade 1 86400', 'RESULT syslog_schema_upgrade_result running 5.0', '] Deferred table repair', 'Upgrading Syslog schema to version 5.0', 'Step 1 of 3: Creating missing tables', 'Step 2 of 3: Running schema migrations',
-		'Step 3 of 3: Checking that all required tables exist.', 'RECORD VERSION', 'RESULT syslog_schema_upgrade_result complete 5.0', 'Syslog schema upgrade completed in ', 'LOG SYSLOG: The schema upgrade to version 5.0 completed in ', 'UNREGISTER syslog schema_upgrade 1'] as $step) {
+		'Step 3 of 3: Checking that all required tables and indexes exist.', 'RECORD VERSION', 'RESULT syslog_schema_upgrade_result complete 5.0', 'Syslog schema upgrade completed in ', 'LOG SYSLOG: The schema upgrade to version 5.0 completed in ', 'UNREGISTER syslog schema_upgrade 1'] as $step) {
 		check(strpos($output, $step) !== false, 'CLI upgrade did not report: ' . $step);
 	}
 	check(strpos($output, 'REGISTER') < strpos($output, 'Deferred table repair') && strpos($output, 'Deferred table repair') < strpos($output, 'Step 1 of 3'), 'CLI upgrade repaired tables before registering, or after its full upgrade began');
@@ -226,10 +231,16 @@ try {
 	putenv('SYSLOG_TEST_CONNECT_FAILURE');
 	putenv('SYSLOG_TEST_MISSING=syslog_dashboards');
 	[$status, $output] = run_cli($fixture, ['--upgrade']);
-	check($status === 1 && preg_match('/LOG SYSLOG ERROR: The schema upgrade to version 5\.0 found missing tables after \d+\.\ds/', $output) === 1, 'CLI upgrade did not log missing tables');
+	check($status === 1 && preg_match('/LOG SYSLOG ERROR: The schema upgrade to version 5\.0 found missing tables or indexes after \d+\.\ds/', $output) === 1, 'CLI upgrade did not log missing tables');
 	check(strpos($output, 'RECORD VERSION') === false && strpos($output, 'RESULT syslog_schema_upgrade_result failed 5.0 audit') !== false,
 		'A failed final audit must record the failure and leave the old version in place');
 	putenv('SYSLOG_TEST_MISSING');
+	putenv('SYSLOG_TEST_MISSING_INDEX=syslog');
+	[$status, $output] = run_cli($fixture, ['--upgrade']);
+	check($status === 1 && strpos($output, 'Missing indexes: syslog.replication_source') !== false
+		&& strpos($output, 'RECORD VERSION') === false && strpos($output, 'RESULT syslog_schema_upgrade_result failed 5.0 audit') !== false,
+		'An upgrade that leaves the replication source index missing must fail its final audit');
+	putenv('SYSLOG_TEST_MISSING_INDEX');
 	putenv('SYSLOG_TEST_UPGRADE_FAILURE=1');
 	[$status, $output] = run_cli($fixture, ['--upgrade']);
 	check($status === 1 && preg_match('/ERROR: Syslog schema upgrade failed after \d+\.\ds; check the Cacti log\./', $output) === 1
@@ -275,6 +286,7 @@ try {
 	putenv('SYSLOG_TEST_REMOTE');
 	putenv('SYSLOG_TEST_SQL_ERROR');
 	putenv('SYSLOG_TEST_MISSING');
+	putenv('SYSLOG_TEST_MISSING_INDEX');
 	$files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($fixture, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
 	foreach ($files as $file) {
 		$file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());

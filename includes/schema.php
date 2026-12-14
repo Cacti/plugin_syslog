@@ -1152,15 +1152,7 @@ function syslog_ensure_table_structures(): bool {
 			}
 		}
 
-		$source_index = syslog_db_fetch_cell_prepared(
-			'SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND INDEX_NAME = ?',
-			[$syslogdb_default, $table, 'replication_source'],
-			'',
-			false
-		);
-
-		// The transfer's duplicate check probes this index once per incoming row.
-		if (!(int) $source_index
+		if (!syslog_replication_source_index_exists($table)
 			&& !syslog_db_execute("ALTER TABLE `$syslogdb_default`.`$table`
 				ADD INDEX `replication_source` (`replication_source_poller_id`, `replication_source_event_id`)")) {
 			return false;
@@ -1237,4 +1229,25 @@ function syslog_ensure_table_structures(): bool {
 	}
 
 	return true;
+}
+
+/**
+ * Return whether an archive table has the replication source index.
+ *
+ * The transfer's duplicate check probes it once per incoming row, so schema
+ * repair adds it and the schema CLI audit requires it.
+ *
+ * @param string $table The archive table, syslog or syslog_removed.
+ *
+ * @return bool
+ */
+function syslog_replication_source_index_exists(string $table): bool {
+	global $syslogdb_default;
+
+	return (bool) syslog_db_fetch_cell_prepared(
+		'SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND INDEX_NAME = ?',
+		[$syslogdb_default, $table, 'replication_source'],
+		'',
+		false
+	);
 }
