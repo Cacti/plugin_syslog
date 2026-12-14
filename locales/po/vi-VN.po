@@ -769,7 +769,9 @@ msgid "Remote Data Collector Rules Sync"
 msgstr "Đồng bộ quy tắc trình thu thập dữ liệu từ xa"
 
 #: includes/installer.php includes/settings.php
-msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+#, fuzzy
+#| msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+msgid "If your Remote Data Collectors have their own Syslog databases and process their messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
 msgstr "Nếu các Trình thu thập dữ liệu từ xa của bạn có cơ sở dữ liệu Syslog riêng và xử lý thông báo độc lập, hãy chọn hộp kiểm này nếu bạn muốn các quy tắc Cảnh báo, Xóa và Báo cáo của cơ sở dữ liệu Cacti chính được gửi tới Hệ thống Cacti từ xa."
 
 #: includes/installer.php includes/settings.php
@@ -1460,6 +1462,14 @@ msgid "Suppress a notification with the same matched message set for this many m
 msgstr "Tạm chặn thông báo có cùng tập thông điệp khớp trong số phút này. Giá trị theo từng quy tắc sẽ ghi đè thiết lập này. Đặt thành 0 để tắt."
 
 #: includes/settings.php
+msgid "Main Collector Delivery Batch Size"
+msgstr ""
+
+#: includes/settings.php
+msgid "Maximum number of Syslog events a Remote Data Collector sends to the Main Collector in one database transaction. While the Main Collector is reachable, one batch is sent per poller cycle, so this must be larger than the number of messages the collector receives per cycle or its outbox will keep growing. Larger batches hold Main Collector locks longer."
+msgstr ""
+
+#: includes/settings.php
 msgid "Remote Syslog Recovery"
 msgstr "Khôi phục Syslog từ xa"
 
@@ -1468,7 +1478,9 @@ msgid "Maximum Recovery Records Per Execution"
 msgstr "Số bản ghi khôi phục tối đa mỗi lần thực thi"
 
 #: includes/settings.php
-msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+#, fuzzy
+#| msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction is limited by the Main Collector Delivery Batch Size. Increase gradually while observing Main Collector load and lock waits."
 msgstr "Số lượng tối đa các sự kiện Syslog từ xa được lưu giữ gửi đến Bộ thu thập chính trong một lần thực thi của tiến trình khôi phục. Mỗi giao dịch cơ sở dữ liệu trung tâm vẫn bị giới hạn ở 100 bản ghi. Hãy tăng dần trong khi theo dõi tải và thời gian chờ khóa của Bộ thu thập chính."
 
 #: includes/settings.php
@@ -1476,7 +1488,9 @@ msgid "Recovery Pause Between Batches"
 msgstr "Thời gian tạm dừng phục hồi giữa các lô"
 
 #: includes/settings.php
-msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+#, fuzzy
+#| msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+msgid "Pause between Main Collector delivery transactions. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
 msgstr "Khoảng tạm dừng giữa mỗi giao dịch gửi 100 bản ghi đến Bộ thu thập chính. Khoảng tạm dừng dài hơn làm giảm áp lực lên Bộ thu thập chính; khoảng tạm dừng ngắn hơn giúp xử lý tồn đọng nhanh hơn."
 
 #: includes/settings.php

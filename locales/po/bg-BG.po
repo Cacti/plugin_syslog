@@ -769,7 +769,9 @@ msgid "Remote Data Collector Rules Sync"
 msgstr "Синхронизиране на правилата за отдалечен събирач на данни"
 
 #: includes/installer.php includes/settings.php
-msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+#, fuzzy
+#| msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+msgid "If your Remote Data Collectors have their own Syslog databases and process their messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
 msgstr "Ако вашите отдалечени колектори на данни имат собствени бази данни на Syslog и обработват съобщенията си независимо, поставете отметка в това квадратче, ако желаете правилата за предупреждения, премахване и отчети от основната база данни на Cacti да се изпращат към отдалечената система Cacti."
 
 #: includes/installer.php includes/settings.php
@@ -1460,6 +1462,14 @@ msgid "Suppress a notification with the same matched message set for this many m
 msgstr "Потискане на известие със същия набор от съвпаднали съобщения за толкова минути. Стойностите за отделно правило имат приоритет пред тази настройка. Задайте 0 за изключване."
 
 #: includes/settings.php
+msgid "Main Collector Delivery Batch Size"
+msgstr ""
+
+#: includes/settings.php
+msgid "Maximum number of Syslog events a Remote Data Collector sends to the Main Collector in one database transaction. While the Main Collector is reachable, one batch is sent per poller cycle, so this must be larger than the number of messages the collector receives per cycle or its outbox will keep growing. Larger batches hold Main Collector locks longer."
+msgstr ""
+
+#: includes/settings.php
 msgid "Remote Syslog Recovery"
 msgstr "Отдалечено възстановяване на Syslog"
 
@@ -1468,7 +1478,9 @@ msgid "Maximum Recovery Records Per Execution"
 msgstr "Максимален брой възстановителни записи на изпълнение"
 
 #: includes/settings.php
-msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+#, fuzzy
+#| msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction is limited by the Main Collector Delivery Batch Size. Increase gradually while observing Main Collector load and lock waits."
 msgstr "Максимален брой съхранени отдалечени Syslog събития, изпращани до Главния колектор при едно изпълнение на работния процес за възстановяване. Всяка транзакция към централната база данни остава ограничена до 100 записа. Увеличавайте постепенно, като наблюдавате натоварването на Главния колектор и изчакванията за заключване."
 
 #: includes/settings.php
@@ -1476,7 +1488,9 @@ msgid "Recovery Pause Between Batches"
 msgstr "Пауза между пакетите при възстановяване"
 
 #: includes/settings.php
-msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+#, fuzzy
+#| msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+msgid "Pause between Main Collector delivery transactions. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
 msgstr "Пауза между всяка транзакция за доставка от 100 записа към главния колектор. По-дългата пауза намалява натоварването върху главния колектор; по-кратката пауза ускорява наваксването на натрупаните записи."
 
 #: includes/settings.php

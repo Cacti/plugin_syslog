@@ -769,7 +769,9 @@ msgid "Remote Data Collector Rules Sync"
 msgstr "Synchronizacja reguł zdalnego modułu zbierającego dane"
 
 #: includes/installer.php includes/settings.php
-msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+#, fuzzy
+#| msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+msgid "If your Remote Data Collectors have their own Syslog databases and process their messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
 msgstr "Jeśli zdalne kolektory danych mają własne bazy danych Syslog i przetwarzają komunikaty niezależnie, zaznacz to pole wyboru, aby reguły alertów, usuwania i raportów z głównej bazy danych Cacti były wysyłane do zdalnego systemu Cacti."
 
 #: includes/installer.php includes/settings.php
@@ -1460,6 +1462,14 @@ msgid "Suppress a notification with the same matched message set for this many m
 msgstr "Wstrzymaj powiadomienia dla tego samego dopasowanego zestawu komunikatów przez podaną liczbę minut. Wartości ustawione dla poszczególnych reguł nadpisują to ustawienie. Ustaw 0, aby wyłączyć."
 
 #: includes/settings.php
+msgid "Main Collector Delivery Batch Size"
+msgstr ""
+
+#: includes/settings.php
+msgid "Maximum number of Syslog events a Remote Data Collector sends to the Main Collector in one database transaction. While the Main Collector is reachable, one batch is sent per poller cycle, so this must be larger than the number of messages the collector receives per cycle or its outbox will keep growing. Larger batches hold Main Collector locks longer."
+msgstr ""
+
+#: includes/settings.php
 msgid "Remote Syslog Recovery"
 msgstr "Zdalne odzyskiwanie Syslog"
 
@@ -1468,7 +1478,9 @@ msgid "Maximum Recovery Records Per Execution"
 msgstr "Maksymalna liczba rekordów odzyskiwania na wykonanie"
 
 #: includes/settings.php
-msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+#, fuzzy
+#| msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction is limited by the Main Collector Delivery Batch Size. Increase gradually while observing Main Collector load and lock waits."
 msgstr "Maksymalna liczba zachowanych zdalnych zdarzeń Syslog wysyłanych do głównego kolektora podczas jednego wykonania procesu roboczego odzyskiwania. Każda transakcja centralnej bazy danych pozostaje ograniczona do 100 rekordów. Zwiększaj stopniowo, obserwując obciążenie głównego kolektora i oczekiwania na blokady."
 
 #: includes/settings.php
@@ -1476,7 +1488,9 @@ msgid "Recovery Pause Between Batches"
 msgstr "Przerwa przywracania między partiami"
 
 #: includes/settings.php
-msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+#, fuzzy
+#| msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+msgid "Pause between Main Collector delivery transactions. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
 msgstr "Pauza między każdą 100-rekordową transakcją dostarczania do głównego kolektora. Dłuższa pauza zmniejsza obciążenie głównego kolektora; krótsza przyspiesza nadrabianie zaległości."
 
 #: includes/settings.php

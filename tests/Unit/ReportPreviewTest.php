@@ -241,7 +241,7 @@ it('skips a report with no email address instead of failing the poller run', fun
 	});
 
 	$mail = 0;
-	test_override('mailer', function () use (&$mail) {
+	test_override('mailer', function (...$args) use (&$mail) {
 		$mail++;
 
 		return '';
@@ -261,6 +261,47 @@ it('skips a report with no email address instead of failing the poller run', fun
 	'saved with only spaces'      => ['  '],
 	'saved with only a comma'     => [','],
 	'saved with only separators'  => [" , ,\t"],
+]);
+
+it('sends a report to its notification list as well as its own addresses', function ($email, $list, $table, $expected, $enabled = 'on') {
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['forcer']              = true;
+
+	test_override('read_config_option', static fn ($key) => $key === 'syslog_html' ? 'on' : '');
+	test_override('syslog_db_fetch_assoc', static fn () => [[
+		'id' => 11, 'name' => 'Listed', 'type' => 'messageb', 'message' => 'core', 'timepart' => 0, 'lastsent' => 0,
+		'timespan' => 3600, 'email' => $email, 'body' => '', 'notify' => 4
+	]]);
+	test_override('syslog_db_fetch_assoc_prepared', static fn () => [['host' => 'sw1', 'logtime' => '2026-01-01 00:00:00', 'message' => 'core down']]);
+	test_override('syslog_db_execute_prepared', static fn () => true);
+	test_override('db_table_exists', static fn ($name) => $table && $name === 'plugin_notification_lists');
+
+	$lookups = [];
+	// List 4 as thold stores it.
+	test_override('db_fetch_cell_prepared', function ($sql, $params) use ($list, $enabled, &$lookups) {
+		$lookups[] = $params;
+
+		return $params[0] === 4 && (!str_contains($sql, 'enabled = ?') || $params[1] === $enabled) ? $list : '';
+	});
+
+	$to = [];
+	test_override('mailer', function (...$args) use (&$to) {
+		$to[] = $args[1];
+
+		return '';
+	});
+
+	expect(syslog_process_reports()['sent_reports'])->toBe($expected === null ? 0 : 1)
+		->and($to)->toBe($expected === null ? [] : [$expected])
+		->and($lookups)->toBe($table ? [[4, 'on']] : []);
+})->with([
+	'list only'                 => [null, 'noc@example.com, ', true, 'noc@example.com'],
+	'addresses and a list'      => ['ops@example.com,', ' noc@example.com', true, 'ops@example.com, noc@example.com'],
+	'an empty list'             => ['ops@example.com', '', true, 'ops@example.com'],
+	'an empty list and no mail' => ['', '', true, null],
+	'no list table'             => ['ops@example.com', 'noc@example.com', false, 'ops@example.com'],
+	'a disabled list'           => ['ops@example.com', 'noc@example.com', true, 'ops@example.com', ''],
+	'only a disabled list'      => [null, 'noc@example.com', true, null, ''],
 ]);
 
 it('retries a failed first report run on the next unforced poll', function () {
@@ -309,3 +350,43 @@ it('retries a failed first report run on the next unforced poll', function () {
 		->and($lastsent)->toBe($first)
 		->and(implode("\n", $logged))->toContain("Report 'Broken' query failed");
 });
+
+it('counts a report as sent only when the mailer accepts it', function (string $error, int $sent) {
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['forcer']              = true;
+
+	test_override('read_config_option', static fn ($key) => $key === 'syslog_html' ? 'on' : '');
+	test_override('syslog_db_fetch_assoc', static fn () => [[
+		'id' => 12, 'name' => 'Refused', 'type' => 'messageb', 'message' => 'core', 'timepart' => 0, 'lastsent' => 0,
+		'timespan' => 3600, 'email' => 'ops;noc', 'body' => '', 'notify' => 0
+	]]);
+	test_override('syslog_db_fetch_assoc_prepared', static fn () => [['host' => 'sw1', 'logtime' => '2026-01-01 00:00:00', 'message' => 'core down']]);
+
+	$updates = [];
+	test_override('syslog_db_execute_prepared', function ($sql) use (&$updates) {
+		$updates[] = $sql;
+
+		return true;
+	});
+	test_override('mailer', static fn (...$args) => $error);
+
+	// The send time still moves on, so a bad address is not retried every poll; the mailer logs why it failed.
+	expect(syslog_process_reports())->toBe(['total_reports' => 1, 'sent_reports' => $sent])
+		->and(implode("\n", $updates))->toContain('SET lastsent = ?');
+})->with([
+	'accepted' => ['', 1],
+	'refused'  => ['Invalid address:  (to): ops;noc', 0],
+]);
+
+it('reports a failure when any part of an alert or report mail is refused', function (array $results, bool $expected) {
+	test_override('read_config_option', static fn () => '');
+	test_override('mailer', function (...$args) use (&$results) {
+		return array_shift($results);
+	});
+
+	expect(syslog_sendemail('sms@5551234, ops@example.com', ['cacti@example.com', 'Cacti'], 'Subject', 'Body', 'SMS'))->toBe($expected);
+})->with([
+	'both accepted'    => [['', ''], true],
+	'SMS refused'      => [['SMS gateway refused', ''], false],
+	'email refused'    => [['', 'Invalid address'], false],
+]);

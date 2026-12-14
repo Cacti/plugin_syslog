@@ -17,14 +17,15 @@ function syslog_upgrade_cli_row_threshold(): int {
 }
 
 /**
- * Whether the syslog table is large enough to upgrade in the background.
+ * Whether the syslog or syslog_removed table is large enough to upgrade in the background.
  *
  * Large ALTER TABLE statements can outlast the web server and PHP timeouts,
  * so a confirmed browser upgrade of such an install runs
  * <plugin_dir>/cli/syslog_schema.php --upgrade in the background instead. The
+ * upgrade adds columns to both tables, and either can be the large one. Each
  * count stops one row past the threshold, so it stays cheap on huge tables.
  *
- * @return bool True when the syslog table holds more rows than the threshold.
+ * @return bool True when either table holds more rows than the threshold.
  */
 function syslog_upgrade_requires_cli(): bool {
 	global $syslogdb_default;
@@ -33,20 +34,27 @@ function syslog_upgrade_requires_cli(): bool {
 		return false;
 	}
 
-	$exists = syslog_db_fetch_cell_prepared('SELECT COUNT(*)
-		FROM information_schema.TABLES
-		WHERE TABLE_SCHEMA = ?
-		AND TABLE_NAME = ?',
-		[$syslogdb_default, 'syslog']);
+	$threshold = syslog_upgrade_cli_row_threshold();
 
-	if (empty($exists)) {
-		return false;
+	foreach (['syslog', 'syslog_removed'] as $table) {
+		$exists = syslog_db_fetch_cell_prepared('SELECT COUNT(*)
+			FROM information_schema.TABLES
+			WHERE TABLE_SCHEMA = ?
+			AND TABLE_NAME = ?',
+			[$syslogdb_default, $table]);
+
+		if (empty($exists)) {
+			continue;
+		}
+
+		$rows = syslog_db_fetch_cell('SELECT COUNT(*) FROM (SELECT 1 FROM `' . $syslogdb_default . '`.`' . $table . '` LIMIT ' . ($threshold + 1) . ') AS syslog_sample');
+
+		if (is_numeric($rows) && (int) $rows > $threshold) {
+			return true;
+		}
 	}
 
-	$threshold = syslog_upgrade_cli_row_threshold();
-	$rows      = syslog_db_fetch_cell('SELECT COUNT(*) FROM (SELECT 1 FROM `' . $syslogdb_default . '`.`syslog` LIMIT ' . ($threshold + 1) . ') AS syslog_sample');
-
-	return is_numeric($rows) && (int) $rows > $threshold;
+	return false;
 }
 
 /** The PHP interpreter configured in Settings > Paths, or 'php' when it is unset. */
@@ -306,7 +314,7 @@ function syslog_upgrade_advisor(string $installed, string $current, bool $backgr
 	} elseif ($running) {
 		print "<tr><td class='textError'>" . __('A Syslog schema upgrade is running in the background, so another upgrade cannot be started. Its progress is written to %s. Once it is complete, click Refresh to finish enabling the plugin.', $log, 'syslog') . '</td></tr>';
 	} elseif ($background) {
-		print "<tr><td class='textWarning'>" . __('The syslog table holds more than %s records, so clicking Upgrade runs the upgrade in the background, where web server and PHP time limits cannot interrupt it. Its progress is written to %s, and no other upgrade can be started while it runs. Once it is complete, click Refresh to finish enabling the plugin.', number_format(syslog_upgrade_cli_row_threshold()), $log, 'syslog') . '</td></tr>';
+		print "<tr><td class='textWarning'>" . __('The syslog or syslog_removed table holds more than %s records, so clicking Upgrade runs the upgrade in the background, where web server and PHP time limits cannot interrupt it. Its progress is written to %s, and no other upgrade can be started while it runs. Once it is complete, click Refresh to finish enabling the plugin.', number_format(syslog_upgrade_cli_row_threshold()), $log, 'syslog') . '</td></tr>';
 	}
 
 	print '<tr><td><strong>' . __('Note:', 'syslog') . '</strong> ' . __('You can also upgrade from a shell, which avoids web server timeouts on large tables. Run it as the web server user so it can write to the Cacti log: %s', '<code>' . html_escape(syslog_upgrade_cli_command()) . '</code>', 'syslog') . '</td></tr>';
@@ -386,7 +394,7 @@ function syslog_install_advisor(int $syslog_exists, array $submitted_options = [
 		'syslog_remote_sync_rules' => [
 			'method'        => 'checkbox',
 			'friendly_name' => __('Remote Data Collector Rules Sync', 'syslog'),
-			'description'   => __('If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System.', 'syslog'),
+			'description'   => __('If your Remote Data Collectors have their own Syslog databases and process their messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System.', 'syslog'),
 			'value'         => $submitted_options ? (isset($submitted_options['syslog_remote_sync_rules']) ? 'on' : '') : read_config_option('syslog_remote_sync_rules')
 		],
 		'syslog_remote_store_records' => [

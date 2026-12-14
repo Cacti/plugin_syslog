@@ -768,7 +768,9 @@ msgid "Remote Data Collector Rules Sync"
 msgstr "Daidaita Ƙa'idojin Mai Tattara Bayanai na Nesa"
 
 #: includes/installer.php includes/settings.php
-msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+#, fuzzy
+#| msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+msgid "If your Remote Data Collectors have their own Syslog databases and process their messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
 msgstr "Idan Masu Tattara Bayanai na Nesa naka suna da nasu rumbunan adana bayanai na Syslog kuma suna sarrafa saƙonninsu daban-daban, zaɓi wannan akwatin zaɓi idan kana son a tura dokokin Faɗakarwa, Cirewa da Rahoto na babban rumbun adana bayanai na Cacti zuwa Tsarin Cacti na Nesa."
 
 #: includes/installer.php includes/settings.php
@@ -1459,6 +1461,14 @@ msgid "Suppress a notification with the same matched message set for this many m
 msgstr "Dakatar da sanarwa mai kama da irin saƙon da aka daidaita na wannan adadin mintuna. Ƙimomin kowace ƙa'ida suna rinjayar wannan saitin. Sanya zuwa 0 don kashewa."
 
 #: includes/settings.php
+msgid "Main Collector Delivery Batch Size"
+msgstr ""
+
+#: includes/settings.php
+msgid "Maximum number of Syslog events a Remote Data Collector sends to the Main Collector in one database transaction. While the Main Collector is reachable, one batch is sent per poller cycle, so this must be larger than the number of messages the collector receives per cycle or its outbox will keep growing. Larger batches hold Main Collector locks longer."
+msgstr ""
+
+#: includes/settings.php
 msgid "Remote Syslog Recovery"
 msgstr "Farfaɗo da Syslog na Nesa"
 
@@ -1467,7 +1477,9 @@ msgid "Maximum Recovery Records Per Execution"
 msgstr "Mafi Yawan Bayanan Farfadowa a Kowane Gudanarwa"
 
 #: includes/settings.php
-msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+#, fuzzy
+#| msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction is limited by the Main Collector Delivery Batch Size. Increase gradually while observing Main Collector load and lock waits."
 msgstr "Mafi yawan abubuwan da suka faru na Syslog na nesa da aka riƙe waɗanda ake aikawa zuwa Babban Mai Tattara Bayanai ta hanyar gudanar da aikin farfadowa guda ɗaya. Kowace mu'amalar babban rumbun bayanai tana da iyaka a bayanai 100. Ƙara a hankali yayin lura da nauyin Babban Mai Tattara Bayanai da jiran kullewa."
 
 #: includes/settings.php
@@ -1475,7 +1487,9 @@ msgid "Recovery Pause Between Batches"
 msgstr "Dakatar da farfaɗowa tsakanin rukuni"
 
 #: includes/settings.php
-msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+#, fuzzy
+#| msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+msgid "Pause between Main Collector delivery transactions. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
 msgstr "Dakata tsakanin kowace mu'amalar isar da bayanai mai rikodi 100 ta Babban Mai Tattarawa. Tsawaita dakatarwar yana rage nauyin Babban Mai Tattarawa; gajeruwar dakatarwa tana hanzarta kammala tarin aiki."
 
 #: includes/settings.php

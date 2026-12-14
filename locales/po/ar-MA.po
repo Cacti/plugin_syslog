@@ -768,7 +768,9 @@ msgid "Remote Data Collector Rules Sync"
 msgstr "مزامنة قواعد جامع البيانات عن بعد"
 
 #: includes/installer.php includes/settings.php
-msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+#, fuzzy
+#| msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+msgid "If your Remote Data Collectors have their own Syslog databases and process their messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
 msgstr "إذا كان لدى جامعي البيانات البعيدة قواعد بيانات Syslog الخاصة بهم ويعالجون الرسائل الثلاث بشكل مستقل ، فحدد خانة الاختيار هذه إذا كنت ترغب في إرسال قواعد التنبيهات والإزالة والإبلاغ لقواعد بيانات الصبار الرئيسية إلى نظام الصبار البعيد."
 
 #: includes/installer.php includes/settings.php
@@ -1459,6 +1461,14 @@ msgid "Suppress a notification with the same matched message set for this many m
 msgstr "كتم الإشعار الذي يحتوي على نفس مجموعة الرسائل المطابقة لهذا العدد من الدقائق. تتجاوز القيم الخاصة بكل قاعدة هذا الإعداد. اضبط على 0 للتعطيل."
 
 #: includes/settings.php
+msgid "Main Collector Delivery Batch Size"
+msgstr ""
+
+#: includes/settings.php
+msgid "Maximum number of Syslog events a Remote Data Collector sends to the Main Collector in one database transaction. While the Main Collector is reachable, one batch is sent per poller cycle, so this must be larger than the number of messages the collector receives per cycle or its outbox will keep growing. Larger batches hold Main Collector locks longer."
+msgstr ""
+
+#: includes/settings.php
 msgid "Remote Syslog Recovery"
 msgstr "استرداد Syslog البعيد"
 
@@ -1467,7 +1477,9 @@ msgid "Maximum Recovery Records Per Execution"
 msgstr "الحد الأقصى لسجلات الاسترداد لكل تنفيذ"
 
 #: includes/settings.php
-msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+#, fuzzy
+#| msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction is limited by the Main Collector Delivery Batch Size. Increase gradually while observing Main Collector load and lock waits."
 msgstr "الحد الأقصى لعدد أحداث Syslog البعيدة المحتفظ بها والمُرسَلة إلى المُجمِّع الرئيسي في تنفيذ واحد لعامل الاسترداد. تظل كل معاملة في قاعدة البيانات المركزية محدودة بـ 100 سجل. قم بالزيادة تدريجيًا مع مراقبة حمل المُجمِّع الرئيسي وأوقات انتظار الأقفال."
 
 #: includes/settings.php
@@ -1475,7 +1487,9 @@ msgid "Recovery Pause Between Batches"
 msgstr "فترة التوقف للاسترداد بين الدفعات"
 
 #: includes/settings.php
-msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+#, fuzzy
+#| msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+msgid "Pause between Main Collector delivery transactions. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
 msgstr "فترة التوقف المؤقت بين كل معاملة تسليم لـ 100 سجل إلى المجمع الرئيسي. التوقف الأطول يقلل الضغط على المجمع الرئيسي؛ والتوقف الأقصر يسرّع تقارب التراكم."
 
 #: includes/settings.php

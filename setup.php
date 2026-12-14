@@ -442,6 +442,14 @@ function syslog_connect(): bool {
 
 	global $database_sessions, $database_hostname, $database_port, $database_default;
 
+	// The config file is included here, so its Main Collector settings must be global for syslog_replication_main_database().
+	global $syslog_replication_main_db_default, $syslog_replication_main_db_hostname;
+	global $syslog_replication_main_db_username, $syslog_replication_main_db_password;
+	global $syslog_replication_main_db_type, $syslog_replication_main_db_port;
+	global $syslog_replication_main_db_retries, $syslog_replication_main_db_ssl;
+	global $syslog_replication_main_db_ssl_key, $syslog_replication_main_db_ssl_cert;
+	global $syslog_replication_main_db_ssl_ca;
+
 	static $schema_inprocess = false;
 	static $schema_ready     = false;
 
@@ -1248,11 +1256,29 @@ function syslog_check_upgrade(bool $force = false, bool $record_version = true):
 	// the alert table below the InnoDB/MariaDB inline row-size ceiling.
 	syslog_db_execute('ALTER TABLE syslog_alert MODIFY column message TEXT NOT NULL');
 
+	// "45 Minutes" used to store eight 5-minute steps (40 minutes); keep those
+	// rules on the choice they show instead of a value no choice matches.
+	$poller_interval = (int) read_config_option('poller_interval');
+	$steps_per_5_min = 300 / ($poller_interval > 0 ? $poller_interval : 300);
+	syslog_db_execute_prepared('UPDATE syslog_alert SET repeat_alert = ? WHERE repeat_alert = ?',
+		[(int) ($steps_per_5_min * 9), (int) ($steps_per_5_min * 8)]);
+
 	// Removal rules now store the same structured filter JSON as alert rules.
 	syslog_db_execute('ALTER TABLE syslog_remove MODIFY column message TEXT NOT NULL');
 
+	// timepart stores seconds after midnight; its old char(5) default was '00:00'.
+	$timeparts = syslog_db_fetch_assoc("SELECT id, timepart FROM syslog_reports WHERE timepart NOT REGEXP '^[0-9]+$'");
+
+	foreach (is_array($timeparts) ? $timeparts : [] as $report) {
+		syslog_db_execute_prepared('UPDATE syslog_reports SET timepart = ? WHERE id = ?',
+			[syslog_report_timepart_seconds($report['timepart']), $report['id']]);
+	}
+
 	db_update_table('syslog_reports', [
-		'columns' => [['name' => 'notify', 'type' => 'int(10)', 'unsigned' => true, 'NULL' => false, 'default' => '0', 'after' => 'email']],
+		'columns' => [
+			['name' => 'notify', 'type' => 'int(10)', 'unsigned' => true, 'NULL' => false, 'default' => '0', 'after' => 'email'],
+			['name' => 'timepart', 'type' => 'int(10)', 'unsigned' => true, 'NULL' => false, 'default' => '0']
+		],
 		'primary' => ['id']
 	], false, true, $syslog_cnn);
 
@@ -1263,7 +1289,6 @@ function syslog_check_upgrade(bool $force = false, bool $record_version = true):
 	syslog_create_replication_collectors_table();
 	syslog_create_replication_recovery_table();
 	syslog_ensure_message_text();
-	syslog_ensure_replication_history_columns();
 
 	if ($record_version) {
 		syslog_refresh_plugin_version();

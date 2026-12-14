@@ -1091,42 +1091,8 @@ function removal_import(): void {
 
 	if ($import_array !== false && cacti_sizeof($import_array)) {
 		foreach ($import_array as $template => $contents) {
-			$tname = '';
-			$save  = [];
-
-			if (cacti_sizeof($contents)) {
-				foreach ($contents as $name => $value) {
-					switch($name) {
-						case 'hash':
-							// See if the hash exists, if it does, update the alert
-							$found = syslog_db_fetch_cell_prepared('SELECT id
-								FROM syslog_remove
-								WHERE hash = ?',
-								[$value]);
-
-							if (!empty($found)) {
-								$save['hash'] = $value;
-								$save['id']   = $found;
-							} else {
-								$save['hash'] = $value;
-								$save['id']   = 0;
-							}
-
-							break;
-						case 'name':
-							$tname        = $value;
-							$save['name'] = $value;
-
-							break;
-						default:
-							if (syslog_db_column_exists('syslog_remove', $name)) {
-								$save[$name] = $value;
-							}
-
-							break;
-					}
-				}
-			}
+			$save  = syslog_rule_import_row('syslog_remove', $contents);
+			$tname = $save['name'] ?? '';
 
 			if (syslog_rule_save_refused('syslog_remove', $save['id'] ?? 0, $save)) {
 				continue;

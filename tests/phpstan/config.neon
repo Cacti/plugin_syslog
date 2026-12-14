@@ -1,0 +1,17 @@
+# PHPStan for the plugin against Cacti develop, as CI's static analysis job runs it.
+# From a Cacti develop checkout with this plugin in plugins/syslog, after removing
+# the plugins/* exclusion from Cacti's .phpstan.neon:
+#   include/vendor/bin/phpstan analyse -c plugins/syslog/tests/phpstan/config.neon plugins/syslog
+# The baseline holds the findings that predate the job; new code must not add any.
+includes:
+    - ../../../../.phpstan.neon
+    - baseline.neon
+
+parameters:
+    level: 6
+    phpVersion: 80400
+    reportUnmatchedIgnoredErrors: false
+    excludePaths:
+        analyseAndScan:
+            - ../../tests/*
+            - ../../vendor/*

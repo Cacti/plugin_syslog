@@ -1523,6 +1523,31 @@ function syslog_rule_change_allowed(string $table, $id, array $save): bool {
  *
  * @return bool True if the save must not proceed.
  */
+/**
+ * Map one imported rule to the row to save. The row to update is chosen by
+ * hash, never by an id in the file; other elements are kept when they name a
+ * column of the table.
+ *
+ * @param string $table    syslog_alert, syslog_remove or syslog_reports.
+ * @param mixed  $contents One imported rule.
+ *
+ * @return array<string, mixed>
+ */
+function syslog_rule_import_row(string $table, $contents): array {
+	$save = ['id' => 0];
+
+	foreach (is_array($contents) ? $contents : [] as $name => $value) {
+		if ($name === 'hash') {
+			$save['hash'] = $value;
+			$save['id']   = (int) syslog_db_fetch_cell_prepared("SELECT id FROM $table WHERE hash = ?", [$value]);
+		} elseif ($name !== 'id' && syslog_db_column_exists($table, $name)) {
+			$save[$name] = $value;
+		}
+	}
+
+	return $save;
+}
+
 function syslog_rule_save_refused(string $table, $id, array $save): bool {
 	if (!syslog_rule_change_allowed($table, $id, $save)) {
 		syslog_raise_text_message('syslog_rule_privileged', __('Only users with both the Syslog Administration and Cacti Settings permissions can save SQL Expression rules or change alert commands.', 'syslog'), MESSAGE_LEVEL_ERROR);
@@ -1632,13 +1657,14 @@ function syslog_sync_save(array $data, string $table, string $primary = ''): voi
  * @param string             $message    Email message body (HTML).
  * @param string             $smsmessage SMS message body.
  *
- * @return void
+ * @return bool Whether every mail was accepted.
  */
-function syslog_sendemail(string $to, array $from, string $subject, string $message, string $smsmessage = ''): void {
+function syslog_sendemail(string $to, array $from, string $subject, string $message, string $smsmessage = ''): bool {
 	syslog_debug("Sending Alert email to '" . $to . "'");
 
 	$sms    = '';
 	$nonsms = '';
+	$errors = '';
 
 	// if there are SMS emails, process separately
 	if (substr_count($to, 'sms@')) {
@@ -1658,17 +1684,20 @@ function syslog_sendemail(string $to, array $from, string $subject, string $mess
 	}
 
 	if (strlen($sms) && $smsmessage != '') {
-		mailer($from, $sms, '', '', '', $subject, '', $smsmessage);
+		$errors .= mailer($from, $sms, '', '', '', $subject, '', $smsmessage);
 	}
 
 	if (strlen($nonsms)) {
 		if (read_config_option('syslog_html') == 'on') {
-			mailer($from, $nonsms, '', '', '', $subject, $message, __('Please use an HTML Email Client', 'syslog'));
+			$errors .= mailer($from, $nonsms, '', '', '', $subject, $message, __('Please use an HTML Email Client', 'syslog'));
 		} else {
 			$message = strip_tags(str_replace('<br>', "\n", $message));
-			mailer($from, $nonsms, '', '', '', $subject, '', $message, html: false);
+			$errors .= mailer($from, $nonsms, '', '', '', $subject, '', $message, html: false);
 		}
 	}
+
+	// mailer() returns an empty string when the mail was accepted, and logs why it was not.
+	return $errors === '';
 }
 
 const SYSLOG_IMPORT_MAX_BYTES       = 5 * 1024 * 1024;
@@ -7990,19 +8019,24 @@ function syslog_strip_incoming_programs(int $max_seq): bool {
 function syslog_strip_incoming_domains($max_seq) {
 	global $syslogdb_default;
 
-	$syslog_domains = read_config_option('syslog_domains');
+	foreach (explode(',', (string) read_config_option('syslog_domains')) as $domain) {
+		$domain = trim($domain, " \t.");
 
-	if ($syslog_domains != '') {
-		$domains = explode(',', trim($syslog_domains));
-
-		foreach ($domains as $domain) {
-			syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_incoming`
-				SET host = SUBSTRING_INDEX(host, '.', 1)
-				WHERE host LIKE ?
-				AND `status` = 1
-				AND `seq` <= ?",
-				['%' . $domain, $max_seq]);
+		if ($domain === '') {
+			continue;
 		}
+
+		// Remove only a whole trailing ".domain" so subdomains and look-alike names survive.
+		$suffix = '.' . $domain;
+		$length = mb_strlen($suffix);
+
+		syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_incoming`
+			SET host = LEFT(host, CHAR_LENGTH(host) - ?)
+			WHERE RIGHT(host, ?) = ?
+			AND CHAR_LENGTH(host) > ?
+			AND `status` = 1
+			AND `seq` <= ?",
+			[$length, $length, $suffix, $length, $max_seq]);
 	}
 }
 
@@ -8631,9 +8665,17 @@ function syslog_replication_collector_status(): array {
 	return $collectors;
 }
 
-/** Conservative online delivery limit. Payloads may contain 2KiB messages. */
+/** Default records per Main Collector delivery transaction. Payloads may contain 2KiB messages. */
 if (!defined('SYSLOG_REPLICATION_BATCH_SIZE')) {
-	define('SYSLOG_REPLICATION_BATCH_SIZE', 100);
+	define('SYSLOG_REPLICATION_BATCH_SIZE', 1000);
+}
+
+/** Return the administrator-selected records per Main Collector delivery transaction. */
+function syslog_replication_batch_size(): int {
+	$records = (int) read_config_option('syslog_replication_batch_size');
+	$allowed = [100, 250, 500, 1000, 2500, 5000];
+
+	return in_array($records, $allowed, true) ? $records : SYSLOG_REPLICATION_BATCH_SIZE;
 }
 
 /**
@@ -8915,7 +8957,8 @@ function syslog_replication_recovery_run(): int {
 	cacti_log('SYSLOG: Recovery worker acquired lease', false, 'SYSLOG');
 
 	try {
-		$max_batches    = (int) ceil(syslog_replication_recovery_records_per_run() / SYSLOG_REPLICATION_BATCH_SIZE);
+		$records_budget = syslog_replication_recovery_records_per_run();
+		$max_batches    = (int) ceil($records_budget / syslog_replication_batch_size());
 		$batch_delay_us = syslog_replication_recovery_batch_delay_us();
 
 		for ($batch = 0; $batch < $max_batches; $batch++) {
@@ -8931,7 +8974,8 @@ function syslog_replication_recovery_run(): int {
 				break;
 			}
 
-			$delivered = syslog_replication_deliver_online();
+			// A batch larger than the remaining budget would overshoot the per-run maximum.
+			$delivered = syslog_replication_deliver_online($records_budget - $accepted);
 
 			if ($delivered <= 0) {
 				cacti_log('SYSLOG ERROR: Recovery worker retained the oldest unaccepted batch; retry will occur on a future execution', false, 'SYSLOG');
@@ -9069,9 +9113,11 @@ function syslog_replication_accept_central(array $event, $central, string $datab
  * transaction: any failure rolls back the whole batch and retains its local
  * rows. Exact identities are deleted only after a confirmed central commit.
  *
+ * @param int $limit Deliver at most this many records; 0 uses the batch size alone.
+ *
  * @return int
  */
-function syslog_replication_deliver_online(): int {
+function syslog_replication_deliver_online(int $limit = 0): int {
 	global $syslogdb_default, $syslog_cnn;
 
 	if (!syslog_replication_delivery_is_online()) {
@@ -9094,7 +9140,7 @@ function syslog_replication_deliver_online(): int {
 		UNIX_TIMESTAMP(logtime) AS logtime_epoch, host, message, threshold_breached, disposition
 		FROM `$syslogdb_default`.`syslog_replication_output`
 		ORDER BY created_at ASC, source_poller_id ASC, source_event_id ASC
-		LIMIT " . SYSLOG_REPLICATION_BATCH_SIZE);
+		LIMIT " . ($limit > 0 ? min($limit, syslog_replication_batch_size()) : syslog_replication_batch_size()));
 
 	if (empty($events)) {
 		return 0;
@@ -9395,6 +9441,26 @@ function syslog_postprocess_tables() {
  *
  * @return array An array of total and sent reports
  */
+/**
+ * Return a report's send time in seconds after midnight. Rows created with
+ * the old '00:00' column default, and hand-written import XML, use HH:MM.
+ *
+ * @param mixed $timepart
+ *
+ * @return int
+ */
+function syslog_report_timepart_seconds($timepart): int {
+	$timepart = trim((string) $timepart);
+
+	if (preg_match('/^(\d{1,2}):(\d{2})$/', $timepart, $match)) {
+		$seconds = (int) $match[1] * 3600 + (int) $match[2] * 60;
+	} else {
+		$seconds = (int) $timepart;
+	}
+
+	return max(0, min(86400, $seconds));
+}
+
 function syslog_process_reports() {
 	global $config, $syslogdb_default, $syslog_cnn, $forcer;
 
@@ -9447,7 +9513,7 @@ function syslog_process_reports() {
 			syslog_debug('-------------------------------------------------------------------------------------');
 			syslog_debug(sprintf('Processing    - %s', $report['name']));
 
-			$base_start_time = $report['timepart'];
+			$base_start_time = syslog_report_timepart_seconds($report['timepart']);
 			$last_run_time   = $report['lastsent'];
 			$time_span       = $report['timespan'];
 			$seconds_offset  = (int) read_config_option('cron_interval');
@@ -9549,6 +9615,12 @@ function syslog_process_reports() {
 							}
 						}
 
+						// Send to the report's notification list too, as alerts do, unless the list is disabled in thold.
+						if ((int) ($report['notify'] ?? 0) > 0 && db_table_exists('plugin_notification_lists')) {
+							$list            = (string) db_fetch_cell_prepared('SELECT emails FROM plugin_notification_lists WHERE id = ? AND enabled = ?', [(int) $report['notify'], 'on']);
+							$report['email'] = implode(', ', array_filter([trim((string) $report['email'], ' ,'), trim($list, ' ,')], static fn (string $part): bool => $part !== ''));
+						}
+
 						// The address may be NULL (an import without <email>); sending to it would end the poller run and disable the plugin.
 						// Separators alone leave no address either, as for alerts.
 						$to = trim((string) $report['email'], " \t\n\r\0\x0B,");
@@ -9556,9 +9628,9 @@ function syslog_process_reports() {
 						if ($to === '') {
 							cacti_log("SYSLOG WARNING: Report '" . $report['name'] . "' has no email address, so it was not sent", false, 'SYSLOG');
 						} else {
-							syslog_sendemail($to, $from, __esc('Event Report - %s', $report['name'], 'syslog'), $message, $smsalert);
-
-							$sent_reports++;
+							if (syslog_sendemail($to, $from, __esc('Event Report - %s', $report['name'], 'syslog'), $message, $smsalert)) {
+								$sent_reports++;
+							}
 						}
 					}
 

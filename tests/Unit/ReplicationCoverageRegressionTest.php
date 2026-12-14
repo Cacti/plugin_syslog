@@ -386,6 +386,8 @@ it('covers recovery worker poison retention and budget exhaustion', function () 
 			'syslog_remote_enabled' => 'on',
 			'syslog_replication_recovery_records_per_run' => '500',
 			'syslog_replication_recovery_batch_delay_ms' => '25',
+			// Small batches so the one-record fixture exhausts the budget in batches.
+			'syslog_replication_batch_size' => '100',
 			default => '',
 		};
 	});

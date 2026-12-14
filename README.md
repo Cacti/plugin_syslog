@@ -463,8 +463,9 @@ permissions, and that work must not run automatically inside the ordinary page
 requests of Cacti users or the poller, where it would slow down or stall the
 website. Starting it yourself lets you choose when it runs. The command line
 method keeps it out of the web server entirely; the Upgrade Advisor runs it
-inside the web request that confirms it, or, when the `syslog` table holds more
-than 10,000 records, starts the command line upgrade in the background.
+inside the web request that confirms it, or, when the `syslog` or
+`syslog_removed` table holds more than 10,000 records, starts the command line
+upgrade in the background.
 
 Use one of these methods:
 
@@ -487,9 +488,9 @@ Use one of these methods:
 2. **Plugin Management (Upgrade Advisor).** Under Console > Configuration >
    Plugins, **Disable** the Syslog plugin and then **Enable** it again. Enabling
    a plugin whose files are newer than the installed version opens the
-   **Syslog Upgrade Advisor**; confirm the upgrade there. For a small `syslog`
-   table the upgrade runs inside that web request. Above 10,000 records the
-   advisor says so, and confirming starts the command line upgrade in the
+   **Syslog Upgrade Advisor**; confirm the upgrade there. For small `syslog`
+   and `syslog_removed` tables the upgrade runs inside that web request. When
+   either holds more than 10,000 records the advisor says so, and confirming starts the command line upgrade in the
    background with the PHP Binary Path from Settings > Paths; a message
    confirms it started and names its progress file, `syslog_schema_upgrade.log`
    beside the Cacti log. While it runs the advisor cannot start another
@@ -504,7 +505,7 @@ Both methods run the same upgrade and keep existing messages, rules, and
 preferences. The upgrade has completed when Plugin Management shows the new
 version: the stored version is the last thing the upgrade updates. Do not rely
 on `php plugins/syslog/cli/syslog_schema.php --audit` for this. It only checks
-that the Syslog tables exist, and missing tables can be created automatically
+that the Syslog tables and their required indexes exist, and missing tables can be created automatically
 when the plugin connects to its database, so an installation that has not been
 upgraded can still pass the audit.
 
@@ -536,7 +537,9 @@ The plugin declares `compat = 1.2.23` in `INFO`, so it needs Cacti 1.2.23 or
 later, and PHP 8.0 or later. Every non-test PHP file passes `php -l` on PHP 8.0
 and 8.1. The [Linux integration workflow](https://github.com/Cacti/plugin_syslog/blob/develop/.github/workflows/plugin-ci-workflow.yml)
 runs PHP 8.2 through 8.5 against Cacti `1.2.x` on MariaDB 11.8, including
-installation, plugin enablement, polling, and sample Syslog processing. PHP 8.6
+installation, plugin enablement, polling, and sample Syslog processing. A
+separate job runs the database regression scripts on MySQL 8.4; they skip only
+the MariaDB-only Aria and millisecond-timestamp cases there. PHP 8.6
 is a non-blocking experimental job. Use the PHP version required by your Cacti
 release even when the plugin's syntax supports an older interpreter.
 
@@ -664,7 +667,7 @@ at any time with the CLI:
 php plugins/syslog/cli/syslog_schema.php --audit
 ```
 
-`--audit` reports missing tables and runs no migrations itself, although while
+`--audit` reports missing tables and required indexes and runs no migrations itself, although while
 the plugin is enabled, connecting to the database can create missing tables
 first. It does not tell you whether an upgrade has completed; the version in
 Plugin Management does. `--repair` creates missing tables and reruns schema
@@ -1204,13 +1207,19 @@ php tests/bin/check-i18n-pot.php <base commit>
 php tests/bin/patch-coverage.php coverage/clover.xml <base commit> 100
 ```
 
-The same `SYSLOG_TEST_MYSQL_*` variables apply to
-`quality_must_fix_database_test.php` and `incoming_preservation_database_test.php`.
-The database tests need a MariaDB or MySQL account that can create databases.
+The same `SYSLOG_TEST_MYSQL_*` variables apply to every
+`tests/regression/*_database_test.php` script; `sh tests/bin/database-regressions.sh`
+runs them all, as CI does on MariaDB and on MySQL. The database tests need a
+MariaDB or MySQL account that can create databases.
 The Pest suite is run from the Cacti directory with
 `--configuration=plugins/syslog/phpunit.xml`, using the test dependencies
 installed by the CI setup action. The Playwright scripts in `tests/browser` are
 described in `tests/browser/README.md`; CI does not run them.
+
+`patch-coverage.php` requires every changed line that Clover measures to be
+covered. Changes to the entry points and setup modules it cannot measure, listed
+in its allowlist, still pass, but each such file gets a warning on the pull
+request, so their tests need checking by hand.
 
 Translatable strings live in `locales/po/cacti.pot`; the CI i18n check fails a
 pull request that changes translatable strings without updating it.

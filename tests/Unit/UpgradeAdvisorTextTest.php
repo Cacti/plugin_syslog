@@ -74,7 +74,7 @@ it('offers no upgrade choice for a new install', function () {
 function upgrade_gate_output(array $state): string {
 	$installer = dirname(__DIR__, 2) . '/includes/installer.php';
 	$script    = tempnam(sys_get_temp_dir(), 'syslog-advisor-');
-	$state     = array_merge(['rows' => 0, 'pid' => 0, 'confirm' => false, 'php' => PHP_BINARY, 'registers' => true, 'recorded' => false, 'result' => null, 'fails' => '', 'log_dir' => dirname(upgrade_gate_log()), 'creates_log' => true, 'posix' => true, 'proc' => true], $state);
+	$state     = array_merge(['rows' => 0, 'removed_rows' => 0, 'pid' => 0, 'confirm' => false, 'php' => PHP_BINARY, 'registers' => true, 'recorded' => false, 'result' => null, 'fails' => '', 'log_dir' => dirname(upgrade_gate_log()), 'creates_log' => true, 'posix' => true, 'proc' => true], $state);
 	$options   = $state['posix'] ? [] : ['-d', 'disable_functions=posix_kill'];
 
 	if (!$state['proc']) {
@@ -101,7 +101,7 @@ function upgrade_gate_output(array $state): string {
 		function plugin_syslog_csp_nonce() { return ""; }
 		function syslog_connect() { return true; }
 		function syslog_db_fetch_cell_prepared($sql, $params = []) { return 1; }
-		function syslog_db_fetch_cell($sql) { print "SQL " . $sql . "\n"; return min($GLOBALS["state"]["rows"], 10001); }
+		function syslog_db_fetch_cell($sql) { print "SQL " . $sql . "\n"; return min($GLOBALS["state"][str_contains($sql, "`syslog_removed`") ? "removed_rows" : "rows"], 10001); }
 		function read_config_option($name, $force = false) {
 			if ($name === "syslog_schema_upgrade_result") {
 				return $GLOBALS["state"]["result"] === null ? "" : json_encode($GLOBALS["state"]["result"]);
@@ -180,13 +180,20 @@ it('shows the shell command once and upgrades a small syslog table in the browse
 		->not->toContain("id='refresh'")
 		->and(substr_count($output, 'syslog_schema.php --upgrade'))->toBe(1);
 
-	expect(upgrade_gate_output(['rows' => 10000, 'confirm' => true]))->toBe("SQL SELECT COUNT(*) FROM (SELECT 1 FROM `cacti`.`syslog` LIMIT 10001) AS syslog_sample\ntrue");
+	expect(upgrade_gate_output(['rows' => 10000, 'removed_rows' => 10000, 'confirm' => true]))->toBe("SQL SELECT COUNT(*) FROM (SELECT 1 FROM `cacti`.`syslog` LIMIT 10001) AS syslog_sample\nSQL SELECT COUNT(*) FROM (SELECT 1 FROM `cacti`.`syslog_removed` LIMIT 10001) AS syslog_sample\ntrue");
+});
+
+it('upgrades in the background when only syslog_removed is large (#518)', function () {
+	$output = upgrade_gate_output(['rows' => 10, 'removed_rows' => 250000]);
+
+	expect($output)->toContain('`cacti`.`syslog_removed` LIMIT 10001')
+		->toContain("<tr><td class='textWarning'>The syslog or syslog_removed table holds more than 10,000 records, so clicking Upgrade runs the upgrade in the background");
 });
 
 it('tells the admin a large syslog table upgrades in the background', function () {
 	$output = upgrade_gate_output(['rows' => 250000]);
 
-	expect($output)->toContain("<tr><td class='textWarning'>The syslog table holds more than 10,000 records, so clicking Upgrade runs the upgrade in the background")
+	expect($output)->toContain("<tr><td class='textWarning'>The syslog or syslog_removed table holds more than 10,000 records, so clicking Upgrade runs the upgrade in the background")
 		->toContain('Its progress is written to ' . upgrade_gate_log())
 		->toContain('HIDDEN syslog_upgrade_confirm')
 		->not->toMatch("/id='install'[^>]*disabled/")

@@ -768,7 +768,9 @@ msgid "Remote Data Collector Rules Sync"
 msgstr "Guhuza Amategeko y'Ikusanyamakuru ryo Kure"
 
 #: includes/installer.php includes/settings.php
-msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+#, fuzzy
+#| msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+msgid "If your Remote Data Collectors have their own Syslog databases and process their messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
 msgstr "Niba Abakusanya Amakuru ba Kure bawe bafite ububiko bwabo bw'amakuru bwa Syslog kandi bakatunganya ubutumwa bwabo mu buryo bwigenga, shyira akamenyetso muri aka gasanduku niba wifuza ko amategeko y'Impuruza, ayo Gukuraho n'aya Raporo by'ububiko bw'amakuru bukuru bwa Cacti byoherezwa kuri Sisitemu ya Cacti ya Kure."
 
 #: includes/installer.php includes/settings.php
@@ -1459,6 +1461,14 @@ msgid "Suppress a notification with the same matched message set for this many m
 msgstr "Hagarika imenyesha rifite ubutumwa bumwe bwahuye muri iyi minota. Agaciro ka buri tegeko gasimbura iri genamiterere. Shyiraho 0 kugira ngo bihagarikwe."
 
 #: includes/settings.php
+msgid "Main Collector Delivery Batch Size"
+msgstr ""
+
+#: includes/settings.php
+msgid "Maximum number of Syslog events a Remote Data Collector sends to the Main Collector in one database transaction. While the Main Collector is reachable, one batch is sent per poller cycle, so this must be larger than the number of messages the collector receives per cycle or its outbox will keep growing. Larger batches hold Main Collector locks longer."
+msgstr ""
+
+#: includes/settings.php
 msgid "Remote Syslog Recovery"
 msgstr "Isubiramo rya Syslog yo Kure"
 
@@ -1467,7 +1477,9 @@ msgid "Maximum Recovery Records Per Execution"
 msgstr "Inyandiko zo kugarura amakuru ntarengwa kuri buri gikorwa"
 
 #: includes/settings.php
-msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+#, fuzzy
+#| msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction is limited by the Main Collector Delivery Batch Size. Increase gradually while observing Main Collector load and lock waits."
 msgstr "Umubare ntarengwa w'ibikorwa bya Syslog ya kure byabitswe byoherezwa ku Gikusanyamakuru Gikuru n'igikorwa kimwe cyo kugarura amakuru. Buri gikorwa cyo mu bubiko bw'amakuru bukuru gikomeza kugira umupaka w'inyandiko 100. Ongera buhoro buhoro ureba umutwaro w'Igikusanyamakuru Gikuru n'igihe cyo gutegereza ifungwa."
 
 #: includes/settings.php
@@ -1475,7 +1487,9 @@ msgid "Recovery Pause Between Batches"
 msgstr "Akaruhuko ko kugarura hagati y'amatsinda"
 
 #: includes/settings.php
-msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+#, fuzzy
+#| msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+msgid "Pause between Main Collector delivery transactions. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
 msgstr "Akaruhuko hagati ya buri gikorwa cyo kohereza amakuru 100 ku Ikusanyamakuru Rikuru. Akaruhuko karekare kagabanya umuvuduko kuri Ikusanyamakuru Rikuru; akaruhuko gato kihutisha kurangiza ibikirarane."
 
 #: includes/settings.php
