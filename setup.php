@@ -1263,7 +1263,6 @@ function syslog_check_upgrade(bool $force = false, bool $record_version = true):
 	syslog_create_replication_collectors_table();
 	syslog_create_replication_recovery_table();
 	syslog_ensure_message_text();
-	syslog_ensure_replication_history_columns();
 
 	if ($record_version) {
 		syslog_refresh_plugin_version();

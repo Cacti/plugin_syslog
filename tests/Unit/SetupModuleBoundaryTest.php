@@ -66,7 +66,7 @@ it('runs realm and version reconciliation only during install or upgrade', funct
 	expect($check_upgrade)->toContain('syslog_refresh_plugin_version();')
 		->toContain('syslog_upgrade_create_permission_realms()');
 	expect(strpos($check_upgrade, 'syslog_refresh_plugin_version();'))
-		->toBeGreaterThan(strpos($check_upgrade, 'syslog_ensure_replication_history_columns();'));
+		->toBeGreaterThan(strpos($check_upgrade, 'syslog_ensure_message_text();'));
 	expect($setup)->not->toContain("api_plugin_register_hook('syslog', 'config_insert'")
 		->not->toContain('if (!defined(\'IN_PLUGIN_INSTALL\')');
 	expect(plugin_test_read_source('includes/settings.php'))

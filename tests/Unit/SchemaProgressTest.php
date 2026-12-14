@@ -235,7 +235,7 @@ it('reports each CLI upgrade step', function () {
 		->toContain('syslog_schema_progress_enable();')
 		->toContain('Step 1 of 3: Creating missing tables and updating table structures.')
 		->toContain('Step 2 of 3: Running schema migrations and permission updates.')
-		->toContain('Step 3 of 3: Checking that all required tables exist.');
+		->toContain('Step 3 of 3: Checking that all required tables and indexes exist.');
 	expect(plugin_test_read_source('includes/database.php'))
 		->toContain('return syslog_schema_progress_sql((string) $sql, static fn(): bool => (bool) db_execute($sql, $log, $syslog_cnn));');
 	expect(plugin_test_read_source('includes/schema.php'))

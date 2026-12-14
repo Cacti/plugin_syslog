@@ -1,0 +1,70 @@
+<?php
+/*
+ +-------------------------------------------------------------------------+
+ | Copyright (C) 2004-2026 The Cacti Group                                 |
+ +-------------------------------------------------------------------------+
+ | Cacti: The Complete RRDTool-based Graphing Solution                     |
+ +-------------------------------------------------------------------------+
+*/
+
+/*
+ * Upgrades add the replication source columns to existing archive tables, so
+ * schema repair must add their index too: without it every transfer's
+ * duplicate check scans the archive once per incoming row.
+ */
+
+afterEach(function () {
+	syslog_test_reset_globals();
+});
+
+function replication_index_setup(bool $index_exists, bool $alter_ok = true): stdClass {
+	$GLOBALS['config']['poller_id'] = 1;
+	$GLOBALS['syslogdb_default'] = 'syslogdb';
+	$GLOBALS['syslog_cnn'] = new stdClass();
+
+	syslog_load_plugin_source('includes/functions.php');
+	syslog_load_plugin_source('includes/schema.php');
+
+	$state = new stdClass();
+	$state->added = [];
+
+	test_override('syslog_db_table_exists', static fn() => true);
+	test_override('syslog_db_column_exists', static fn() => true);
+	test_override('syslog_db_add_column', static fn() => true);
+	test_override('db_update_table', static fn() => true);
+	test_override('syslog_db_fetch_cell_prepared', static function ($sql, $params) use ($index_exists) {
+		return ($params[2] ?? '') === 'replication_source' ? (int) $index_exists : 1;
+	});
+	test_override('syslog_db_execute', static function ($sql) use ($state, $alter_ok) {
+		if (preg_match('/ALTER TABLE `syslogdb`\.`(\w+)`\s+ADD INDEX `replication_source`/', $sql, $match)) {
+			$state->added[] = $match[1];
+
+			return $alter_ok;
+		}
+
+		return true;
+	});
+
+	return $state;
+}
+
+it('adds the missing replication source index to both archive tables', function () {
+	$state = replication_index_setup(false);
+
+	expect(syslog_ensure_table_structures())->toBeTrue()
+		->and($state->added)->toBe(['syslog', 'syslog_removed']);
+});
+
+it('leaves an existing replication source index alone', function () {
+	$state = replication_index_setup(true);
+
+	expect(syslog_ensure_table_structures())->toBeTrue()
+		->and($state->added)->toBe([]);
+});
+
+it('fails schema repair when the index cannot be added', function () {
+	$state = replication_index_setup(false, false);
+
+	expect(syslog_ensure_table_structures())->toBeFalse()
+		->and($state->added)->toBe(['syslog']);
+});

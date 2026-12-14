@@ -188,21 +188,21 @@ function syslog_schema_repair_database(): bool {
 		return false;
 	}
 
-	syslog_schema_progress('Step 3 of 3: Checking that all required tables exist.');
+	syslog_schema_progress('Step 3 of 3: Checking that all required tables and indexes exist.');
 	$success = syslog_schema_report_audit_results(false);
 	$elapsed = syslog_schema_progress_elapsed(microtime(true) - $start);
 
 	if ($success) {
 		syslog_refresh_plugin_version();
 		syslog_schema_upgrade_result_record('complete', $target);
-		syslog_schema_progress('Syslog schema upgrade completed in ' . $elapsed . '; all required tables exist.');
+		syslog_schema_progress('Syslog schema upgrade completed in ' . $elapsed . '; all required tables and indexes exist.');
 	} else {
 		syslog_schema_upgrade_result_record('failed', $target, 'audit');
 	}
 
 	// A background upgrade has no terminal, so its outcome is also logged.
 	cacti_log(($success ? 'SYSLOG: The schema upgrade to version ' . $target . ' completed in '
-		: 'SYSLOG ERROR: The schema upgrade to version ' . $target . ' found missing tables after ') . $elapsed, false, 'SYSTEM');
+		: 'SYSLOG ERROR: The schema upgrade to version ' . $target . ' found missing tables or indexes after ') . $elapsed, false, 'SYSTEM');
 
 	syslog_schema_progress_enable(false);
 
@@ -210,11 +210,11 @@ function syslog_schema_repair_database(): bool {
 }
 
 /**
- * Report missing Syslog tables for the configured Data Collector without repairing them.
+ * Report missing Syslog tables and indexes for the configured Data Collector without repairing them.
  *
  * @param bool $audit Print the audit success message for read-only runs.
  *
- * @return bool Whether all required tables exist and the audit queries succeeded.
+ * @return bool Whether all required tables and indexes exist and the audit queries succeeded.
  */
 function syslog_schema_report_audit_results(bool $audit = true): bool {
 	global $config, $database_last_error;
@@ -242,6 +242,15 @@ function syslog_schema_report_audit_results(bool $audit = true): bool {
 		}
 	}
 
+	// Upgrades add this index to existing tables, so a table can exist without it.
+	$missing_indexes = [];
+
+	foreach (['syslog', 'syslog_removed'] as $table) {
+		if (!in_array($table, $missing, true) && !syslog_replication_source_index_exists($table)) {
+			$missing_indexes[] = $table . '.replication_source';
+		}
+	}
+
 	if (!empty($database_last_error)) {
 		fwrite(STDERR, 'ERROR: Schema check encountered a database error; check the Cacti log.' . PHP_EOL);
 
@@ -254,8 +263,14 @@ function syslog_schema_report_audit_results(bool $audit = true): bool {
 		return false;
 	}
 
+	if ($missing_indexes) {
+		fwrite(STDERR, 'ERROR: Missing indexes: ' . implode(', ', $missing_indexes) . PHP_EOL);
+
+		return false;
+	}
+
 	if ($audit) {
-		print 'Syslog schema audit passed; all required tables exist.' . PHP_EOL;
+		print 'Syslog schema audit passed; all required tables and indexes exist.' . PHP_EOL;
 	}
 
 	return true;
@@ -287,7 +302,7 @@ function syslog_schema_display_help(): void {
 	print 'error before the upgrade starts and still exit with status 0, so check that' . PHP_EOL;
 	print 'the output ends with "Syslog schema upgrade completed".' . PHP_EOL . PHP_EOL;
 	print 'Options:' . PHP_EOL;
-	print '    --audit   - Report missing tables without changing the schema.' . PHP_EOL;
+	print '    --audit   - Report missing tables and indexes without changing the schema.' . PHP_EOL;
 	print '    --repair  - Repair missing tables and rerun schema migrations.' . PHP_EOL;
 	print '    --upgrade - Upgrade the schema, including missing-table repair.' . PHP_EOL;
 	print '    --version - Display version information.' . PHP_EOL;
