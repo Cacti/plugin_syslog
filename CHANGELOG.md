@@ -6,6 +6,7 @@
 
 --- develop ---
 
+* issue: Store report send times as seconds with a 0 default instead of the string '00:00', which logged a PHP warning on every poller cycle and left the Send Time column blank; the upgrade and report import convert HH:MM values
 * issue: Fix the "thrie" typo in the Remote Data Collector Rules Sync description
 * issue: Make the "45 Minutes" alert re-alert choice wait 45 minutes instead of 40; the upgrade moves existing rules to the corrected value
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches

@@ -930,7 +930,8 @@ function syslog_report(): void {
 			form_selectable_cell($message_types[$report['type']], $report['id']);
 			form_selectable_ecell(($report['type'] == 'filter' ? syslog_filter_rule_summary($report['message']) : $report['message']), $report['id']);
 			form_selectable_cell($syslog_freqs[$report['timespan']], $report['id']);
-			form_selectable_cell($syslog_times[$report['timepart']], $report['id']);
+			$timepart = syslog_report_timepart_seconds($report['timepart']);
+			form_selectable_cell($syslog_times[$timepart] ?? gmdate('H:i', $timepart), $report['id']);
 			form_selectable_cell(($report['lastsent'] == 0 ? __('Never', 'syslog') : date('Y-m-d H:i:s', $report['lastsent'])), $report['id']);
 			form_selectable_cell(date('Y-m-d H:i:s', $report['date']), $report['id']);
 			form_selectable_cell(html_escape($report['user']), $report['id']);
@@ -1045,6 +1046,10 @@ function report_import(): void {
 						case 'name':
 							$tname        = $value;
 							$save['name'] = $value;
+
+							break;
+						case 'timepart':
+							$save['timepart'] = syslog_report_timepart_seconds($value);
 
 							break;
 						default:

@@ -1255,8 +1255,19 @@ function syslog_check_upgrade(bool $force = false, bool $record_version = true):
 	// Removal rules now store the same structured filter JSON as alert rules.
 	syslog_db_execute('ALTER TABLE syslog_remove MODIFY column message TEXT NOT NULL');
 
+	// timepart stores seconds after midnight; its old char(5) default was '00:00'.
+	$timeparts = syslog_db_fetch_assoc("SELECT id, timepart FROM syslog_reports WHERE timepart NOT REGEXP '^[0-9]+$'");
+
+	foreach (is_array($timeparts) ? $timeparts : [] as $report) {
+		syslog_db_execute_prepared('UPDATE syslog_reports SET timepart = ? WHERE id = ?',
+			[syslog_report_timepart_seconds($report['timepart']), $report['id']]);
+	}
+
 	db_update_table('syslog_reports', [
-		'columns' => [['name' => 'notify', 'type' => 'int(10)', 'unsigned' => true, 'NULL' => false, 'default' => '0', 'after' => 'email']],
+		'columns' => [
+			['name' => 'notify', 'type' => 'int(10)', 'unsigned' => true, 'NULL' => false, 'default' => '0', 'after' => 'email'],
+			['name' => 'timepart', 'type' => 'int(10)', 'unsigned' => true, 'NULL' => false, 'default' => '0']
+		],
 		'primary' => ['id']
 	], false, true, $syslog_cnn);
 

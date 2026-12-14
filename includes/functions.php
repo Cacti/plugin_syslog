@@ -9292,6 +9292,26 @@ function syslog_postprocess_tables() {
  *
  * @return array An array of total and sent reports
  */
+/**
+ * Return a report's send time in seconds after midnight. Rows created with
+ * the old '00:00' column default, and hand-written import XML, use HH:MM.
+ *
+ * @param mixed $timepart
+ *
+ * @return int
+ */
+function syslog_report_timepart_seconds($timepart): int {
+	$timepart = trim((string) $timepart);
+
+	if (preg_match('/^(\d{1,2}):(\d{2})$/', $timepart, $match)) {
+		$seconds = (int) $match[1] * 3600 + (int) $match[2] * 60;
+	} else {
+		$seconds = (int) $timepart;
+	}
+
+	return max(0, min(86400, $seconds));
+}
+
 function syslog_process_reports() {
 	global $config, $syslogdb_default, $syslog_cnn, $forcer;
 
@@ -9344,7 +9364,7 @@ function syslog_process_reports() {
 			syslog_debug('-------------------------------------------------------------------------------------');
 			syslog_debug(sprintf('Processing    - %s', $report['name']));
 
-			$base_start_time = $report['timepart'];
+			$base_start_time = syslog_report_timepart_seconds($report['timepart']);
 			$last_run_time   = $report['lastsent'];
 			$time_span       = $report['timespan'];
 			$seconds_offset  = (int) read_config_option('cron_interval');
