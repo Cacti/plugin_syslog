@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-11 16:56-0500\n"
+"POT-Creation-Date: 2026-12-14 11:49-0500\n"
 "PO-Revision-Date: 2026-11-26 05:53+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Hindi <https://translate.cacti.net/projects/cacti/syslog/hi/>\n"
@@ -247,6 +247,29 @@ msgstr "सबसे पुराने सिंक्रनाइज़ेश�
 #: includes/functions.php
 msgid "Synchronization has failed or queued records exceed the allowed delay."
 msgstr "सिंक्रनाइज़ेशन विफल हो गया है या कतारबद्ध रिकॉर्ड अनुमत विलंब से अधिक हो गए हैं।"
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Waiting for a completed processing run."
+msgid "Every remote collector is completing processing runs."
+msgstr "पूर्ण प्रोसेसिंग रन की प्रतीक्षा की जा रही है।"
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "No remote collector records have been received yet."
+msgid "No remote collector has reported a processing run yet: %s."
+msgstr "अभी तक कोई रिमोट कलेक्टर रिकॉर्ड प्राप्त नहीं हुआ है।"
+
+#: includes/functions.php
+#, php-format
+msgid "Every remote collector that has reported is completing processing runs; no run reported yet from %s."
+msgstr ""
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "No processing run has completed for more than %d seconds."
+msgid "Remote collector %s has not reported a completed processing run for more than %d seconds."
+msgstr "%d सेकंड से अधिक समय से कोई भी प्रोसेसिंग रन पूरा नहीं हुआ है।"
 
 #: includes/functions.php
 msgid "Partition maintenance is not blocked."
@@ -2307,12 +2330,18 @@ msgid "Processing"
 msgstr "प्रोसेसिंग"
 
 #: lib/syslog_status.php
-msgid "Partition maintenance"
-msgstr "पार्टीशन रखरखाव"
+#, fuzzy
+#| msgid "Remote collector receipts"
+msgid "Remote collectors"
+msgstr "रिमोट कलेक्टर प्राप्तियां"
 
 #: lib/syslog_status.php
 msgid "Synchronization"
 msgstr "सिंक्रनाइज़ेशन"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "पार्टीशन रखरखाव"
 
 #: lib/syslog_status.php
 msgid "Attention required"
