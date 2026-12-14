@@ -10,7 +10,6 @@
 * issue: Pipeline health on the Main Data Collector now reports a remote collector that has stopped processing; each remote collector records its completed runs on the Main Data Collector, so a stopped remote is no longer shown as Healthy and a quiet one is not reported. Each remote that stops or recovers is announced, a remote that has never reported is listed without an alarm, and a remote enabled again gets a grace period
 * issue: Keep processing and alerts running after the 5.x files replace 4.x and before the upgrade runs; hooks that still name setup.php are moved to their modules on the next poller run instead of being skipped silently
 * issue: Remove the dead top_graph_refresh hook left behind by 4.x during upgrade, and register the settings page date picker hook that 4.x never had
-* issue: Make the Remote Data Collector delivery batch size a setting; it was fixed at 100 records per poller cycle, so busy collectors could never drain their outbox; it now defaults to 1000
 * issue: Move hooks off setup.php during cli/syslog_schema.php --upgrade too; after a CLI upgrade from 4.x, processing stayed stopped until the plugin was disabled and enabled again
 * issue: Fix the first cli/syslog_schema.php --upgrade from 4.x failing with "Duplicate column name 'threshold_window'"; repair and upgrade no longer use Cacti's cached column checks
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
