@@ -9416,8 +9416,6 @@ function syslog_process_reports() {
 
 						$smsalert  = '';
 
-						$sent_reports++;
-
 						if ($html) {
 							if ($format_ok) {
 								if ($report_tag) {
@@ -9430,7 +9428,16 @@ function syslog_process_reports() {
 							}
 						}
 
-						syslog_sendemail($report['email'], $from, __esc('Event Report - %s', $report['name'], 'syslog'), $message, $smsalert);
+						// The address may be NULL (an import without <email>); sending to it would end the poller run and disable the plugin.
+						$to = trim((string) $report['email']);
+
+						if ($to === '') {
+							cacti_log("SYSLOG WARNING: Report '" . $report['name'] . "' has no email address, so it was not sent", false, 'SYSLOG');
+						} else {
+							syslog_sendemail($to, $from, __esc('Event Report - %s', $report['name'], 'syslog'), $message, $smsalert);
+
+							$sent_reports++;
+						}
 					}
 
 					// Record the run only once its query has succeeded, so a failure retries next poll.
