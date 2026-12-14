@@ -1101,7 +1101,10 @@ function syslog_check_upgrade(bool $force = false, bool $record_version = true):
 	}
 	syslog_dashboard_seed_default();
 
-	db_execute_prepared('DELETE FROM plugin_hooks WHERE name = ? AND hook = ?', ['syslog', 'config_insert']);
+	// Hooks whose functions 5.x no longer registers, left behind by 4.x.
+	db_execute_prepared('DELETE FROM plugin_hooks WHERE name = ? AND hook IN (?, ?)', ['syslog', 'config_insert', 'top_graph_refresh']);
+	// 4.x never registered the settings page date picker hook.
+	api_plugin_register_hook('syslog', 'settings_bottom', 'syslog_settings_bottom', 'includes/settings.php', api_plugin_is_enabled('syslog'));
 
 	// don't let this script timeout
 	ini_set('max_execution_time', 0);
