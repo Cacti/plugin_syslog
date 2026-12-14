@@ -43,6 +43,22 @@ it('offers the same 1000 record default on the settings page', function () {
 	expect((int) ($match[1] ?? 0))->toBe(SYSLOG_REPLICATION_BATCH_SIZE)->toBe(1000);
 });
 
+it('lists the batch sizes the delivery accepts', function () {
+	syslog_load_plugin_source('includes/settings.php');
+	preg_match("/'syslog_replication_batch_size' => \\[.*?syslog_record_count_options\\((\\[[^\\]]*\\])\\)/s", plugin_test_read_source('includes/settings.php'), $match);
+	$options = syslog_record_count_options(json_decode($match[1] ?? '[]', true));
+
+	expect(array_keys($options))->toBe([100, 250, 500, 1000, 2500, 5000])
+		->and($options[1000])->toBe('1000 Records');
+
+	foreach (array_keys($options) as $records) {
+		replication_batch_size_option((string) $records);
+		syslog_load_plugin_source('includes/functions.php');
+
+		expect(syslog_replication_batch_size())->toBe($records);
+	}
+});
+
 it('uses the selected batch size', function () {
 	replication_batch_size_option('2500');
 	syslog_load_plugin_source('includes/functions.php');

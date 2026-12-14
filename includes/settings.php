@@ -29,6 +29,23 @@ function syslog_alert_maintenance_time_options(): array {
 	return $options;
 }
 
+/**
+ * Build "N Records" choices keyed by the record count.
+ *
+ * @param array<int> $counts
+ *
+ * @return array<int, string>
+ */
+function syslog_record_count_options(array $counts): array {
+	$options = [];
+
+	foreach ($counts as $count) {
+		$options[$count] = __('%d Records', $count, 'syslog');
+	}
+
+	return $options;
+}
+
 function syslog_alert_maintenance_day_options(bool $include_disabled = false): array {
 	$options = [
 		'1'             => __('Monday', 'syslog'), '2' => __('Tuesday', 'syslog'), '3' => __('Wednesday', 'syslog'),
@@ -368,14 +385,7 @@ function syslog_config_settings(): void {
 			'description'   => __('Maximum number of Syslog events a Remote Data Collector sends to the Main Collector in one database transaction. While the Main Collector is reachable, one batch is sent per poller cycle, so this must be larger than the number of messages the collector receives per cycle or its outbox will keep growing. Larger batches hold Main Collector locks longer.', 'syslog'),
 			'method'        => 'drop_array',
 			'default'       => '1000',
-			'array'         => [
-				'100'  => __('%d Records', 100, 'syslog'),
-				'250'  => __('%d Records', 250, 'syslog'),
-				'500'  => __('%d Records', 500, 'syslog'),
-				'1000' => __('%d Records', 1000, 'syslog'),
-				'2500' => __('%d Records', 2500, 'syslog'),
-				'5000' => __('%d Records', 5000, 'syslog')
-			]
+			'array'         => syslog_record_count_options([100, 250, 500, 1000, 2500, 5000])
 		],
 		'syslog_replication_recovery_header' => [
 			'friendly_name' => __('Remote Syslog Recovery', 'syslog'),
@@ -386,14 +396,7 @@ function syslog_config_settings(): void {
 			'description'   => __('Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction is limited by the Main Collector Delivery Batch Size. Increase gradually while observing Main Collector load and lock waits.', 'syslog'),
 			'method'        => 'drop_array',
 			'default'       => '2000',
-			'array'         => [
-				'500'   => __('%d Records', 500, 'syslog'),
-				'1000'  => __('%d Records', 1000, 'syslog'),
-				'2000'  => __('%d Records', 2000, 'syslog'),
-				'3000'  => __('%d Records', 3000, 'syslog'),
-				'5000'  => __('%d Records', 5000, 'syslog'),
-				'10000' => __('%d Records', 10000, 'syslog')
-			]
+			'array'         => syslog_record_count_options([500, 1000, 2000, 3000, 5000, 10000])
 		],
 		'syslog_replication_recovery_batch_delay_ms' => [
 			'friendly_name' => __('Recovery Pause Between Batches', 'syslog'),
