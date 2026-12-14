@@ -55,10 +55,14 @@ it('runs realm and version reconciliation only during install or upgrade', funct
 	$check_upgrade = substr($setup, strpos($setup, 'function syslog_check_upgrade'));
 	$plugin_upgrade = substr($setup, strpos($setup, 'function plugin_syslog_upgrade'));
 
-	expect($check_config)->toContain('syslog_upgrade_hook_module_paths();')
-		->toContain('syslog_check_upgrade();')
+	expect($check_config)->toContain('syslog_check_upgrade();')
 		->not->toContain("api_plugin_installed('flowview')");
-	expect($plugin_upgrade)->toContain('syslog_upgrade_hook_module_paths();');
+	expect($plugin_upgrade)->toContain('syslog_check_upgrade();');
+	// The CLI upgrade calls syslog_check_upgrade() directly, so the hook repair lives there.
+	expect(strpos($check_upgrade, 'syslog_upgrade_hook_module_paths();'))->toBeInt()
+		->toBeLessThan(strpos($check_upgrade, 'if (!syslog_connect())'));
+	expect($check_upgrade)->toContain("['syslog', 'config_insert', 'top_graph_refresh']")
+		->toContain("api_plugin_register_hook('syslog', 'settings_bottom', 'syslog_settings_bottom', 'includes/settings.php', api_plugin_is_enabled('syslog'));");
 	expect($check_upgrade)->toContain('syslog_refresh_plugin_version();')
 		->toContain('syslog_upgrade_create_permission_realms()');
 	expect(strpos($check_upgrade, 'syslog_refresh_plugin_version();'))

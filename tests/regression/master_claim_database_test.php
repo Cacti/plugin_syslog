@@ -179,7 +179,7 @@ try {
 	$started       = $pdo->query("SELECT started FROM processes WHERE taskname = 'master'")->fetchColumn();
 	$before_delete = static function () use ($pdo, $started) {
 		$pdo->exec('DELETE FROM processes');
-		$pdo->exec("INSERT INTO processes (pid, tasktype, taskname, taskid, timeout, started) VALUES (" . posix_getppid() . ", 'syslog', 'master', 1, 86400, '$started')");
+		$pdo->prepare("INSERT INTO processes (pid, tasktype, taskname, taskid, timeout, started) VALUES (?, 'syslog', 'master', 1, 86400, ?)")->execute([posix_getppid(), $started]);
 	};
 	registry_check(!syslog_master_claim(1, 1200) && !isset($before_delete), 'A claim does not take over a replacement registered after its read');
 	registry_check((int) $pdo->query("SELECT COUNT(*) FROM processes WHERE taskname = 'master' AND timeout = 86400")->fetchColumn() === 1, 'The replacement with the same pid and start time keeps its row');

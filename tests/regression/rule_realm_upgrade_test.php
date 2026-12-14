@@ -2,10 +2,20 @@
 /** SQLite fixture for preserving Syslog grants while retiring the umbrella realm.
  * Run: php tests/regression/rule_realm_upgrade_test.php
  */
-require dirname(__DIR__, 2) . '/setup.php';
 
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
+// setup.php checks the registered hooks while it loads.
 $db = new PDO('sqlite::memory:');
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$db->exec('CREATE TABLE plugin_hooks (name TEXT, hook TEXT, file TEXT, function TEXT)');
+
+require dirname(__DIR__, 2) . '/setup.php';
+
 $db->exec('CREATE TABLE plugin_realms (id INTEGER PRIMARY KEY AUTOINCREMENT, plugin TEXT, file TEXT, display TEXT)');
 $db->exec('CREATE TABLE user_auth_realm (user_id INTEGER, realm_id INTEGER, PRIMARY KEY(user_id, realm_id))');
 $db->exec('CREATE TABLE user_auth_group_realm (group_id INTEGER, realm_id INTEGER, PRIMARY KEY(group_id, realm_id))');
@@ -60,17 +70,28 @@ foreach (['Rule Viewer', 'Rule Administrator', 'Syslog Administration', 'Share S
 	check(isset($ids[$display]), "$display exists");
 }
 check(!isset($ids['Syslog Administrator']), 'Umbrella realm retired');
+/** Count grants; a table and its owner column are one of the two fixed pairs. */
+function grant_count(string $table, string $owner, int $id, int $realm_id): int {
+	$statements = [
+		'user_auth_realm.user_id'        => 'SELECT COUNT(*) FROM user_auth_realm WHERE user_id = ? AND realm_id = ?',
+		'user_auth_group_realm.group_id' => 'SELECT COUNT(*) FROM user_auth_group_realm WHERE group_id = ? AND realm_id = ?'
+	];
+	$stmt = $GLOBALS['db']->prepare($statements["$table.$owner"]);
+	$stmt->execute([$id, $realm_id]);
+
+	return (int) $stmt->fetchColumn();
+}
 foreach (['user_auth_realm' => ['user_id', 3], 'user_auth_group_realm' => ['group_id', 11]] as $table => [$owner, $id]) {
 	foreach ($ids as $realm_id) {
-		$count = $db->query("SELECT COUNT(*) FROM $table WHERE $owner = $id AND realm_id = $realm_id")->fetchColumn();
-		check((int) $count === 1, 'Umbrella grants copied to each explicit realm');
+		$count = grant_count($table, $owner, $id, $realm_id);
+		check($count === 1, 'Umbrella grants copied to each explicit realm');
 	}
 }
-check((int) $db->query('SELECT COUNT(*) FROM user_auth_realm WHERE user_id = 2 AND realm_id = ' . $ids['Rule Viewer'])->fetchColumn() === 1,
+check(grant_count('user_auth_realm', 'user_id', 2, $ids['Rule Viewer']) === 1,
 	'Legacy rule administrator can open viewer pages');
-check((int) $db->query('SELECT COUNT(*) FROM user_auth_group_realm WHERE group_id = 10 AND realm_id = ' . $ids['Rule Viewer'])->fetchColumn() === 1,
+check(grant_count('user_auth_group_realm', 'group_id', 10, $ids['Rule Viewer']) === 1,
 	'Rule administrator group can open viewer pages');
-check((int) $db->query('SELECT COUNT(*) FROM user_auth_realm WHERE user_id = 1 AND realm_id = ' . $ids['Rule Administrator'])->fetchColumn() === 0,
+check(grant_count('user_auth_realm', 'user_id', 1, $ids['Rule Administrator']) === 0,
 	'Viewer was not elevated to administrator');
 sort($invalidated);
 check($invalidated === [2,3,4,5], 'Changed direct and group permissions invalidate active sessions');

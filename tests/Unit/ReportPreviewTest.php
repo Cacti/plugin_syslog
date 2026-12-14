@@ -52,11 +52,11 @@ it('reads legacy report match types from the stored table', function (string $ty
 	expect(syslog_get_report_sql($report))->toContain('FROM `syslogdb`.`syslog` AS sl')
 		->and(syslog_get_report_sql($report))->toContain($where);
 })->with([
-	'begins with' => ['messageb', "message LIKE 'core-sw1%'"],
-	'ends with'   => ['messagee', "message LIKE '%core-sw1'"],
-	'host'        => ['host', "sh.host = 'core-sw1'"],
-	'facility'    => ['facility', "sf.facility = 'core-sw1'"],
-	'program'     => ['program', "sp.program = 'core-sw1'"]
+	'begins with' => ['messageb', 'message LIKE ?'],
+	'ends with'   => ['messagee', 'message LIKE ?'],
+	'host'        => ['host', 'sh.host = ?'],
+	'facility'    => ['facility', 'sf.facility = ?'],
+	'program'     => ['program', 'sp.program = ?']
 ]);
 
 it('processes Filter Builder reports with their bound values ahead of the time window', function () {

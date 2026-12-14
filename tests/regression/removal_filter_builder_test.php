@@ -1,4 +1,9 @@
 <?php
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
 
 $GLOBALS['syslogdb_default']       = 'syslogdb';
 $GLOBALS['syslog_incoming_config'] = [

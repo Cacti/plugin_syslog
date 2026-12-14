@@ -1,4 +1,9 @@
 <?php
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
 
 $GLOBALS['config']            = ['poller_id' => 1];
 $GLOBALS['syslogdb_default']  = 'cacti';
