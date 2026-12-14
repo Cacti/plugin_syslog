@@ -21,22 +21,101 @@ require_once(dirname(__DIR__) . '/setup.php');
  * @return array<string, mixed> The replication data, unmodified.
  */
 function syslog_replicate_out($data) {
-	global $syslog_cnn;
-
 	if (syslog_connect() && read_config_option('syslog_remote_enabled') == 'on'
 		&& read_config_option('syslog_remote_sync_rules') == 'on' && $data['class'] == 'all') {
-		foreach (['syslog_alert', 'syslog_device_rule', 'syslog_remove', 'syslog_reports'] as $table) {
-			$rows = syslog_db_fetch_assoc("SELECT * FROM `$table`");
-
-			if (!syslog_replace_data($table, $rows, $data['rcnn_id'], $syslog_cnn, (int) $data['remote_poller_id'])) {
-				cacti_log("ERROR: Unable to replicate Syslog rule table $table", false, 'REPLICATE');
-
-				break;
-			}
-		}
+		syslog_replicate_rules((int) $data['remote_poller_id'], $data['rcnn_id']);
 	}
 
 	return $data;
+}
+
+/**
+ * Copy the Syslog rule tables to one remote data collector.
+ *
+ * @param int    $poller_id The remote data collector id.
+ * @param object $rcnn_id   A connection to the remote data collector's database.
+ *
+ * @return bool Whether every rule table was copied.
+ */
+function syslog_replicate_rules(int $poller_id, $rcnn_id): bool {
+	global $syslog_cnn;
+
+	foreach (['syslog_alert', 'syslog_device_rule', 'syslog_remove', 'syslog_reports'] as $table) {
+		$rows = syslog_db_fetch_assoc("SELECT * FROM `$table`");
+
+		if (!syslog_replace_data($table, $rows, $rcnn_id, $syslog_cnn, $poller_id)) {
+			cacti_log("ERROR: Unable to replicate Syslog rule table $table", false, 'REPLICATE');
+
+			return false;
+		}
+	}
+
+	return true;
+}
+
+/**
+ * Copy changed rule tables to each reachable remote data collector.
+ *
+ * Cacti calls syslog_replicate_out() only for a Full Sync, so rules saved,
+ * imported, enabled or deleted on the main collector never reached the
+ * remotes otherwise. The main collector runs this once per processing cycle
+ * and copies the rules only to remotes that do not have this version yet.
+ *
+ * @return int The number of remote data collectors updated.
+ */
+function syslog_push_rules(): int {
+	global $config, $syslogdb_default;
+
+	if (read_config_option('syslog_remote_enabled') != 'on' || read_config_option('syslog_remote_sync_rules') != 'on') {
+		return 0;
+	}
+
+	$sums = syslog_db_fetch_assoc('CHECKSUM TABLE `syslog_alert`, `syslog_device_rule`, `syslog_remove`, `syslog_reports`');
+
+	if (!is_array($sums) || !cacti_sizeof($sums)) {
+		return 0;
+	}
+
+	$checksum = md5(json_encode($sums));
+
+	// Skip remotes that have stopped polling, as Cacti does when it replicates plugin tables.
+	$pollers = db_fetch_assoc_prepared("SELECT id
+		FROM poller
+		WHERE id > 1
+		AND disabled = ''
+		AND UNIX_TIMESTAMP() - UNIX_TIMESTAMP(last_status) < ?",
+		[read_config_option('poller_interval') * 2]);
+
+	if (!cacti_sizeof($pollers)) {
+		return 0;
+	}
+
+	if (!function_exists('poller_connect_to_remote')) {
+		include_once($config['base_path'] . '/lib/poller.php');
+	}
+
+	$pushed = 0;
+
+	foreach ($pollers as $poller) {
+		$key = 'rules_pushed_' . $poller['id'];
+
+		if (syslog_db_fetch_cell_prepared("SELECT `value` FROM `$syslogdb_default`.`syslog_status` WHERE `name` = ?", [$key]) === $checksum) {
+			continue;
+		}
+
+		$rcnn_id = poller_connect_to_remote($poller['id']);
+
+		if (is_object($rcnn_id) && syslog_replicate_rules((int) $poller['id'], $rcnn_id)) {
+			syslog_status_set($key, $checksum);
+			$pushed++;
+		}
+	}
+
+	if ($pushed) {
+		cacti_log("NOTE: Sent the changed Syslog rules to $pushed Remote Data Collector(s)", false, 'SYSLOG');
+	}
+
+	return $pushed;
 }
 
 /**

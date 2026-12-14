@@ -407,6 +407,12 @@ if (!function_exists('api_plugin_replicate_config')) {
 	}
 }
 
+if (!function_exists('poller_connect_to_remote')) {
+	function poller_connect_to_remote($poller_id) {
+		return test_call_override('poller_connect_to_remote', [$poller_id], false);
+	}
+}
+
 if (!function_exists('read_config_option')) {
 	function read_config_option($name, $force = false) {
 		return test_call_override('read_config_option', [$name, $force], '');
