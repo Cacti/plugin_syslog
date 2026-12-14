@@ -277,11 +277,15 @@ it('sends a report to its notification list as well as its own addresses', funct
 	test_override('db_table_exists', static fn ($name) => $table && $name === 'plugin_notification_lists');
 
 	$lookups = [];
-	// List 4 as thold stores it.
-	test_override('db_fetch_cell_prepared', function ($sql, $params) use ($list, $enabled, &$lookups) {
+	// List 4 as thold stores it; thold before 1.8 has no enabled column, so a query naming it fails.
+	test_override('db_fetch_row_prepared', function ($sql, $params) use ($list, $enabled, &$lookups) {
 		$lookups[] = $params;
 
-		return $params[0] === 4 && (!str_contains($sql, 'enabled = ?') || $params[1] === $enabled) ? $list : '';
+		return match (true) {
+			$enabled === null && str_contains($sql, 'enabled') => false,
+			$params === [4]                                     => ['id' => 4, 'emails' => $list] + ($enabled === null ? [] : ['enabled' => $enabled]),
+			default                                             => [],
+		};
 	});
 
 	$to = [];
@@ -293,7 +297,7 @@ it('sends a report to its notification list as well as its own addresses', funct
 
 	expect(syslog_process_reports()['sent_reports'])->toBe($expected === null ? 0 : 1)
 		->and($to)->toBe($expected === null ? [] : [$expected])
-		->and($lookups)->toBe($table ? [[4, 'on']] : []);
+		->and($lookups)->toBe($table ? [[4]] : []);
 })->with([
 	'list only'                 => [null, 'noc@example.com, ', true, 'noc@example.com'],
 	'addresses and a list'      => ['ops@example.com,', ' noc@example.com', true, 'ops@example.com, noc@example.com'],
@@ -302,6 +306,7 @@ it('sends a report to its notification list as well as its own addresses', funct
 	'no list table'             => ['ops@example.com', 'noc@example.com', false, 'ops@example.com'],
 	'a disabled list'           => ['ops@example.com', 'noc@example.com', true, 'ops@example.com', ''],
 	'only a disabled list'      => [null, 'noc@example.com', true, null, ''],
+	'only a thold 1.7 list'     => [null, 'noc@example.com', true, 'noc@example.com', null],
 ]);
 
 it('retries a failed first report run on the next unforced poll', function () {

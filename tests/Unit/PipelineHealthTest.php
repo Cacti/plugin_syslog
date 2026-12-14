@@ -285,11 +285,10 @@ it('uses an enabled notification list without requiring explicit recipients and 
 	$GLOBALS['pipeline_fixture']['settings']['syslog_pipeline_health_notify'] = '7';
 	$GLOBALS['pipeline_fixture']['incoming']['pending'] = 20000;
 	test_override('db_table_exists', fn ($table) => $table === 'plugin_notification_lists');
-	test_override('db_column_exists', fn () => true);
 	test_override('db_fetch_row_prepared', function ($sql, $params) {
-		expect($sql)->toContain('plugin_notification_lists')->toContain('enabled = ?');
-		expect($params)->toBe([7, 'on']);
-		return ['emails' => 'list@example.test', 'bcc_emails' => 'private@example.test'];
+		expect($sql)->toContain('plugin_notification_lists');
+		expect($params)->toBe([7]);
+		return ['id' => 7, 'emails' => 'list@example.test', 'bcc_emails' => 'private@example.test', 'enabled' => 'on'];
 	});
 	syslog_pipeline_health_check();
 	expect($GLOBALS['pipeline_fixture']['mails'])->toHaveCount(1)
@@ -303,8 +302,7 @@ it('combines explicit addresses with the current list membership on each check',
 	$GLOBALS['pipeline_fixture']['incoming']['pending'] = 20000;
 	$list_email = 'old@example.test';
 	test_override('db_table_exists', fn () => true);
-	test_override('db_column_exists', fn () => true);
-	test_override('db_fetch_row_prepared', function () use (&$list_email) { return ['emails' => $list_email]; });
+	test_override('db_fetch_row_prepared', function () use (&$list_email) { return ['emails' => $list_email, 'enabled' => 'on']; });
 	syslog_pipeline_health_check();
 	$list_email = 'new@example.test';
 	$monitor = json_decode($GLOBALS['pipeline_fixture']['status']['pipeline_health_monitor'], true);
@@ -321,8 +319,7 @@ it('supports a BCC-only notification list', function () {
 	$GLOBALS['pipeline_fixture']['settings']['syslog_pipeline_health_notify'] = '7';
 	$GLOBALS['pipeline_fixture']['incoming']['pending'] = 20000;
 	test_override('db_table_exists', fn () => true);
-	test_override('db_column_exists', fn () => true);
-	test_override('db_fetch_row_prepared', fn () => ['emails' => '', 'bcc_emails' => 'private@example.test']);
+	test_override('db_fetch_row_prepared', fn () => ['emails' => '', 'bcc_emails' => 'private@example.test', 'enabled' => 'on']);
 	syslog_pipeline_health_check();
 	expect($GLOBALS['pipeline_fixture']['mails'])->toHaveCount(1)
 		->and($GLOBALS['pipeline_fixture']['mails'][0][1])->toBe('')
@@ -337,6 +334,9 @@ it('does not notify through a missing or disabled list and keeps explicit recipi
 	test_override('db_fetch_row_prepared', fn () => []);
 	syslog_pipeline_health_check();
 	expect($GLOBALS['pipeline_fixture']['mails'])->toBeEmpty();
+	test_override('db_fetch_row_prepared', fn () => ['emails' => 'list@example.test', 'bcc_emails' => '', 'enabled' => '']);
+	syslog_pipeline_health_check();
+	expect($GLOBALS['pipeline_fixture']['mails'])->toBeEmpty();
 	test_override('db_table_exists', fn () => false);
 	test_override('db_fetch_row_prepared', function () { throw new RuntimeException('Must not query a missing Thold table'); });
 	$GLOBALS['pipeline_fixture']['settings']['syslog_pipeline_health_email'] = 'extra@example.test';
@@ -345,16 +345,13 @@ it('does not notify through a missing or disabled list and keeps explicit recipi
 		->and($GLOBALS['pipeline_fixture']['mails'][0][1])->toBe('extra@example.test');
 });
 
-it('supports older notification tables without a BCC column', function () {
+it('mails a list from thold before 1.8, which has no enabled or BCC column (#563)', function () {
 	pipeline_health_fixture();
 	$GLOBALS['pipeline_fixture']['settings']['syslog_pipeline_health_notify'] = '7';
 	$GLOBALS['pipeline_fixture']['incoming']['pending'] = 20000;
 	test_override('db_table_exists', fn () => true);
-	test_override('db_column_exists', fn () => false);
-	test_override('db_fetch_row_prepared', function ($sql) {
-		expect($sql)->toContain("'' AS bcc_emails");
-		return ['emails' => 'list@example.test', 'bcc_emails' => ''];
-	});
+	// A query naming a column the old table lacks fails.
+	test_override('db_fetch_row_prepared', fn ($sql) => preg_match('/enabled|bcc_emails/', $sql) ? false : ['id' => 7, 'emails' => 'list@example.test']);
 	syslog_pipeline_health_check();
 	expect($GLOBALS['pipeline_fixture']['mails'][0][1])->toBe('list@example.test');
 });

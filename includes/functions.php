@@ -2516,6 +2516,19 @@ function syslog_pipeline_health(): array {
 	return $health;
 }
 
+/**
+ * A thold notification list, or an empty array when it is missing or disabled.
+ * thold added the enabled column in 1.8 (#563); on older versions every list is
+ * enabled, so the column is read from the row instead of named in the query.
+ *
+ * @return array<string, mixed>
+ */
+function syslog_notification_list(int $id): array {
+	$list = db_fetch_row_prepared('SELECT * FROM plugin_notification_lists WHERE id = ?', [$id]);
+
+	return is_array($list) && ($list['enabled'] ?? 'on') === 'on' ? $list : [];
+}
+
 /** Check independently of the Syslog processor; serialize notifications per collector. */
 function syslog_pipeline_health_check(): void {
 	global $config, $syslogdb_default;
@@ -2552,8 +2565,7 @@ function syslog_pipeline_health_check(): void {
 		$list_id    = (int) read_config_option('syslog_pipeline_health_notify');
 
 		if ($list_id > 0 && db_table_exists('plugin_notification_lists')) {
-			$bcc_column = db_column_exists('plugin_notification_lists', 'bcc_emails') ? 'bcc_emails' : "'' AS bcc_emails";
-			$list       = db_fetch_row_prepared("SELECT emails, $bcc_column FROM plugin_notification_lists WHERE id = ? AND enabled = ?", [$list_id, 'on']);
+			$list       = syslog_notification_list($list_id);
 			$recipients = implode(', ', array_filter([$recipients, trim((string) ($list['emails'] ?? ''), ' ,')]));
 			$bcc        = trim((string) ($list['bcc_emails'] ?? ''), ' ,');
 		}
@@ -7387,13 +7399,8 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 	 */
 	$alert['email'] = trim($alert['email'], ', ');
 
-	// thold skips a disabled notification list, and so does the pipeline health mail.
 	if ($alert['notify'] > 0) {
-		$additional = db_fetch_cell_prepared('SELECT emails
-			FROM plugin_notification_lists
-			WHERE id = ?
-			AND enabled = ?',
-			[$alert['notify'], 'on']);
+		$additional = (string) (syslog_notification_list((int) $alert['notify'])['emails'] ?? '');
 
 		if ($additional != '') {
 			$alert['email'] .= ', ' . trim($additional, ' ,');
@@ -9617,7 +9624,7 @@ function syslog_process_reports() {
 
 						// Send to the report's notification list too, as alerts do, unless the list is disabled in thold.
 						if ((int) ($report['notify'] ?? 0) > 0 && db_table_exists('plugin_notification_lists')) {
-							$list            = (string) db_fetch_cell_prepared('SELECT emails FROM plugin_notification_lists WHERE id = ? AND enabled = ?', [(int) $report['notify'], 'on']);
+							$list            = (string) (syslog_notification_list((int) $report['notify'])['emails'] ?? '');
 							$report['email'] = implode(', ', array_filter([trim((string) $report['email'], ' ,'), trim($list, ' ,')], static fn (string $part): bool => $part !== ''));
 						}
 
