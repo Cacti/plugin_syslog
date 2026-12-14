@@ -8631,9 +8631,17 @@ function syslog_replication_collector_status(): array {
 	return $collectors;
 }
 
-/** Conservative online delivery limit. Payloads may contain 2KiB messages. */
+/** Default records per Main Collector delivery transaction. Payloads may contain 2KiB messages. */
 if (!defined('SYSLOG_REPLICATION_BATCH_SIZE')) {
-	define('SYSLOG_REPLICATION_BATCH_SIZE', 100);
+	define('SYSLOG_REPLICATION_BATCH_SIZE', 1000);
+}
+
+/** Return the administrator-selected records per Main Collector delivery transaction. */
+function syslog_replication_batch_size(): int {
+	$records = (int) read_config_option('syslog_replication_batch_size');
+	$allowed = [100, 250, 500, 1000, 2500, 5000];
+
+	return in_array($records, $allowed, true) ? $records : SYSLOG_REPLICATION_BATCH_SIZE;
 }
 
 /**
@@ -8915,7 +8923,8 @@ function syslog_replication_recovery_run(): int {
 	cacti_log('SYSLOG: Recovery worker acquired lease', false, 'SYSLOG');
 
 	try {
-		$max_batches    = (int) ceil(syslog_replication_recovery_records_per_run() / SYSLOG_REPLICATION_BATCH_SIZE);
+		$records_budget = syslog_replication_recovery_records_per_run();
+		$max_batches    = (int) ceil($records_budget / syslog_replication_batch_size());
 		$batch_delay_us = syslog_replication_recovery_batch_delay_us();
 
 		for ($batch = 0; $batch < $max_batches; $batch++) {
@@ -8931,7 +8940,8 @@ function syslog_replication_recovery_run(): int {
 				break;
 			}
 
-			$delivered = syslog_replication_deliver_online();
+			// A batch larger than the remaining budget would overshoot the per-run maximum.
+			$delivered = syslog_replication_deliver_online($records_budget - $accepted);
 
 			if ($delivered <= 0) {
 				cacti_log('SYSLOG ERROR: Recovery worker retained the oldest unaccepted batch; retry will occur on a future execution', false, 'SYSLOG');
@@ -9069,9 +9079,11 @@ function syslog_replication_accept_central(array $event, $central, string $datab
  * transaction: any failure rolls back the whole batch and retains its local
  * rows. Exact identities are deleted only after a confirmed central commit.
  *
+ * @param int $limit Deliver at most this many records; 0 uses the batch size alone.
+ *
  * @return int
  */
-function syslog_replication_deliver_online(): int {
+function syslog_replication_deliver_online(int $limit = 0): int {
 	global $syslogdb_default, $syslog_cnn;
 
 	if (!syslog_replication_delivery_is_online()) {
@@ -9094,7 +9106,7 @@ function syslog_replication_deliver_online(): int {
 		UNIX_TIMESTAMP(logtime) AS logtime_epoch, host, message, threshold_breached, disposition
 		FROM `$syslogdb_default`.`syslog_replication_output`
 		ORDER BY created_at ASC, source_poller_id ASC, source_event_id ASC
-		LIMIT " . SYSLOG_REPLICATION_BATCH_SIZE);
+		LIMIT " . ($limit > 0 ? min($limit, syslog_replication_batch_size()) : syslog_replication_batch_size()));
 
 	if (empty($events)) {
 		return 0;
