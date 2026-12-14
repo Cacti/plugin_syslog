@@ -7823,9 +7823,10 @@ function syslog_get_alert_sql(&$alert, $max_seq, $processing_boundary = true, $c
 function syslog_preprocess_incoming_records(): array {
 	global $syslogdb_default;
 
+	// Status 0 is new, 1 is in this cycle's batch, and 2 is already alerted on and waiting for a transfer retry.
 	$max_seq = syslog_db_fetch_cell("SELECT MAX(seq)
 		FROM `$syslogdb_default`.`syslog_incoming`
-		WHERE status IN (0, 1)");
+		WHERE status IN (0, 1, 2)");
 
 	if ($max_seq > 0) {
 		// flag all records with the status = 1 prior to moving
@@ -8355,11 +8356,13 @@ function syslog_resolve_incoming_hosts($max_seq, $seq_start = 0, $seq_end = 0, $
 function syslog_normalize_reference_tables($max_seq) {
 	global $syslogdb_default;
 
+	// Include rows kept for a transfer retry, whose references the transfer joins on.
+
 	syslog_db_execute_prepared("INSERT INTO `$syslogdb_default`.`syslog_programs`
 		(program, last_updated)
 		SELECT DISTINCT program, NOW()
 		FROM `$syslogdb_default`.`syslog_incoming`
-		WHERE `status` = 1
+		WHERE `status` IN (1, 2)
 		AND `seq` <= ?
 		ON DUPLICATE KEY UPDATE
 			program = VALUES(program),
@@ -8370,7 +8373,7 @@ function syslog_normalize_reference_tables($max_seq) {
 		(host, last_updated)
 		SELECT DISTINCT host, NOW() AS last_updated
 		FROM `$syslogdb_default`.`syslog_incoming`
-		WHERE `status` = 1
+		WHERE `status` IN (1, 2)
 		AND `seq` <= ?
 		ON DUPLICATE KEY UPDATE
 			host = VALUES(host),
@@ -8384,7 +8387,7 @@ function syslog_normalize_reference_tables($max_seq) {
 			(
 				SELECT DISTINCT host, facility_id
 				FROM `$syslogdb_default`.`syslog_incoming`
-				WHERE `status` = 1
+				WHERE `status` IN (1, 2)
 				AND `seq` <= ?
 			) AS s
 			INNER JOIN `$syslogdb_default`.`syslog_hosts` AS sh
@@ -9101,8 +9104,8 @@ function syslog_incoming_to_syslog($max_seq, $seq_start = 0, $seq_end = 0) {
 
 	// Lock the incoming slice so overlapping retries cannot archive it twice.
 	if (!syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_incoming` AS si
-		SET status = 1
-		WHERE si.status = 1 AND si.seq <= ? $slice_where", array_merge([$max_seq], $slice_param))) {
+		SET si.status = si.status
+		WHERE si.status IN (1, 2) AND si.seq <= ? $slice_where", array_merge([$max_seq], $slice_param))) {
 		syslog_db_execute('ROLLBACK');
 		cacti_log('SYSLOG ERROR: Unable to lock incoming transfer rows', false, 'SYSLOG');
 
@@ -9110,7 +9113,7 @@ function syslog_incoming_to_syslog($max_seq, $seq_start = 0, $seq_end = 0) {
 	}
 
 	if (syslog_replication_is_enabled()) {
-		$replication_where = 'WHERE si.`status` = 1 AND si.`seq` <= ?' . $slice_where;
+		$replication_where = 'WHERE si.`status` IN (1, 2) AND si.`seq` <= ?' . $slice_where;
 
 		if (!syslog_replication_enqueue_incoming($replication_where, array_merge([$max_seq], $slice_param), 'syslog')) {
 			syslog_db_execute('ROLLBACK');
@@ -9142,7 +9145,7 @@ function syslog_incoming_to_syslog($max_seq, $seq_start = 0, $seq_end = 0) {
 				AND archived.replication_source_event_id = si.seq
 				AND archived.logtime = si.logtime
 				WHERE archived.seq IS NULL
-				AND si.`status` = 1
+				AND si.`status` IN (1, 2)
 				AND si.`seq` <= ?
 				$slice_where
 			) AS merge",
@@ -9171,7 +9174,7 @@ function syslog_incoming_to_syslog($max_seq, $seq_start = 0, $seq_end = 0) {
 	$receipt_poller = syslog_replication_is_enabled() ? 'source_poller_id' : 'replication_source_poller_id';
 	$receipt_event  = syslog_replication_is_enabled() ? 'source_event_id' : 'replication_source_event_id';
 	$deleted = syslog_db_execute_prepared("DELETE FROM `$syslogdb_default`.`syslog_incoming`
-		WHERE `status` = 1
+		WHERE `status` IN (1, 2)
 		AND `seq` <= ?" . ($seq_start > 0 && $seq_end > 0 ? ' AND `seq` BETWEEN ? AND ?' : '') . "
 		AND EXISTS (
 			SELECT 1 FROM `$syslogdb_default`.`$receipt_table` AS receipt

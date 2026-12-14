@@ -182,6 +182,20 @@ try {
 
 	live_check(array_column($fired, 'name') === ['live-test good immediate', 'live-test good per host'], 'Both valid rules fire and neither invalid rule does, fired: ' . implode(', ', array_column($fired, 'name')));
 
+	// ---- An alert fires once when its transfer fails and is retried -------------
+	live_cleanup();
+	live_rule('syslog_alert', ['live-test once', 'messagec', 'LIVE-ONCE', 0, 0, '']);
+	live_message('live-test-once', 'live-test-app', 'LIVE-ONCE retried message');
+	syslog_db_execute("CREATE TRIGGER live_test_fail_transfer BEFORE INSERT ON syslog FOR EACH ROW IF NEW.message LIKE 'LIVE-ONCE%' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'live test transfer failure'; END IF");
+
+	live_process($work);
+	live_check((int) live_value("SELECT COUNT(*) FROM syslog_incoming WHERE message LIKE 'LIVE-ONCE%'") === 1, 'A failed transfer keeps the message queued');
+
+	syslog_db_execute('DROP TRIGGER IF EXISTS live_test_fail_transfer');
+	live_check(live_process($work) === 0, 'The processor exits cleanly when it retries the transfer');
+	live_check((int) live_value("SELECT COUNT(*) FROM syslog WHERE message LIKE 'LIVE-ONCE%'") === 1, 'The retried transfer archives the message once');
+	live_check((int) live_value("SELECT COUNT(*) FROM syslog_logs l INNER JOIN syslog_alert a ON a.id = l.alert_id WHERE a.name = 'live-test once'") === 1, 'The alert fires once across the failed and retried transfer');
+
 	// ---- Dashboard queries over the processed messages --------------------------
 	live_message('live-test-dash-a', 'live-test-app', 'dashboard one');
 	live_message('live-test-dash-a', 'live-test-app', 'dashboard two');
@@ -212,6 +226,7 @@ try {
 } catch (Throwable $error) {
 	$failures[] = $error->getMessage() . ' (' . basename($error->getFile()) . ':' . $error->getLine() . ')';
 } finally {
+	syslog_db_execute('DROP TRIGGER IF EXISTS live_test_fail_transfer');
 	live_cleanup();
 
 	foreach ($saved_options as $name => $value) {
