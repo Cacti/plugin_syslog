@@ -563,7 +563,7 @@ function get_repeat_array(): array {
 		(int) ($multiplier * 3)    => __('%d Minutes', 15, 'syslog'),
 		(int) ($multiplier * 4)    => __('%d Minutes', 20, 'syslog'),
 		(int) ($multiplier * 6)    => __('%d Minutes', 30, 'syslog'),
-		(int) ($multiplier * 8)    => __('%d Minutes', 45, 'syslog'),
+		(int) ($multiplier * 9)    => __('%d Minutes', 45, 'syslog'),
 		(int) ($multiplier * 12)   => __('%d Hour', 1, 'syslog'),
 		(int) ($multiplier * 24)   => __('%d Hours', 2, 'syslog'),
 		(int) ($multiplier * 36)   => __('%d Hours', 3, 'syslog'),
