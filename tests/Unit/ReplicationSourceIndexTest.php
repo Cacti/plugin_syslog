@@ -10,7 +10,8 @@
 /*
  * Upgrades add the replication source columns to existing archive tables, so
  * schema repair must add their index too: without it every transfer's
- * duplicate check scans the archive once per incoming row.
+ * duplicate check scans the archive once per incoming row. On the alert log
+ * the index is unique, so the Main Collector keeps each remote alarm once.
  */
 
 afterEach(function () {
@@ -36,8 +37,8 @@ function replication_index_setup(bool $index_exists, bool $alter_ok = true): std
 		return ($params[2] ?? '') === 'replication_source' ? (int) $index_exists : 1;
 	});
 	test_override('syslog_db_execute', static function ($sql) use ($state, $alter_ok) {
-		if (preg_match('/ALTER TABLE `syslogdb`\.`(\w+)`\s+ADD INDEX `replication_source`/', $sql, $match)) {
-			$state->added[] = $match[1];
+		if (preg_match('/ALTER TABLE `syslogdb`\.`(\w+)`\s+ADD (UNIQUE )?INDEX `replication_source`/', $sql, $match)) {
+			$state->added[] = $match[1] . ($match[2] ?? '' ? ' (unique)' : '');
 
 			return $alter_ok;
 		}
@@ -48,11 +49,11 @@ function replication_index_setup(bool $index_exists, bool $alter_ok = true): std
 	return $state;
 }
 
-it('adds the missing replication source index to both archive tables', function () {
+it('adds the missing replication source index to both archive tables and the alert log', function () {
 	$state = replication_index_setup(false);
 
 	expect(syslog_ensure_table_structures())->toBeTrue()
-		->and($state->added)->toBe(['syslog', 'syslog_removed']);
+		->and($state->added)->toBe(['syslog', 'syslog_removed', 'syslog_logs (unique)']);
 });
 
 it('leaves an existing replication source index alone', function () {

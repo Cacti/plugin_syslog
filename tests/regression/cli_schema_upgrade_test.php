@@ -202,6 +202,9 @@ try {
 	putenv('SYSLOG_TEST_MISSING_INDEX=syslog_removed');
 	[$status, $output] = run_cli($fixture, ['--audit']);
 	check($status === 1 && strpos($output, 'Missing indexes: syslog_removed.replication_source') !== false, 'Audit did not report the missing replication source index');
+	putenv('SYSLOG_TEST_MISSING_INDEX=syslog_logs');
+	[$status, $output] = run_cli($fixture, ['--audit']);
+	check($status === 1 && strpos($output, 'Missing indexes: syslog_logs.replication_source') !== false, 'Audit did not report the missing alert log source key');
 	putenv('SYSLOG_TEST_MISSING_INDEX');
 	check(run_cli($fixture, ['--audit', '--repair'])[0] === 1, 'Audit accepted repair');
 	check(run_cli($fixture, ['--audit', '--upgrade'])[0] === 1, 'Audit accepted upgrade');
