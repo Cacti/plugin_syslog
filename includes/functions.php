@@ -6624,9 +6624,12 @@ function syslog_alert_datetime_window_is_active(string $start, string $end, ?int
  */
 function syslog_alert_suppression_check(array $alert, string $hostname, array $matches): array {
 	$scope_key = $hostname !== '' ? $hostname : 'system';
-	$messages  = array_unique(array_map(static fn ($match) => (string) ($match['host'] ?? '') . "\n" . (string) ($match['message'] ?? ''), $matches));
+	// The sender chooses the message text, so each part is serialized with its
+	// length: text in one message cannot imitate a second match. 40 digits fit
+	// the column; a record from an older version only ends its window early.
+	$messages  = array_unique(array_map(static fn ($match) => serialize([(string) ($match['host'] ?? ''), (string) ($match['message'] ?? '')]), $matches));
 	sort($messages, SORT_STRING);
-	$dedup_hash     = sha1(implode("\n", $messages));
+	$dedup_hash     = substr(hash('sha256', serialize($messages)), 0, 40);
 	$cooldown_value = (int) ($alert['cooldown_minutes'] ?? -1);
 	$dedup_value    = (int) ($alert['deduplication_minutes'] ?? -1);
 	$cooldown       = $cooldown_value >= 0 ? $cooldown_value : (int) read_config_option('syslog_alert_cooldown_minutes');
