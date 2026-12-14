@@ -769,7 +769,9 @@ msgid "Remote Data Collector Rules Sync"
 msgstr "원격 데이터 수집기 규칙 동기화"
 
 #: includes/installer.php includes/settings.php
-msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+#, fuzzy
+#| msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
+msgid "If your Remote Data Collectors have their own Syslog databases and process their messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
 msgstr "원격 데이터 수집기에 자체 Syslog 데이터베이스가 있고 thrie 메시지를 독립적으로 처리하는 경우 Main Cacti 데이터베이스 경고, 제거 및 보고서 규칙을 Remote Cacti 시스템으로 보내려면 이 확인란을 선택합니다."
 
 #: includes/installer.php includes/settings.php
@@ -1460,6 +1462,14 @@ msgid "Suppress a notification with the same matched message set for this many m
 msgstr "동일하게 일치한 메시지 집합에 대한 알림을 지정된 분(minute) 동안 억제합니다. 규칙별 값이 이 설정을 재정의합니다. 비활성화하려면 0으로 설정하십시오."
 
 #: includes/settings.php
+msgid "Main Collector Delivery Batch Size"
+msgstr ""
+
+#: includes/settings.php
+msgid "Maximum number of Syslog events a Remote Data Collector sends to the Main Collector in one database transaction. While the Main Collector is reachable, one batch is sent per poller cycle, so this must be larger than the number of messages the collector receives per cycle or its outbox will keep growing. Larger batches hold Main Collector locks longer."
+msgstr ""
+
+#: includes/settings.php
 msgid "Remote Syslog Recovery"
 msgstr "원격 Syslog 복구"
 
@@ -1468,7 +1478,9 @@ msgid "Maximum Recovery Records Per Execution"
 msgstr "실행당 최대 복구 레코드 수"
 
 #: includes/settings.php
-msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+#, fuzzy
+#| msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
+msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction is limited by the Main Collector Delivery Batch Size. Increase gradually while observing Main Collector load and lock waits."
 msgstr "복구 워커 한 번의 실행으로 주 수집기(Main Collector)에 전송되는 보관된 원격 Syslog 이벤트의 최대 수입니다. 각 중앙 데이터베이스 트랜잭션은 100개 레코드로 제한됩니다. 주 수집기 부하와 잠금 대기를 관찰하면서 점진적으로 늘리십시오."
 
 #: includes/settings.php
@@ -1476,7 +1488,9 @@ msgid "Recovery Pause Between Batches"
 msgstr "배치 간 복구 일시 중지"
 
 #: includes/settings.php
-msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+#, fuzzy
+#| msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
+msgid "Pause between Main Collector delivery transactions. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
 msgstr "100개 레코드 단위의 Main Collector 전달 트랜잭션 사이의 일시 중지 시간입니다. 일시 중지가 길면 Main Collector 부하가 줄어들고, 짧으면 백로그 처리가 빨라집니다."
 
 #: includes/settings.php
