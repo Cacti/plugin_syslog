@@ -54,7 +54,7 @@ function rule_push_run(array $settings, array $stored, array $connections): arra
 }
 
 it('copies changed rules only to remotes that do not have them', function () {
-	$current = md5(json_encode([['Table' => 'syslog.syslog_alert', 'Checksum' => '42']]));
+	$current = hash('sha256', json_encode([['Table' => 'syslog.syslog_alert', 'Checksum' => '42']]));
 	$result  = rule_push_run(
 		['syslog_remote_enabled' => 'on', 'syslog_remote_sync_rules' => 'on', 'poller_interval' => '60'],
 		['rules_pushed_3' => $current],

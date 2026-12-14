@@ -76,7 +76,7 @@ function syslog_push_rules(): int {
 		return 0;
 	}
 
-	$checksum = md5(json_encode($sums));
+	$checksum = hash('sha256', json_encode($sums));
 
 	// Skip remotes that have stopped polling, as Cacti does when it replicates plugin tables.
 	$pollers = db_fetch_assoc_prepared("SELECT id
