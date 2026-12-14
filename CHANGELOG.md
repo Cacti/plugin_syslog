@@ -6,11 +6,18 @@
 
 --- develop ---
 
+* issue: Keep processing and alerts running after the 5.x files replace 4.x and before the upgrade runs; hooks that still name setup.php are moved to their modules on the next poller run instead of being skipped silently
+* issue: Remove the dead top_graph_refresh hook left behind by 4.x during upgrade, and register the settings page date picker hook that 4.x never had
+* issue: Move hooks off setup.php during cli/syslog_schema.php --upgrade too; after a CLI upgrade from 4.x, processing stayed stopped until the plugin was disabled and enabled again
+* issue: Fix the first cli/syslog_schema.php --upgrade from 4.x failing with "Duplicate column name 'threshold_window'"; repair and upgrade no longer use Cacti's cached column checks
+* issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
 * issue: Ignore an id element in imported removal rules and reports, as alert import already does, so an import cannot overwrite an unrelated rule
 * issue: Store report send times as seconds with a 0 default instead of the string '00:00', which logged a PHP warning on every poller cycle and left the Send Time column blank; the upgrade and report import convert HH:MM values
 * issue: Fix the "thrie" typo in the Remote Data Collector Rules Sync description
 * issue: Make the "45 Minutes" alert re-alert choice wait 45 minutes instead of 40; the upgrade moves existing rules to the corrected value
-* issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
+* security: Keep each host and message separate when duplicate alerts are detected; an alert inside its duplicate window can notify once more after the upgrade
+* security: Pass the match values of removal rules and saved reports as bound parameters, and accept only positive ids in the host filter
+* security: Answer 404 for test scripts opened over the web, and let tests/seed_syslog.php write only with --confirm=<database>
 
 --- 5.0.1 ---
 

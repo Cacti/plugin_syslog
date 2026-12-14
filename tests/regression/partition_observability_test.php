@@ -1,5 +1,12 @@
 <?php
 // Exercise the read-only information_schema summary without a Cacti database.
+
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 function syslog_db_fetch_assoc_prepared($sql, $params) {
 	if (strpos($sql, 'information_schema.PARTITIONS') === false) {
 		throw new RuntimeException('Partition observability must read partition metadata.');

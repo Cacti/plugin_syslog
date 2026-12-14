@@ -1,5 +1,14 @@
 <?php
 // Uses only an explicitly supplied disposable MariaDB instance.
+
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
+require __DIR__ . '/support/test_database.php';
+
 $socket = getenv('SYSLOG_TEST_MYSQL_SOCKET');
 $dsn = $socket ? 'mysql:unix_socket=' . $socket : getenv('SYSLOG_TEST_MYSQL_DSN');
 if (!$dsn) { fwrite(STDERR, "Set SYSLOG_TEST_MYSQL_SOCKET or SYSLOG_TEST_MYSQL_DSN.\n"); exit(2); }
@@ -23,8 +32,8 @@ function check_preview($condition, $message) { $GLOBALS['checks']++; if (!$condi
 function preview_rule(array $conditions): array { return ['type'=>'filter','message'=>json_encode(['version'=>1,'conditions'=>$conditions], JSON_THROW_ON_ERROR)]; }
 $prefix = ['join'=>'AND','negative'=>false,'field'=>'message','operator'=>'begins','value'=>'Disconnect'];
 try {
-    $pdo->exec("CREATE DATABASE `$syslogdb_default`");
-    $pdo->exec("USE `$syslogdb_default`");
+    test_database($pdo, 'CREATE DATABASE', $syslogdb_default);
+    test_database($pdo, 'USE', $syslogdb_default);
     $pdo->exec('CREATE TABLE syslog_incoming (seq BIGINT PRIMARY KEY, logtime DATETIME, message TEXT, host VARCHAR(255), program VARCHAR(255), facility_id INT, priority_id INT, raw_message TEXT, raw_time DATETIME)');
     $pdo->exec('CREATE TABLE syslog (seq BIGINT PRIMARY KEY, logtime DATETIME, message TEXT, host_id INT, program_id INT, facility_id INT, priority_id INT)');
     $pdo->exec('CREATE TABLE syslog_hosts (host_id INT PRIMARY KEY, host VARCHAR(255))');
@@ -66,8 +75,9 @@ try {
     $pdo->exec("INSERT INTO syslog VALUES (10002,'2026-10-26 13:00:00','Disconnect%_ literal',1,1,1,3)");
     check_preview(syslog_rule_preview(preview_rule([array_replace($prefix,['value'=>'Disconnect%_'])]))['count']===1, 'Historical LIKE wildcards remain literal');
     check_preview((int)$pdo->query('SELECT COUNT(*) FROM syslog')->fetchColumn()===10002, 'Preview preserves history');
-    for ($i=10003; $i<=10017; $i++) { $pdo->exec("INSERT INTO syslog VALUES ($i,'2026-10-26 13:00:00','Disconnected sample',1,1,1,3)"); }
+    $insert = $pdo->prepare("INSERT INTO syslog VALUES (?,'2026-10-26 13:00:00','Disconnected sample',1,1,1,3)");
+    for ($i=10003; $i<=10017; $i++) { $insert->execute([$i]); }
     $bounded=syslog_rule_preview($rule,'alert',100000);
     check_preview(count($bounded['rows'])===10 && $bounded['count']===17, 'Historical samples retain the ten-row response cap');
     echo "Rule preview history MariaDB checks passed: $checks\n";
-} finally { $pdo->exec("DROP DATABASE IF EXISTS `$syslogdb_default`"); }
+} finally { test_database($pdo, 'DROP DATABASE IF EXISTS', $syslogdb_default); }

@@ -1,6 +1,13 @@
 <?php
 // Panel resize persistence: the resize endpoint must re-verify ownership
 // and store clamped sizes without touching the panel definition.
+
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 $_SESSION['sess_user_id'] = 1;
 
 function __($text, ...$args) { return $text; }

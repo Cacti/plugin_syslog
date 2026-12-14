@@ -10,6 +10,12 @@
  +-------------------------------------------------------------------------+
 */
 
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+
+	exit;
+}
+
 $root         = dirname(__DIR__, 2);
 $manifestPath = $root . '/manifest.json';
 

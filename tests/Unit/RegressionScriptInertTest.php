@@ -48,6 +48,30 @@ it('stays silent as a prepend file without coverage settings', function () {
 	expect($stdout)->toBe('')->and($stderr)->toBe('');
 });
 
+it('seeds messages only into a database that is named on the command line', function ($arguments) {
+	$cacti = sys_get_temp_dir() . '/syslog-seed-' . bin2hex(random_bytes(6));
+
+	mkdir($cacti . '/include', 0700, true);
+	file_put_contents($cacti . '/include/config.php', "<?php\n\$database_default = 'cacti';\n\$database_hostname = '127.0.0.1';\n\$database_port = 1;\n");
+
+	try {
+		[$code, $stdout, $stderr] = inert_run_cli(dirname(__DIR__) . '/seed_syslog.php', array_merge(['--cacti=' . $cacti], $arguments));
+	} finally {
+		unlink($cacti . '/include/config.php');
+		rmdir($cacti . '/include');
+		rmdir($cacti);
+	}
+
+	expect($code)->toBe(2)
+		->and($stderr)->toContain('--confirm=cacti')
+		->and($stdout)->not->toContain('Connecting to');
+})->with([
+	'no confirmation'       => [[]],
+	'empty confirmation'    => [['--confirm']],
+	'truncate alone'        => [['--truncate']],
+	'another database name' => [['--truncate', '--confirm=syslog']],
+]);
+
 it('answers 404 with an empty body when requested over the web', function ($directory, $file) {
 	$port   = random_int(20000, 60000);
 	$server = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . $port, '-t', dirname(__DIR__) . '/' . $directory], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, null, inert_environment());
@@ -80,11 +104,25 @@ it('answers 404 with an empty body when requested over the web', function ($dire
 
 	expect($status)->toBe(404)
 		->and($body)->toBe('');
-})->with([
-	'database checks'      => ['regression', 'review_fixes_database_test.php'],
-	'database path checks' => ['regression', 'review_fixes_paths_database_test.php'],
-	'live pipeline checks' => ['regression', 'live_pipeline_test.php'],
-	'shared setup'         => ['regression/support', 'database_shim.php'],
-	'coverage report'      => ['bin', 'coverage-report.php'],
-	'coverage prepend'     => ['bin', 'coverage-prepend.php'],
-]);
+})->with(function () {
+	$root  = dirname(__DIR__) . '/';
+	$files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
+	$cases = [];
+
+	foreach ($files as $file) {
+		$path = substr($file->getPathname(), strlen($root));
+
+		// Pest files need the Pest runner, and index.php only redirects.
+		if ($file->getExtension() === 'php' && $path !== 'index.php' && !preg_match('~^(Unit|Security)/~', $path)) {
+			$cases[$path] = [dirname($path), basename($path)];
+		}
+	}
+
+	ksort($cases);
+
+	return $cases;
+});
+
+it('denies web access to the whole tests directory on Apache', function () {
+	expect((string) file_get_contents(dirname(__DIR__) . '/.htaccess'))->toContain('Require all denied')->toContain('Deny from all');
+});
