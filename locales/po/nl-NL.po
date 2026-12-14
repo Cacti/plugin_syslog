@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-11 16:56-0500\n"
+"POT-Creation-Date: 2026-12-14 11:49-0500\n"
 "PO-Revision-Date: 2026-11-26 10:50+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Dutch <https://translate.cacti.net/projects/cacti/syslog/nl/>\n"
@@ -247,6 +247,29 @@ msgstr "Het tijdstempel van het oudste synchronisatierecord is niet beschikbaar.
 #: includes/functions.php
 msgid "Synchronization has failed or queued records exceed the allowed delay."
 msgstr "Synchronisatie is mislukt of records in de wachtrij overschrijden de toegestane vertraging."
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Waiting for a completed processing run."
+msgid "Every remote collector is completing processing runs."
+msgstr "Wachten op een voltooide verwerkingsrun."
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "No remote collector records have been received yet."
+msgid "No remote collector has reported a processing run yet: %s."
+msgstr "Er zijn nog geen records van externe collectors ontvangen."
+
+#: includes/functions.php
+#, php-format
+msgid "Every remote collector that has reported is completing processing runs; no run reported yet from %s."
+msgstr ""
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "No processing run has completed for more than %d seconds."
+msgid "Remote collector %s has not reported a completed processing run for more than %d seconds."
+msgstr "Er is al meer dan %d seconden geen verwerkingsrun voltooid."
 
 #: includes/functions.php
 msgid "Partition maintenance is not blocked."
@@ -2307,12 +2330,18 @@ msgid "Processing"
 msgstr "Bezig met verwerken"
 
 #: lib/syslog_status.php
-msgid "Partition maintenance"
-msgstr "Partitieonderhoud"
+#, fuzzy
+#| msgid "Remote collector receipts"
+msgid "Remote collectors"
+msgstr "Ontvangstbewijzen externe collector"
 
 #: lib/syslog_status.php
 msgid "Synchronization"
 msgstr "Synchronisatie"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Partitieonderhoud"
 
 #: lib/syslog_status.php
 msgid "Attention required"
