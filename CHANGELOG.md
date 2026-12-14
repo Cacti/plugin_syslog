@@ -4,6 +4,10 @@
 
 [Version 5.0 release notes and upgrade guidance](https://github.com/Cacti/plugin_syslog/blob/develop/docs/RELEASE_NOTES_5.0.md) · [Contributors and change history](https://github.com/Cacti/plugin_syslog/blob/develop/docs/COMMITS_5.0.md)
 
+--- develop ---
+
+* issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
+
 --- 5.0.1 ---
 
 * security#529: Intropage panels for the Syslog Status cards are now per-user panels that show Syslog data only to users with the Syslog User realm, instead of one system rendering shown to anyone granted the panel in Intropage; when existing installs re-register, users' dashboard placements move to their own panel rows (keeping position and height) before the shared rendering is removed, and panels disabled in Intropage stay disabled

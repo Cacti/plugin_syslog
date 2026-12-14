@@ -731,8 +731,8 @@ function syslog_dashboard_edit($row, $error) {
 		'name'           => ['friendly_name' => __('Name', 'syslog'), 'method' => 'textbox', 'value' => $row['name'], 'max_length' => 128, 'size' => 60, 'description' => __('The name shown in the Dashboards select of the Syslog Dashboard tab.', 'syslog')],
 		'owner'          => ['friendly_name' => __('Owner', 'syslog'), 'method' => 'drop_array', 'array' => $usernames, 'value' => $row['user'], 'description' => __('The account that owns this dashboard and can manage its panels.', 'syslog')],
 		'shared'         => ['friendly_name' => __('Shared', 'syslog'), 'method' => 'static', 'value' => $row['is_global'] === 'on' ? __('Yes', 'syslog') : __('No', 'syslog')],
-		'shared_users'   => ['friendly_name' => __('Shared With Users', 'syslog'), 'method' => 'drop_multi', 'array' => $users, 'value' => $shares['users'], 'description' => __('Users who can view this dashboard in addition to its owner and any global sharing. All Users shares it with everyone.', 'syslog')],
-		'shared_groups'  => ['friendly_name' => __('Shared With Groups', 'syslog'), 'method' => 'drop_multi', 'array' => $groups, 'value' => $shares['groups'], 'description' => __('Groups who can view this dashboard in addition to its owner and any global sharing. All Groups shares it with everyone.', 'syslog')],
+		'shared_users'   => ['friendly_name' => __('Shared With Users', 'syslog'), 'method' => 'drop_multi', 'class' => 'multiselect', 'array' => $users, 'value' => $shares['users'], 'description' => __('Users who can view this dashboard in addition to its owner and any global sharing. All Users shares it with everyone.', 'syslog')],
+		'shared_groups'  => ['friendly_name' => __('Shared With Groups', 'syslog'), 'method' => 'drop_multi', 'class' => 'multiselect', 'array' => $groups, 'value' => $shares['groups'], 'description' => __('Groups who can view this dashboard in addition to its owner and any global sharing. All Groups shares it with everyone.', 'syslog')],
 		'id'             => ['method' => 'hidden', 'value' => (int) $row['id']],
 		'save_dashboard' => ['method' => 'hidden', 'value' => '1']
 	]]);
