@@ -219,11 +219,17 @@ try {
 	// GROUPING is a reserved word in MySQL 8.0 and later (#564).
 	require_once $root . '/includes/schema.php';
 	syslog_ensure_saved_search_tables();
-	$page = file_get_contents($root . '/syslog.php');
+	// syslog.php cannot be included outside Cacti, so load its two functions as the Pest suite does.
+	$page      = file_get_contents($root . '/syslog.php');
+	$functions = tempnam(sys_get_temp_dir(), 'syslog-saved-search-');
+	$code      = "<?php\n";
 	foreach (['saved_search_apply', 'saved_search_save'] as $function) {
 		check_quality((bool) preg_match('/^function ' . $function . '\(.*?^}$/ms', $page, $match), "syslog.php defines $function()");
-		eval($match[0]);
+		$code .= $match[0] . "\n";
 	}
+	file_put_contents($functions, $code);
+	require $functions;
+	unlink($functions);
 	$request = ['name' => 'Core switches', 'rfilter' => 'host = "core1"', 'removal' => 1, 'grouping' => 1, 'tab' => 'syslog'];
 	$saved   = json_decode(saved_search_save(), true);
 	check_quality(($saved['id'] ?? 0) > 0, 'A new saved search is stored');
@@ -231,11 +237,9 @@ try {
 	check_quality(json_decode(saved_search_save(), true) === $saved, 'Saving it again updates the same row');
 	saved_search_apply('syslog', $saved['id']);
 	check_quality((int) ($_SESSION['sess_sl_syslog_grouping'] ?? -1) === 0, 'Applying a saved search restores its grouping');
-	check_quality((bool) preg_match('/\$row = \$edit > 0 \? (syslog_db_fetch_row_prepared\(.*?\)) : false;/s', file_get_contents($root . '/syslog_saved_searches.php'), $match), 'syslog_saved_searches.php reads the template being edited');
-	$db   = $syslogdb_default;
-	$edit = $saved['id'];
+	check_quality((bool) preg_match('/\$row = \$edit > 0 \? syslog_db_fetch_row_prepared\("(.*?)", \[\$edit\]\) : false;/s', file_get_contents($root . '/syslog_saved_searches.php'), $match), 'syslog_saved_searches.php reads the template being edited');
 	$syslog_cnn->exec("UPDATE syslog_saved_searches SET is_global = 'on'");
-	$row = eval('return ' . $match[1] . ';');
+	$row = syslog_db_fetch_row_prepared(str_replace('$db', $syslogdb_default, $match[1]), [$saved['id']]);
 	check_quality(is_array($row) && (int) $row['grouping'] === 0, 'The template editor reads the saved grouping');
 	$syslog_cnn->exec("CREATE TRIGGER refuse_saved_search BEFORE INSERT ON syslog_saved_searches FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'fixture refuses saved searches'");
 	$request['name'] = 'Refused';
