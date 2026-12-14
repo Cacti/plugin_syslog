@@ -7,9 +7,9 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-11 16:56-0500\n"
-"PO-Revision-Date: 2026-11-26 05:53+0000\n"
-"Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
+"POT-Creation-Date: 2026-12-14 11:49-0500\n"
+"PO-Revision-Date: 2026-12-14 17:38+0000\n"
+"Last-Translator: Ekaterine papava <papava.e@gtu.ge>\n"
 "Language-Team: Georgian <https://translate.cacti.net/projects/cacti/syslog/ka/>\n"
 "Language: ka-GE\n"
 "MIME-Version: 1.0\n"
@@ -159,7 +159,7 @@ msgstr "საინფორმაციო"
 
 #: includes/functions.php includes/utilities.php syslog.php
 msgid "Invalid request. Please try again."
-msgstr "არასწორი მოთხოვნა. გთხოვთ, სცადოთ ხელახლა."
+msgstr "არასწორი მოთხოვნა. კიდევ სცადეთ."
 
 #: includes/functions.php
 msgid "Only users with both the Syslog Administration and Cacti Settings permissions can save SQL Expression rules or change alert commands."
@@ -247,6 +247,29 @@ msgstr "სინქრონიზაციის უძველესი ჩ�
 #: includes/functions.php
 msgid "Synchronization has failed or queued records exceed the allowed delay."
 msgstr "სინქრონიზაცია ჩავარდა ან რიგში მყოფი ჩანაწერები აღემატება დაშვებულ დაყოვნებას."
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Waiting for a completed processing run."
+msgid "Every remote collector is completing processing runs."
+msgstr "დამუშავების დასრულებული გაშვების მოლოდინში."
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "No remote collector records have been received yet."
+msgid "No remote collector has reported a processing run yet: %s."
+msgstr "დაშორებული კოლექტორის ჩანაწერები ჯერ არ მიღებულა."
+
+#: includes/functions.php
+#, php-format
+msgid "Every remote collector that has reported is completing processing runs; no run reported yet from %s."
+msgstr ""
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "No processing run has completed for more than %d seconds."
+msgid "Remote collector %s has not reported a completed processing run for more than %d seconds."
+msgstr "დამუშავების არცერთი გაშვება არ დასრულებულა %d წამზე მეტი ხნის განმავლობაში."
 
 #: includes/functions.php
 msgid "Partition maintenance is not blocked."
@@ -562,7 +585,7 @@ msgstr "არა"
 #: syslog_device_rules.php syslog_recommendations.php syslog_removal.php
 #: syslog_reports.php
 msgid "Yes"
-msgstr "დიახ"
+msgstr "კი"
 
 #: includes/functions.php
 msgid "All Text"
@@ -667,10 +690,8 @@ msgid "The syslog table holds more than %s records, so clicking Upgrade runs the
 msgstr ""
 
 #: includes/installer.php
-#, fuzzy
-#| msgid "Notes"
 msgid "Note:"
-msgstr "შენიშვნები"
+msgstr "შენიშვნა:"
 
 #: includes/installer.php
 #, php-format
@@ -872,16 +893,12 @@ msgid "Refresh"
 msgstr "განახლება"
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "Records processed in latest run"
 msgid "Records processed and runtimes of the latest Syslog processing run."
-msgstr "ბოლო გაშვებისას დამუშავებული ჩანაწერები"
+msgstr "უახლესი Syslog-ის დამუშავების გაშვებისას დამუშავებული ჩანაწერები და გაშვების გარეოები."
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "Distributed synchronization"
 msgid "Distributed Syslog synchronization state and recovery queue."
-msgstr "განაწილებული სინქრონიზაცია"
+msgstr "განაწილებული სინქრონიზაციის მდგომარეობა და აღდგენის რიგი."
 
 #: includes/intropage.php
 msgid "Last batch received from each Remote Data Collector."
@@ -900,20 +917,16 @@ msgid "Latest Syslog partition maintenance attempt and recovery progress."
 msgstr ""
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "Recent partition maintenance activity"
 msgid "Recent Syslog partition maintenance runs and their outcomes."
-msgstr "დანაყოფების მომსახურების ბოლოდროინდელი აქტივობა"
+msgstr "უახლესი Syslog-ის დანაყოფის შეკეთების გაშვებები და მათი შედეგები."
 
 #: includes/intropage.php
 msgid "Syslog processing, backlog, synchronization and partition health."
 msgstr ""
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "Configured worker processes"
 msgid "Running and configured Syslog worker processes."
-msgstr "კონფიგურირებული სამუშაო პროცესები"
+msgstr "გაშვებული და კონფიგურირებული Syslog-ის სამუშაო პროცესები."
 
 #: includes/intropage.php
 msgid "Records and hosts handled by each Syslog worker process."
@@ -1039,10 +1052,9 @@ msgid "the program may only have a * wildcard at its start or end"
 msgstr ""
 
 #: includes/recommendations.php
-#, fuzzy, php-format
-#| msgid "the identifier is longer than 190 characters"
+#, php-format
 msgid "the pattern is longer than %d characters"
-msgstr "იდენტიფიკატორი 190 სიმბოლოზე გრძელია"
+msgstr "ნიმუში %d სიმბოლოზე გრძელია"
 
 #: includes/recommendations.php
 msgid "the pattern contains control characters or line breaks (write them as escapes such as \\t)"
@@ -1500,7 +1512,7 @@ msgstr "ჩართვა"
 #: includes/settings.php syslog_dashboards.php syslog_device_rules.php
 #: syslog_recommendations.php syslog_removal.php syslog_saved_searches.php
 msgid "Export"
-msgstr "გატანa"
+msgstr "გატანა"
 
 #: includes/settings.php
 msgid "Indefinite"
@@ -1724,7 +1736,7 @@ msgstr "შეგიძლიათ გააზიაროთ მხოლო�
 
 #: lib/syslog_dashboard.php
 msgid "copy"
-msgstr "ასლი"
+msgstr "კოპირება"
 
 #: lib/syslog_dashboard.php
 msgid "Dashboard could not be copied."
@@ -1740,7 +1752,7 @@ msgstr "საჭიროა სათაური მაქსიმუმ 128
 
 #: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
-msgstr "გადაათრიეთ ბარათის თანმიმდევრობის შესაცვლელად"
+msgstr "გადაათრიეთ ბარათის მიმდევრობის შესაცვლელად"
 
 #: lib/syslog_dashboard.php
 msgid "Refresh Panel"
@@ -1768,7 +1780,7 @@ msgstr "შენახვა"
 
 #: lib/syslog_dashboard.php syslog.php
 msgid "Apply"
-msgstr "გამოყენება"
+msgstr "გადატარება"
 
 #: lib/syslog_dashboard.php
 msgid "Delete this dashboard panel?"
@@ -2307,12 +2319,18 @@ msgid "Processing"
 msgstr "დამუშავება"
 
 #: lib/syslog_status.php
-msgid "Partition maintenance"
-msgstr "დანაყოფების მომსახურება"
+#, fuzzy
+#| msgid "Remote collector receipts"
+msgid "Remote collectors"
+msgstr "დაშორებული კოლექტორის მიღებები"
 
 #: lib/syslog_status.php
 msgid "Synchronization"
 msgstr "სინქრონიზაცია"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "დანაყოფების მომსახურება"
 
 #: lib/syslog_status.php
 msgid "Attention required"
@@ -2485,7 +2503,7 @@ msgstr "ნაკლების ჩვენება"
 
 #: lib/syslog_status.php
 msgid "Open in a dialog"
-msgstr "დიალოგურ ფანჯარაში გახსნა"
+msgstr "გახსნა დიალოგურ ფანჯარაში"
 
 #: lib/syslog_status.php
 msgid "Remove from page"
@@ -2586,7 +2604,7 @@ msgstr "არჩეული განგაში"
 
 #: syslog.php
 msgid "Invalid refresh interval."
-msgstr "განახლების არასწორი ინტერვალი."
+msgstr "არასწორი განახლების ინტერვალი."
 
 #: syslog.php
 msgid "Unknown card."
@@ -2972,10 +2990,8 @@ msgid "Enter a positive whole number of minutes, hours, or days for threshold re
 msgstr "შეიყვანეთ წუთების, საათების ან დღეების დადებითი მთელი რიცხვი ზღვრის აღდგენისთვის."
 
 #: syslog_alerts.php syslog_reports.php
-#, fuzzy
-#| msgid "The SQL Syntax Entered is invalid.  Please correct your SQL.<br>"
 msgid "The SQL Syntax Entered is invalid.  Please correct your SQL."
-msgstr "შეყვანილი SQL სინტაქსი არასწორია. გთხოვთ, შეასწოროთ თქვენი SQL.<br>"
+msgstr "შეყვანილი SQL სინტაქსი არასწორია. შეასწორეთ თქვენი SQL."
 
 #: syslog_alerts.php syslog_reports.php
 #, fuzzy, php-format
@@ -3830,7 +3846,7 @@ msgstr ""
 
 #: syslog_recommendations.php
 msgid "Pattern"
-msgstr ""
+msgstr "ნიმუში"
 
 #: syslog_recommendations.php
 msgid "Optional, and only used with a pattern. The syslog program the message must come from, for example sshd. The match is not case sensitive. A * at the start or end matches any text there: postfix* matches postfix/smtpd and *systemd* matches systemd-logind."
@@ -3877,10 +3893,8 @@ msgid "A lightbulb before the message marks matching recommendations on the Syst
 msgstr "შეტყობინების წინ არსებული ნათურის ხატულა აღნიშნავს შესაბამის რეკომენდაციებს „სისტემური ჟურნალების“ და „გაფრთხილების ჟურნალების“ ჩანართებზე. დეტალების პანელში წასაკითხად დააწკაპუნეთ შეტყობინებაზე. მაუსის მიტანა სერვერზე მოთხოვნას არ აგზავნის."
 
 #: syslog_recommendations.php
-#, fuzzy
-#| msgid "Only the <b>Identifier</b> column is used for matching. The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
 msgid "For an identifier recommendation only the <b>Identifier</b> column is used for matching; a pattern recommendation is matched by its <b>Pattern</b> instead (see the last item). The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
-msgstr "დამთხვევისთვის გამოიყენება მხოლოდ სვეტი <b>იდენტიფიკატორი</b>. მწარმოებელი, კომპონენტი, სიმძიმე, შეტყობინება და განმარტება ნაჩვენებია დეტალების პანელში, მაგრამ მათში ძიება არ ხდება."
+msgstr "იდენტიფიკატორის რეკომენდაციისთვის დამთხვევისთვის, მხოლოდ, <b>იდენტიფიკატორის</b> სვეტი გამოიყენება. ნიმუშის რეკომენდაცია მისი <b>ნიმუშით</b> ხდება (იხ. ბოლო ელემენტი). მომწოდებელი, კომპონენტი, სიმძიმე, შეტყობინება და ახსნა დეტალებშია ნაჩვენები, მაგრამ მათში ძებნა არასდროს ხდება."
 
 #: syslog_recommendations.php
 msgid "The first 2,048 characters of the message are split into words. A word is a run of letters, digits and the characters _ . - / that may start with %. Every other character, such as a space, colon, comma or bracket, ends a word. In <code>%LINK-3-UPDOWN: Interface Gi0/1, changed state to down</code> the words are <code>%LINK-3-UPDOWN</code>, <code>Interface</code>, <code>Gi0/1</code>, <code>changed</code>, <code>state</code>, <code>to</code> and <code>down</code>."
@@ -4273,7 +4287,7 @@ msgstr "შეიყვანეთ შაბლონის სახელი 
 
 #: syslog_saved_searches.php
 msgid "Templates"
-msgstr "ნიმუშები"
+msgstr "შაბლონები"
 
 #: syslog_saved_searches.php
 msgid "Query"
