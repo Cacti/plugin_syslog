@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-11 16:56-0500\n"
+"POT-Creation-Date: 2026-12-14 11:49-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Amharic\n"
@@ -246,6 +246,29 @@ msgstr "በጣም የቆየው የማመሳሰያ መዝገብ የጊዜ ማኅ�
 #: includes/functions.php
 msgid "Synchronization has failed or queued records exceed the allowed delay."
 msgstr "ማመሳሰል አልተሳካም ወይም በወረፋ ላይ ያሉ መዝገቦች ከተፈቀደው መዘግየት በልጠዋል።"
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Waiting for a completed processing run."
+msgid "Every remote collector is completing processing runs."
+msgstr "የተጠናቀቀ የማስኬድ ሂደት በመጠበቅ ላይ።"
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "No remote collector records have been received yet."
+msgid "No remote collector has reported a processing run yet: %s."
+msgstr "እስካሁን ምንም የርቀት ሰብሳቢ መዝገቦች አልደረሱም።"
+
+#: includes/functions.php
+#, php-format
+msgid "Every remote collector that has reported is completing processing runs; no run reported yet from %s."
+msgstr ""
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "No processing run has completed for more than %d seconds."
+msgid "Remote collector %s has not reported a completed processing run for more than %d seconds."
+msgstr "ከ%d ሰከንዶች በላይ ምንም የሂደት አሂድ አልተጠናቀቀም።"
 
 #: includes/functions.php
 msgid "Partition maintenance is not blocked."
@@ -2306,12 +2329,18 @@ msgid "Processing"
 msgstr "በማካሄድ ላይ"
 
 #: lib/syslog_status.php
-msgid "Partition maintenance"
-msgstr "የክፍልፋይ ጥገና"
+#, fuzzy
+#| msgid "Remote collector receipts"
+msgid "Remote collectors"
+msgstr "የርቀት ሰብሳቢ ደረሰኞች"
 
 #: lib/syslog_status.php
 msgid "Synchronization"
 msgstr "ማመሳሰል"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "የክፍልፋይ ጥገና"
 
 #: lib/syslog_status.php
 msgid "Attention required"
