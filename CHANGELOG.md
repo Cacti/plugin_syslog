@@ -6,6 +6,14 @@
 
 --- develop ---
 
+* issue: Add the missing replication source index on syslog and syslog_removed during upgrades from 4.x, which made message transfer scan the whole archive for every incoming row; the schema CLI audit now reports the index when it is missing
+* issue: Make the Remote Data Collector delivery batch size a setting; it was fixed at 100 records per poller cycle, so busy collectors could never drain their outbox; it now defaults to 1000
+* issue: Fix Strip Domains: trim each listed domain, remove only the matching trailing domain instead of everything after the first dot, stop matching look-alike names such as notexample.com, and ignore empty entries that stripped every host
+* issue: Remove Everything uninstall now also deletes the Syslog settings on the Main and Remote Data Collectors, so a reinstall no longer inherits old options and processing cursors
+* issue: Ignore an id element in imported removal rules and reports, as alert import already does, so an import cannot overwrite an unrelated rule
+* issue: Store report send times as seconds with a 0 default instead of the string '00:00', which logged a PHP warning on every poller cycle and left the Send Time column blank; the upgrade and report import convert HH:MM values
+* issue: Fix the "thrie" typo in the Remote Data Collector Rules Sync description
+* issue: Make the "45 Minutes" alert re-alert choice wait 45 minutes instead of 40; the upgrade moves existing rules to the corrected value
 * issue: With Remote Data Collector Rules Sync on, a rule change on the Main Data Collector now marks the remote collectors for a sync, so Cacti copies the rules at its next poller run instead of at the next scheduled Full Sync (every 2 hours by default); each collector also keeps its own report send times when the rules are copied, and staging tables left by an interrupted copy are removed
 * issue: Pipeline health on the Main Data Collector now reports a remote collector that has stopped processing; each remote collector records its completed runs on the Main Data Collector, so a stopped remote is no longer shown as Healthy and a quiet one is not reported. Each remote that stops or recovers is announced, a remote that has never reported is listed without an alarm, and a remote enabled again gets a grace period
 * issue: Keep processing and alerts running after the 5.x files replace 4.x and before the upgrade runs; hooks that still name setup.php are moved to their modules on the next poller run instead of being skipped silently
