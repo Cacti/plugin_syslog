@@ -259,6 +259,8 @@ it('skips a report with no email address instead of failing the poller run', fun
 })->with([
 	'imported without an address' => [null],
 	'saved with only spaces'      => ['  '],
+	'saved with only a comma'     => [','],
+	'saved with only separators'  => [" , ,\t"],
 ]);
 
 it('retries a failed first report run on the next unforced poll', function () {
