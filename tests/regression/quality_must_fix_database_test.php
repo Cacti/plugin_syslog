@@ -28,6 +28,8 @@ if (PHP_SAPI !== 'cli') {
 	exit;
 }
 
+require __DIR__ . '/support/test_database.php';
+
 // Use only an explicitly supplied disposable server, as in the recovery fixture.
 $dsn = getenv('SYSLOG_TEST_MYSQL_DSN');
 if (!$dsn) {
@@ -66,7 +68,7 @@ function check_quality($condition, $message) {
 	if (!$condition) { throw new RuntimeException($message); }
 }
 try {
-	foreach ($databases as $db) { $admin->exec("CREATE DATABASE `$db`"); }
+	foreach ($databases as $db) { test_database($admin, 'CREATE DATABASE', $db); }
 	$local_db_cnn_id = new PDO($dsn . ';dbname=' . $databases[0], 'root', $password, $options);
 	$syslog_cnn = new PDO($dsn . ';dbname=' . $databases[1], 'root', $password, $options);
 	$remote = new PDO($dsn . ';dbname=' . $databases[2], 'root', $password, $options);
@@ -80,7 +82,9 @@ try {
 		$syslog_cnn->exec("CREATE TABLE `$table` (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(128)) ENGINE=InnoDB");
 		$id = syslog_sql_save(['id' => 0, 'name' => 'dedicated'], $table);
 		check_quality($id > 0 && $syslog_cnn->query("SELECT name FROM `$table`")->fetchColumn() === 'dedicated', "$table saves in the dedicated database");
-		check_quality(!$local_db_cnn_id->query("SHOW TABLES LIKE '$table'")->fetchColumn(), "$table save must not create Cacti shadow data");
+		$shadow = $local_db_cnn_id->prepare('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?');
+		$shadow->execute([$table]);
+		check_quality(!$shadow->fetchColumn(), "$table save must not create Cacti shadow data");
 	}
 	$rows = [['id' => 2, 'name' => 'current']];
 	check_quality(syslog_replace_data('syslog_alert', $rows, $remote, $syslog_cnn), 'Dedicated source schema creates a missing remote table');
@@ -150,7 +154,9 @@ try {
 	$syslog_cnn->exec('DROP TRIGGER refuse_copy');
 	$result = json_decode(syslog_dashboard_copy(), true);
 	check_quality(!empty($result['id']), 'Dashboard copy can succeed after the fault clears');
-	check_quality((int) $syslog_cnn->query('SELECT COUNT(*) FROM syslog_dashboard_panels WHERE dashboard_id = ' . (int) $result['id'])->fetchColumn() === 2, 'Successful copy includes both panels');
+	$copied = $syslog_cnn->prepare('SELECT COUNT(*) FROM syslog_dashboard_panels WHERE dashboard_id = ?');
+	$copied->execute([$result['id']]);
+	check_quality((int) $copied->fetchColumn() === 2, 'Successful copy includes both panels');
 	check_quality(syslog_dashboard_delete((int) $result['id']), 'Remove only the copied dashboard before testing source deletion');
 	$syslog_cnn->exec("CREATE TRIGGER refuse_dashboard_delete BEFORE DELETE ON syslog_dashboards FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'fixture refusal'");
 	check_quality(!syslog_dashboard_delete(5), 'Failed final delete must roll back the whole dashboard removal');
@@ -161,5 +167,5 @@ try {
 	check_quality((int) $syslog_cnn->query('SELECT COUNT(*) FROM syslog_dashboard_panels')->fetchColumn() === 0, 'Successful removal deletes panels');
 	print "Quality database regression checks passed: $checks\n";
 } finally {
-	foreach ($databases as $db) { $admin->exec("DROP DATABASE IF EXISTS `$db`"); }
+	foreach ($databases as $db) { test_database($admin, 'DROP DATABASE IF EXISTS', $db); }
 }

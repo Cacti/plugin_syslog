@@ -7,6 +7,8 @@ if (PHP_SAPI !== 'cli') {
 	exit;
 }
 
+require __DIR__ . '/support/test_database.php';
+
 $socket = getenv('SYSLOG_TEST_MYSQL_SOCKET');
 $dsn = $socket ? 'mysql:unix_socket=' . $socket : getenv('SYSLOG_TEST_MYSQL_DSN');
 if (!$dsn) {
@@ -51,6 +53,11 @@ function clean_up_name($value) { return $value; }
 require dirname(__DIR__, 2) . '/includes/functions.php';
 require dirname(__DIR__, 2) . '/includes/schema.php';
 require dirname(__DIR__, 2) . '/lib/syslog_thresholds.php';
+function set_test_time(int $time) {
+	$q = $GLOBALS['pdo']->prepare('SET timestamp = ?');
+	$q->bindValue(1, $time, PDO::PARAM_INT);
+	$q->execute();
+}
 function displayed_breach($event) {
 	$sql = syslog_message_breach_sql();
 	return (int) syslog_db_fetch_cell_prepared("SELECT $sql FROM syslog AS syslog WHERE replication_source_event_id = ?", [$event]);
@@ -64,8 +71,8 @@ function add_test_messages($sequences) {
 }
 try {
 	foreach ($databases as $database) {
-		$pdo->exec("CREATE DATABASE `$database`");
-		$pdo->exec("USE `$database`");
+		test_database($pdo, 'CREATE DATABASE', $database);
+		test_database($pdo, 'USE', $database);
 		$local_db = $syslogdb_default;
 		$syslogdb_default = $database;
 		syslog_create_alert_counts_table();
@@ -75,11 +82,11 @@ try {
 		$pdo->exec('CREATE TABLE syslog_incoming (seq BIGINT PRIMARY KEY, status INT, threshold_breached TINYINT DEFAULT NULL)');
 		$pdo->exec('CREATE TABLE syslog (seq BIGINT AUTO_INCREMENT PRIMARY KEY, replication_source_poller_id INT, replication_source_event_id BIGINT, threshold_breached TINYINT DEFAULT NULL)');
 	}
-	$pdo->exec("USE `$syslogdb_default`");
+	test_database($pdo, 'USE', $syslogdb_default);
 	check_recovery(syslog_thresholds_enabled(), 'Threshold tab is available with an enabled threshold rule');
 	check_recovery(syslog_breached_threshold_count() === 0, 'Healthy threshold rules keep the tab with zero breaches');
 	$base = time();
-	$pdo->exec('SET timestamp = ' . $base);
+	set_test_time($base);
 	$rule = ['id' => 1, 'method' => 1, 'level' => 0, 'num' => 5, 'threshold_window' => 10, 'threshold_unit' => 'minute', 'threshold_recovery_minutes' => 5, 'date' => 100, 'type' => 'sql', 'message' => '123'];
 	check_recovery(syslog_threshold_evaluate($rule, 3, '', $base) === 3 && empty($rule['_threshold_state']), 'Three messages must not breach');
 	check_recovery(syslog_threshold_evaluate($rule, 2, '', $base + 60) === 5 && $rule['_threshold_state']['new_breach'], 'The fifth message opens the breach');
@@ -94,7 +101,7 @@ try {
 	check_recovery((int) $state['expires_at'] === $base + 600, 'Recovery timer restarts on the latest match');
 	syslog_threshold_recover($base + 360);
 	check_recovery(displayed_breach(4) === 1, 'The original timer must not clear an extended breach');
-	$pdo->exec('SET timestamp = ' . ($base + 600));
+	set_test_time($base + 600);
 	check_recovery(syslog_breached_threshold_count() === 0, 'Expired episodes leave the active list before cleanup');
 	check_recovery(displayed_breach(4) === 0, 'The view clears an expired breach even before the next poller');
 	check_recovery((int) $pdo->query('SELECT MAX(' . syslog_message_breach_sql() . ') FROM syslog AS syslog')->fetchColumn() === 0, 'Grouped messages also clear after recovery');
@@ -119,10 +126,10 @@ try {
 	$event = ['source_poller_id' => 1, 'source_event_id' => 7, 'threshold_states' => $states['1:7']];
 	check_recovery(syslog_threshold_accept_central($event, $pdo, $central_db), 'Active state replicates to the central collector');
 	check_recovery(syslog_threshold_accept_central($event, $pdo, $central_db), 'State replication is idempotent');
-	$pdo->exec("INSERT INTO `$central_db`.syslog (replication_source_poller_id,replication_source_event_id) VALUES (1,7)");
 	$local_db = $syslogdb_default;
 	$syslogdb_default = $central_db;
-	$pdo->exec("USE `$central_db`");
+	test_database($pdo, 'USE', $central_db);
+	$pdo->exec('INSERT INTO syslog (replication_source_poller_id,replication_source_event_id) VALUES (1,7)');
 	check_recovery((int) $pdo->query('SELECT breached_at FROM syslog_threshold_state WHERE alert_id = 1')->fetchColumn() === $base + 660, 'Collector replication preserves the breach start time');
 	check_recovery(displayed_breach(7) === 1, 'Central messages display an active remote breach');
 	$origin = array_values(array_filter($states['1:7'], static fn($state) => (int) $state['alert_id'] === 1))[0];
@@ -141,10 +148,10 @@ try {
 	check_recovery((int) $pdo->query('SELECT COUNT(*) FROM syslog_threshold_messages WHERE source_event_id = 9')->fetchColumn() === 0, 'Late delivery does not recreate associations for an ended episode');
 	check_recovery(displayed_breach(7) === 1, 'A second active rule keeps the message breached after the first is replaced');
 
-	$pdo->exec('SET timestamp = ' . ($base + 1240));
+	set_test_time($base + 1240);
 	check_recovery(displayed_breach(7) === 0, 'Central messages clear at quiet expiry without a recovery event');
 	$syslogdb_default = $local_db;
-	$pdo->exec("USE `$local_db`");
+	test_database($pdo, 'USE', $local_db);
 
 	syslog_threshold_recover($base + 2000);
 	$rule = ['id' => 1, 'method' => 1, 'level' => 1, 'num' => 2, 'threshold_window' => 10, 'threshold_unit' => 'minute', 'threshold_recovery_minutes' => 5, 'date' => 100];
@@ -181,12 +188,14 @@ try {
 	$severities = [1 => 'Warning'];
 	$syslog_levels = [3 => 'Error'];
 	$syslog_facilities = [1 => 'User'];
-	foreach (['syslog_threshold_state', 'syslog_threshold_messages', 'syslog_alert_counts'] as $table) {
-		$pdo->exec("TRUNCATE TABLE `$table`");
-	}
+	$pdo->exec('TRUNCATE TABLE syslog_threshold_state');
+	$pdo->exec('TRUNCATE TABLE syslog_threshold_messages');
+	$pdo->exec('TRUNCATE TABLE syslog_alert_counts');
 	$command = PHP_BINARY . ' ' . escapeshellarg(dirname(__DIR__) . '/Fixtures/threshold_command.php') . ' ' . escapeshellarg($command_log) . ' --fail-clear-once <HOSTNAME>';
 	$pdo->prepare("UPDATE syslog_alert SET enabled = 'on', method = 1, date = 100, recovery_command = ?")->execute([$command]);
-	$pdo->prepare("UPDATE `$central_db`.syslog_alert SET recovery_command = ?")->execute([$command]);
+	test_database($pdo, 'USE', $central_db);
+	$pdo->prepare('UPDATE syslog_alert SET recovery_command = ?')->execute([$command]);
+	test_database($pdo, 'USE', $syslogdb_default);
 	$rule = ['id' => 1, 'name' => 'Device errors', 'method' => 1, 'level' => 1, 'num' => 2, 'date' => 100,
 		'severity' => 1, 'message' => 'error', 'command' => $command, 'recovery_command' => $command, 'threshold_recovery_minutes' => 1];
 	$start = $base + 10000;
@@ -201,12 +210,12 @@ try {
 	$states = syslog_threshold_replication_states([['source_poller_id' => 2, 'source_event_id' => 50, 'threshold_breached' => 1]]);
 	check_recovery(!array_key_exists('recovery_context', $states['2:50'][0]), 'Script context stays on its owning collector');
 	check_recovery(syslog_threshold_accept_central(['source_poller_id' => 2, 'source_event_id' => 50, 'threshold_states' => $states['2:50']], $pdo, $central_db), 'Replicate the visible episode without its command');
-	$pdo->exec("USE `$central_db`");
+	test_database($pdo, 'USE', $central_db);
 	$syslogdb_default = $central_db;
 	$config['poller_id'] = 1;
 	syslog_threshold_recover($start + 60);
 	check_recovery((int) $pdo->query('SELECT COUNT(*) FROM syslog_threshold_recovery_queue')->fetchColumn() === 0, 'Central expiry never queues a remote clear');
-	$pdo->exec("USE `$local_db`");
+	test_database($pdo, 'USE', $local_db);
 	$syslogdb_default = $local_db;
 	$config['poller_id'] = 2;
 	syslog_threshold_recover($start + 60);
@@ -229,13 +238,13 @@ try {
 	check_recovery($records[1]['breach_id'] === $records[4]['breach_id'] && $records[0]['breach_id'] !== $records[1]['breach_id'], 'Device identities cannot clear each other');
 	check_recovery($records[4]['hostname'] === 'host-b' && $records[4]['poller_id'] === '2', 'Clear script receives the origin and device');
 
-	foreach (["date = 101", "enabled = ''", 'method = 0'] as $change) {
+	foreach (['UPDATE syslog_alert SET date = 101', "UPDATE syslog_alert SET enabled = ''", 'UPDATE syslog_alert SET method = 0'] as $change) {
 		$pdo->exec("UPDATE syslog_alert SET enabled = 'on', method = 1, date = 100");
 		syslog_threshold_evaluate($rule, 2, 'cancelled', $start + 200);
 		syslog_mark_threshold_messages($rule, 2, [['seq' => 60, 'host' => 'cancelled', 'message' => 'error', 'priority_id' => 3, 'facility_id' => 1]]);
-		$pdo->exec("UPDATE syslog_alert SET $change");
+		$pdo->exec($change);
 		syslog_threshold_recover($start + 260);
-		check_recovery((int) $pdo->query('SELECT COUNT(*) FROM syslog_threshold_recovery_queue')->fetchColumn() === 0, "Rule change $change does not send a healthy event");
+		check_recovery((int) $pdo->query('SELECT COUNT(*) FROM syslog_threshold_recovery_queue')->fetchColumn() === 0, "Rule change '$change' does not send a healthy event");
 	}
 	$pdo->exec("UPDATE syslog_alert SET enabled = 'on', method = 1, date = 100");
 	syslog_threshold_evaluate($rule, 2, 'transaction', $start + 300);
@@ -294,6 +303,6 @@ try {
 } finally {
 	unlink($command_log);
 	foreach ($databases as $database) {
-		$pdo->exec("DROP DATABASE IF EXISTS `$database`");
+		test_database($pdo, 'DROP DATABASE IF EXISTS', $database);
 	}
 }

@@ -7,6 +7,8 @@ if (PHP_SAPI !== 'cli') {
 	exit;
 }
 
+require __DIR__ . '/support/test_database.php';
+
 $socket = getenv('SYSLOG_TEST_MYSQL_SOCKET');
 $dsn = $socket ? 'mysql:unix_socket=' . $socket : getenv('SYSLOG_TEST_MYSQL_DSN');
 if (!$dsn) {
@@ -76,8 +78,8 @@ function incoming_ids() {
 	return $GLOBALS['pdo']->query('SELECT seq FROM syslog_incoming ORDER BY seq')->fetchAll(PDO::FETCH_COLUMN);
 }
 try {
-	$pdo->exec("CREATE DATABASE `$syslogdb_default`");
-	$pdo->exec("USE `$syslogdb_default`");
+	test_database($pdo, 'CREATE DATABASE', $syslogdb_default);
+	test_database($pdo, 'USE', $syslogdb_default);
 	$pdo->exec('CREATE TABLE syslog_incoming (
 		seq BIGINT PRIMARY KEY, status TINYINT DEFAULT 0, logtime TIMESTAMP NOT NULL,
 		host VARCHAR(64), program VARCHAR(40), message TEXT,
@@ -142,7 +144,7 @@ try {
 		check_incoming($error->getMessage() === 'simulated process exit', 'Process stops after archival before deletion');
 	}
 	$pdo = new PDO($dsn, 'root', getenv('SYSLOG_TEST_MYSQL_PASSWORD') ?: '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-	$pdo->exec("USE `$syslogdb_default`");
+	test_database($pdo, 'USE', $syslogdb_default);
 	check_incoming(in_array(9, incoming_ids(), true), 'Disconnect rolls back incoming state');
 	check_incoming(syslog_incoming_to_syslog(9,9,9)['moved'] === 1, 'Retry archives the disconnected transfer once');
 
@@ -152,7 +154,7 @@ try {
 	$before_delete = function () use ($dsn, $syslogdb_default) {
 		$owner = $GLOBALS['pdo'];
 		$GLOBALS['pdo'] = new PDO($dsn, 'root', getenv('SYSLOG_TEST_MYSQL_PASSWORD') ?: '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-		$GLOBALS['pdo']->exec("USE `$syslogdb_default`");
+		test_database($GLOBALS['pdo'], 'USE', $syslogdb_default);
 		$GLOBALS['pdo']->exec('SET innodb_lock_wait_timeout = 1');
 		try {
 			check_incoming(!syslog_incoming_to_syslog(10,10,10)['success'], 'Overlapping retry cannot bypass incoming locks');
@@ -238,5 +240,5 @@ try {
 
 	echo "PASS: $checks incoming preservation database checks\n";
 } finally {
-	$pdo->exec("DROP DATABASE IF EXISTS `$syslogdb_default`");
+	test_database($pdo, 'DROP DATABASE IF EXISTS', $syslogdb_default);
 }
