@@ -25,73 +25,127 @@ function syslog_replicate_out($data) {
 
 	if (syslog_connect() && read_config_option('syslog_remote_enabled') == 'on'
 		&& read_config_option('syslog_remote_sync_rules') == 'on' && $data['class'] == 'all') {
+		$copied = [];
+
 		foreach (['syslog_alert', 'syslog_device_rule', 'syslog_remove', 'syslog_reports'] as $table) {
-			$rows = syslog_db_fetch_assoc("SELECT * FROM `$table`");
+			$rows = syslog_db_fetch_assoc("SELECT * FROM `$table` ORDER BY `id`");
 
 			if (!syslog_replace_data($table, $rows, $data['rcnn_id'], $syslog_cnn, (int) $data['remote_poller_id'])) {
 				cacti_log("ERROR: Unable to replicate Syslog rule table $table", false, 'REPLICATE');
 
-				break;
+				return $data;
 			}
+
+			$copied[$table] = $rows;
 		}
+
+		// Record what this remote now has, so syslog_flag_rule_sync() asks again if a sync fails or misses a change.
+		syslog_status_set('rules_synced_' . (int) $data['remote_poller_id'], syslog_rule_checksum($copied));
 	}
 
 	return $data;
 }
 
 /**
- * Ask Cacti to sync the remote data collectors when the rules change.
+ * Fingerprint rule tables, leaving out the report send times that each
+ * collector keeps for itself.
+ *
+ * @param array<string, array> $tables Rows of each rule table, in id order.
+ *
+ * @return string The SHA-256 fingerprint.
+ */
+function syslog_rule_checksum(array $tables): string {
+	foreach ($tables as &$rows) {
+		foreach ($rows as &$row) {
+			unset($row['lastsent']);
+		}
+	}
+
+	return hash('sha256', json_encode($tables));
+}
+
+/**
+ * Ask Cacti to sync each remote data collector whose rules are out of date.
  *
  * Cacti copies the rule tables, through syslog_replicate_out(), only in a Full
- * Sync, which it runs on each remote's Sync Interval (2 hours by default). When
- * the rules on the main collector change, this marks the enabled remotes as
- * needing a sync, and Cacti's next poller run starts that sync in the
- * background, so the rules arrive within a cycle or two. The processor itself
- * never connects to a remote. Report send times are each collector's own and
- * are not compared.
+ * Sync, which it runs on each remote's Sync Interval (2 hours by default). A
+ * Full Sync records the rules it copied to each remote; when the main
+ * collector's rules differ, this marks that remote as needing a sync, and
+ * Cacti's next poller run starts it in the background. The processor itself
+ * never connects to a remote. Cacti clears the mark even when it cannot reach
+ * the remote, so a remote still out of date is marked again after 5 minutes,
+ * then after twice as long each time, up to its Sync Interval.
+ * Remotes set to sync manually, which Cacti does not sync on a mark, are left
+ * alone.
  *
- * shortcut: a change saved while a remote's sync is already running waits for
- * the next change or the scheduled Full Sync; record per remote what the sync
- * copied if that matters.
- *
- * @return bool Whether the rules changed and the remotes were marked.
+ * @return int The number of remote data collectors marked.
  */
-function syslog_flag_rule_sync(): bool {
+function syslog_flag_rule_sync(): int {
 	global $syslogdb_default;
 
 	if (read_config_option('syslog_remote_enabled') != 'on' || read_config_option('syslog_remote_sync_rules') != 'on') {
-		return false;
+		return 0;
 	}
 
-	$rules = [];
+	$tables = [];
 
 	foreach (['syslog_alert', 'syslog_device_rule', 'syslog_remove', 'syslog_reports'] as $table) {
-		$rows = syslog_db_fetch_assoc("SELECT * FROM `$syslogdb_default`.`$table` ORDER BY `id`");
+		$tables[$table] = syslog_db_fetch_assoc("SELECT * FROM `$syslogdb_default`.`$table` ORDER BY `id`");
 
-		if (!is_array($rows)) {
-			return false;
-		}
-
-		foreach ($rows as $row) {
-			unset($row['lastsent']);
-			$rules[$table][] = $row;
+		if (!is_array($tables[$table])) {
+			return 0;
 		}
 	}
 
-	$checksum = hash('sha256', json_encode($rules));
+	$checksum = syslog_rule_checksum($tables);
+	$state    = array_column(syslog_db_fetch_assoc("SELECT `name`, `value`, `updated`
+		FROM `$syslogdb_default`.`syslog_status`
+		WHERE `name` LIKE 'rules\\_synced\\_%' OR `name` LIKE 'rules\\_marked\\_%'") ?: [], null, 'name');
 
-	if (syslog_db_fetch_cell_prepared("SELECT `value` FROM `$syslogdb_default`.`syslog_status` WHERE `name` = 'rules_checksum'") === $checksum) {
-		return false;
+	// The same remotes Cacti's poller_replicate_check() syncs when marked.
+	$pollers = db_fetch_assoc_prepared("SELECT id, name, IFNULL(sync_interval, ?) AS sync_interval
+		FROM poller
+		WHERE id > 1
+		AND disabled = ''
+		AND sync_interval != 0
+		AND IFNULL(requires_sync, '') != 'on'
+		AND dbhost NOT IN ('localhost', '127.0.0.1', '')",
+		[(int) read_config_option('poller_sync_interval') ?: 7200]);
+	$marked  = [];
+
+	foreach (is_array($pollers) ? $pollers : [] as $poller) {
+		$synced = $state['rules_synced_' . $poller['id']] ?? null;
+		$mark   = $state['rules_marked_' . $poller['id']] ?? null;
+		$tries  = 1;
+
+		if (($synced['value'] ?? '') === $checksum) {
+			continue;
+		}
+
+		// Each mark that did not bring a sync doubles the wait, from 5 minutes up to the Sync Interval.
+		[$marked_sum, $marked_tries] = array_pad(explode(':', (string) ($mark['value'] ?? '')), 2, '1');
+
+		if ($marked_sum === $checksum) {
+			$tries = max(1, (int) $marked_tries);
+
+			if (time() - (int) $mark['updated'] < min(300 * 2 ** min($tries - 1, 10), max(300, (int) $poller['sync_interval']))) {
+				continue;
+			}
+
+			$tries++;
+		}
+
+		if (db_execute_prepared("UPDATE poller SET requires_sync = 'on' WHERE id = ?", [$poller['id']])) {
+			syslog_status_set('rules_marked_' . $poller['id'], $checksum . ':' . $tries);
+			$marked[] = $poller['name'];
+		}
 	}
 
-	if (!db_execute("UPDATE poller SET requires_sync = 'on' WHERE id > 1 AND disabled = ''")) {
-		return false;
+	if ($marked) {
+		cacti_log('NOTE: The Syslog rules on Remote Data Collector(s) ' . implode(', ', $marked) . ' are out of date; Cacti will sync them at the next poller run', false, 'SYSLOG');
 	}
 
-	syslog_status_set('rules_checksum', $checksum);
-	cacti_log('NOTE: The Syslog rules changed; Remote Data Collectors will sync them at the next poller run', false, 'SYSLOG');
-
-	return true;
+	return cacti_sizeof($marked);
 }
 
 /**

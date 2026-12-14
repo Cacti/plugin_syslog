@@ -63,6 +63,7 @@ $prefix = 'syslog_quality_' . bin2hex(random_bytes(4));
 $databases = [$prefix . '_cacti', $prefix . '_source', $prefix . '_remote', $prefix . '_collector'];
 $config = ['poller_id' => 1];
 $checks = 0;
+function read_config_option($name, $force = false) { return in_array($name, ['syslog_remote_enabled', 'syslog_remote_sync_rules'], true) ? 'on' : ''; }
 function check_quality($condition, $message) {
 	$GLOBALS['checks']++;
 	if (!$condition) { throw new RuntimeException($message); }
@@ -131,6 +132,30 @@ try {
 	check_quality(syslog_replace_data('syslog_reports', $reports, $remote, $syslog_cnn), 'Reports copy beside a recent staging table');
 	check_quality($remote->query("SHOW TABLES LIKE 'syslog\\_reports\\_sync\\_%'")->fetchColumn() === 'syslog_reports_sync_0123456789ab', 'A staging table under 10 minutes old is kept');
 	$remote->exec('DROP TABLE syslog_reports_sync_0123456789ab');
+
+	// A Full Sync records the rules it copied, so syslog_flag_rule_sync() marks the remote only when they differ.
+	$syslog_cnn->exec('CREATE TABLE syslog_device_rule (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(128)) ENGINE=InnoDB');
+	// The real syslog_connect() runs: skip its schema repair, and give it an empty Syslog config so it keeps these databases.
+	define('SYSLOG_DEFER_SCHEMA_REPAIR', true);
+	define('SYSLOG_CONFIG', tempnam(sys_get_temp_dir(), 'syslog_config'));
+	$sync = ['class' => 'all', 'rcnn_id' => $remote, 'remote_poller_id' => 3];
+	$synced = fn () => $syslog_cnn->query("SELECT value FROM syslog_status WHERE name = 'rules_synced_3'")->fetchColumn();
+	$rules = fn () => [
+		'syslog_alert'       => $syslog_cnn->query('SELECT * FROM syslog_alert ORDER BY id')->fetchAll(),
+		'syslog_device_rule' => $syslog_cnn->query('SELECT * FROM syslog_device_rule ORDER BY id')->fetchAll(),
+		'syslog_remove'      => $syslog_cnn->query('SELECT * FROM syslog_remove ORDER BY id')->fetchAll(),
+		'syslog_reports'     => $syslog_cnn->query('SELECT * FROM syslog_reports ORDER BY id')->fetchAll(),
+	];
+	$copied = $rules();
+	check_quality(syslog_replicate_out($sync) === $sync && $synced() === syslog_rule_checksum($copied), 'A Full Sync records the rules it copied to the remote');
+	$syslog_cnn->exec("UPDATE syslog_reports SET lastsent = lastsent + 60");
+	check_quality($synced() === syslog_rule_checksum($rules()), 'Report send times do not change the recorded rules');
+	$syslog_cnn->exec("UPDATE syslog_alert SET name = 'edited'");
+	$syslog_cnn->exec('RENAME TABLE syslog_device_rule TO syslog_device_rule_hidden');
+	syslog_replicate_out($sync);
+	check_quality($synced() === syslog_rule_checksum($copied), 'A failed Full Sync keeps the last recorded rules');
+	$syslog_cnn->exec('RENAME TABLE syslog_device_rule_hidden TO syslog_device_rule');
+	unlink(SYSLOG_CONFIG);
 
 	// Execute the actual counting query strings, rather than a rewritten example.
 	foreach (['syslog', 'syslog_removed'] as $table) {
