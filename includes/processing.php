@@ -40,6 +40,61 @@ function syslog_replicate_out($data) {
 }
 
 /**
+ * Ask Cacti to sync the remote data collectors when the rules change.
+ *
+ * Cacti copies the rule tables, through syslog_replicate_out(), only in a Full
+ * Sync, which it runs on each remote's Sync Interval (2 hours by default). When
+ * the rules on the main collector change, this marks the enabled remotes as
+ * needing a sync, and Cacti's next poller run starts that sync in the
+ * background, so the rules arrive within a cycle or two. The processor itself
+ * never connects to a remote. Report send times are each collector's own and
+ * are not compared.
+ *
+ * shortcut: a change saved while a remote's sync is already running waits for
+ * the next change or the scheduled Full Sync; record per remote what the sync
+ * copied if that matters.
+ *
+ * @return bool Whether the rules changed and the remotes were marked.
+ */
+function syslog_flag_rule_sync(): bool {
+	global $syslogdb_default;
+
+	if (read_config_option('syslog_remote_enabled') != 'on' || read_config_option('syslog_remote_sync_rules') != 'on') {
+		return false;
+	}
+
+	$rules = [];
+
+	foreach (['syslog_alert', 'syslog_device_rule', 'syslog_remove', 'syslog_reports'] as $table) {
+		$rows = syslog_db_fetch_assoc("SELECT * FROM `$syslogdb_default`.`$table` ORDER BY `id`");
+
+		if (!is_array($rows)) {
+			return false;
+		}
+
+		foreach ($rows as $row) {
+			unset($row['lastsent']);
+			$rules[$table][] = $row;
+		}
+	}
+
+	$checksum = hash('sha256', json_encode($rules));
+
+	if (syslog_db_fetch_cell_prepared("SELECT `value` FROM `$syslogdb_default`.`syslog_status` WHERE `name` = 'rules_checksum'") === $checksum) {
+		return false;
+	}
+
+	if (!db_execute("UPDATE poller SET requires_sync = 'on' WHERE id > 1 AND disabled = ''")) {
+		return false;
+	}
+
+	syslog_status_set('rules_checksum', $checksum);
+	cacti_log('NOTE: The Syslog rules changed; Remote Data Collectors will sync them at the next poller run', false, 'SYSLOG');
+
+	return true;
+}
+
+/**
  * Pull the authoritative rule snapshot from Cacti's local replicated tables.
  *
  * @return bool Whether every rule table was synchronized successfully.
@@ -176,6 +231,22 @@ function syslog_replace_data($table, &$data, $target = null, $source = null, $po
 	}
 
 	try {
+		// Staging tables from a copy whose connection dropped; the lock keeps live copies out.
+		$leftovers = db_fetch_assoc_prepared('SELECT TABLE_NAME AS `name`
+			FROM information_schema.TABLES
+			WHERE TABLE_SCHEMA = DATABASE()
+			AND TABLE_NAME LIKE ?
+			AND CREATE_TIME < NOW() - INTERVAL 10 MINUTE',
+			[$table . '\_sync\_%'],
+			true,
+			$target);
+
+		foreach (is_array($leftovers) ? $leftovers : [] as $leftover) {
+			if (preg_match('/^' . $table . '_sync_[0-9a-f]{12}(_old)?$/', $leftover['name'])) {
+				db_execute('DROP TABLE IF EXISTS `' . $leftover['name'] . '`', true, $target);
+			}
+		}
+
 		if (!db_execute($create_sql, true, $target)) {
 			return false;
 		}
@@ -208,6 +279,15 @@ function syslog_replace_data($table, &$data, $target = null, $source = null, $po
 		);
 
 		if ($exists === false) {
+			return false;
+		}
+
+		// Each collector records when it sent its own reports.
+		if ($exists && $table === 'syslog_reports' && in_array('lastsent', $columns, true)
+			&& !db_execute("UPDATE `$stage` AS s
+				INNER JOIN `$table` AS t
+				ON t.id = s.id
+				SET s.lastsent = t.lastsent", true, $target)) {
 			return false;
 		}
 

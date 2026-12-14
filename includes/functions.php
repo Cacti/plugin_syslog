@@ -3873,45 +3873,63 @@ function syslog_partition_table_allowed($table) {
 }
 
 /**
- * syslog_compute_slices - Compute a list of disjoint seq slices covering
- * the given inclusive seq range.  Used to distribute incoming syslog
- * records across parallel worker processes.
+ * Split the incoming batch into worker slices holding about the same number
+ * of rows.
  *
- * When $seq_start and $seq_end are both 0, or the range is empty, the
- * function returns an empty array as there is nothing to slice.
+ * Splitting the seq range evenly can leave most rows to one worker, since
+ * gaps in the range (rows removed, rows kept from an earlier batch) are not
+ * spread evenly. Each boundary is instead the seq of the row at that share
+ * of the batch, read in seq order from the status index or, with $retried,
+ * the primary key.
  *
- * The worker count is clamped to at least 1.  When the number of workers
- * exceeds the number of records in the range, excess slices are empty
- * arrays which callers tolerate.
+ * @param int  $max_seq The highest seq in the batch.
+ * @param int  $workers The number of slices wanted.
+ * @param bool $retried Include rows kept from a failed transfer (status 2),
+ *                      as the transfer round does.
  *
- * @param int $seq_start The first seq of the range (inclusive)
- * @param int $seq_end   The last seq of the range (inclusive)
- * @param int $workers   The number of slices to compute
- *
- * @return array An array of ['start' => int, 'end' => int] slices
+ * @return array An array of ['start' => int, 'end' => int] slices covering the
+ *               batch; fewer than $workers when the batch has fewer rows.
  */
-function syslog_compute_slices($seq_start, $seq_end, $workers) {
-	$seq_start = (int) $seq_start;
-	$seq_end   = (int) $seq_end;
-	$workers   = max(1, (int) $workers);
+function syslog_compute_row_slices(int $max_seq, int $workers, bool $retried = false): array {
+	global $syslogdb_default;
 
-	if ($seq_end < $seq_start || $seq_start <= 0) {
+	$status = $retried ? 'IN (1, 2)' : '= 1';
+
+	$batch = syslog_db_fetch_row_prepared("SELECT COUNT(*) AS `rows`, MIN(seq) AS `first`
+		FROM `$syslogdb_default`.`syslog_incoming`
+		WHERE `status` $status
+		AND `seq` <= ?",
+		[$max_seq]);
+
+	$rows = (int) ($batch['rows'] ?? 0);
+
+	if ($rows === 0) {
 		return [];
 	}
 
-	$total     = $seq_end - $seq_start + 1;
-	$per_slice = (int) ceil($total / $workers);
+	$workers = max(1, min($workers, $rows));
+	$slices  = [];
+	$start   = (int) $batch['first'];
 
-	$slices = [];
-	$start  = $seq_start;
+	for ($slice = 1; $slice < $workers; $slice++) {
+		$offset = intdiv($slice * $rows, $workers) - 1;
+		$end    = (int) syslog_db_fetch_cell_prepared("SELECT seq
+			FROM `$syslogdb_default`.`syslog_incoming`
+			WHERE `status` $status
+			AND `seq` <= ?
+			ORDER BY `seq`
+			LIMIT 1 OFFSET $offset",
+			[$max_seq]);
 
-	while ($start <= $seq_end) {
-		$end = min($start + $per_slice - 1, $seq_end);
+		if ($end < $start) {
+			return [['start' => (int) $batch['first'], 'end' => $max_seq]];
+		}
 
 		$slices[] = ['start' => $start, 'end' => $end];
-
-		$start = $end + 1;
+		$start    = $end + 1;
 	}
+
+	$slices[] = ['start' => $start, 'end' => $max_seq];
 
 	return $slices;
 }
@@ -9194,6 +9212,17 @@ function syslog_incoming_to_syslog($max_seq, $seq_start = 0, $seq_end = 0) {
 		return ['moved' => 0, 'stale' => 0, 'success' => false];
 	}
 
+	// Bound archive lookups to this slice's logtimes so they probe only matching partitions;
+	// without bounds the lookups stay exact, just slower. The bounds are local-time text, which
+	// names two instants in the hour repeated when daylight saving ends, so widen them by an
+	// hour each way; the exact logtime comparison still decides what matches.
+	$bounds         = syslog_db_fetch_row_prepared("SELECT MIN(si.logtime) AS low, MAX(si.logtime) AS high
+		FROM `$syslogdb_default`.`syslog_incoming` AS si
+		WHERE si.status IN (1, 2) AND si.seq <= ? $slice_where", array_merge([$max_seq], $slice_param));
+	$logtime_range  = isset($bounds['low'], $bounds['high']) ? [$bounds['low'], $bounds['high']] : [];
+	$archived_range = $logtime_range ? ' AND archived.logtime BETWEEN ? - INTERVAL 1 HOUR AND ? + INTERVAL 1 HOUR' : '';
+	$receipt_range  = $logtime_range ? ' AND receipt.logtime BETWEEN ? - INTERVAL 1 HOUR AND ? + INTERVAL 1 HOUR' : '';
+
 	if (syslog_replication_is_enabled()) {
 		$replication_where = 'WHERE si.`status` IN (1, 2) AND si.`seq` <= ?' . $slice_where;
 
@@ -9225,13 +9254,13 @@ function syslog_incoming_to_syslog($max_seq, $seq_start = 0, $seq_end = 0) {
 				LEFT JOIN `$syslogdb_default`.`syslog` AS archived
 				ON archived.replication_source_poller_id = ?
 				AND archived.replication_source_event_id = si.seq
-				AND archived.logtime = si.logtime
+				AND archived.logtime = si.logtime$archived_range
 				WHERE archived.seq IS NULL
 				AND si.`status` IN (1, 2)
 				AND si.`seq` <= ?
 				$slice_where
 			) AS merge",
-			array_merge([(int) $config['poller_id'], (int) $config['poller_id'], $max_seq], $slice_param));
+			array_merge([(int) $config['poller_id'], (int) $config['poller_id']], $logtime_range, [$max_seq], $slice_param));
 	}
 
 	if (!$archived) {
@@ -9262,8 +9291,8 @@ function syslog_incoming_to_syslog($max_seq, $seq_start = 0, $seq_end = 0) {
 			SELECT 1 FROM `$syslogdb_default`.`$receipt_table` AS receipt
 			WHERE receipt.`$receipt_poller` = ?
 			AND receipt.`$receipt_event` = syslog_incoming.seq
-			AND receipt.logtime = syslog_incoming.logtime
-		)", array_merge([$max_seq], $slice_param, [(int) $config['poller_id']]));
+			AND receipt.logtime = syslog_incoming.logtime$receipt_range
+		)", array_merge([$max_seq], $slice_param, [(int) $config['poller_id']], $logtime_range));
 
 	syslog_debug(sprintf('Deleted %5s - Already Processed Message(s) from incoming', db_affected_rows($syslog_cnn)));
 

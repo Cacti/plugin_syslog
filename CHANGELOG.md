@@ -6,6 +6,7 @@
 
 --- develop ---
 
+* issue: With Remote Data Collector Rules Sync on, a rule change on the Main Data Collector now marks the remote collectors for a sync, so Cacti copies the rules at its next poller run instead of at the next scheduled Full Sync (every 2 hours by default); each collector also keeps its own report send times when the rules are copied, and staging tables left by an interrupted copy are removed
 * issue: Pipeline health on the Main Data Collector now reports a remote collector that has stopped processing; each remote collector records its completed runs on the Main Data Collector, so a stopped remote is no longer shown as Healthy and a quiet one is not reported. Each remote that stops or recovers is announced, a remote that has never reported is listed without an alarm, and a remote enabled again gets a grace period
 * issue: Keep processing and alerts running after the 5.x files replace 4.x and before the upgrade runs; hooks that still name setup.php are moved to their modules on the next poller run instead of being skipped silently
 * issue: Remove the dead top_graph_refresh hook left behind by 4.x during upgrade, and register the settings page date picker hook that 4.x never had
@@ -13,10 +14,12 @@
 * issue: Fix the first cli/syslog_schema.php --upgrade from 4.x failing with "Duplicate column name 'threshold_window'"; repair and upgrade no longer use Cacti's cached column checks
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
 * security: Keep each host and message separate when duplicate alerts are detected; an alert inside its duplicate window can notify once more after the upgrade
+* issue: Limit the message transfer's duplicate checks to the incoming batch's time range so they read only the matching partitions instead of every partition, with an hour of margin each side so the hour repeated when daylight saving ends is still covered
 * security: Pass the match values of removal rules and saved reports as bound parameters, and accept only positive ids in the host filter
 * issue: A report with no email address no longer ends the poller run when it comes due; Cacti then disabled the plugin and all syslog processing stopped. The report is skipped with a warning
 * security: Answer 404 for test scripts opened over the web, and let tests/seed_syslog.php write only with --confirm=<database>
 * issue: Alert rules no longer fire a second time on messages whose transfer to the syslog table failed and was retried; the processor marks the rows its alerts have checked and the retry only transfers them
+* issue: Parallel processing workers now each get about the same number of incoming messages; the seq range was split evenly, so a few old queued messages far below the batch left nearly all of it to one worker. The README notes that the workers' transfers only overlap with innodb_autoinc_lock_mode = 2
 
 --- 5.0.1 ---
 
