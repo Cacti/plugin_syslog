@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-11 16:56-0500\n"
+"POT-Creation-Date: 2026-12-14 11:49-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Hausa\n"
@@ -246,6 +246,29 @@ msgstr "Tambarin lokaci na rikodin daidaitawa mafi tsufa ba ya samuwa."
 #: includes/functions.php
 msgid "Synchronization has failed or queued records exceed the allowed delay."
 msgstr "Daidaitawa ta gaza ko kuma bayanan da ke layi sun wuce jinkirin da aka yarda da shi."
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Waiting for a completed processing run."
+msgid "Every remote collector is completing processing runs."
+msgstr "Ana jiran kammala gudanar da aikin sarrafawa."
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "No remote collector records have been received yet."
+msgid "No remote collector has reported a processing run yet: %s."
+msgstr "Ba a karɓi bayanan mai tattarawa na nesa tukuna ba."
+
+#: includes/functions.php
+#, php-format
+msgid "Every remote collector that has reported is completing processing runs; no run reported yet from %s."
+msgstr ""
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "No processing run has completed for more than %d seconds."
+msgid "Remote collector %s has not reported a completed processing run for more than %d seconds."
+msgstr "Babu wata gudanarwar sarrafawa da ta kammala fiye da daƙiƙa %d."
 
 #: includes/functions.php
 msgid "Partition maintenance is not blocked."
@@ -2306,12 +2329,18 @@ msgid "Processing"
 msgstr "Ana sarrafawa"
 
 #: lib/syslog_status.php
-msgid "Partition maintenance"
-msgstr "Kula da ɓangare"
+#, fuzzy
+#| msgid "Remote collector receipts"
+msgid "Remote collectors"
+msgstr "Rasitocin mai tattara bayanai na nesa"
 
 #: lib/syslog_status.php
 msgid "Synchronization"
 msgstr "Daidaitawa"
+
+#: lib/syslog_status.php
+msgid "Partition maintenance"
+msgstr "Kula da ɓangare"
 
 #: lib/syslog_status.php
 msgid "Attention required"
