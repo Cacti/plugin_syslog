@@ -1523,6 +1523,31 @@ function syslog_rule_change_allowed(string $table, $id, array $save): bool {
  *
  * @return bool True if the save must not proceed.
  */
+/**
+ * Map one imported rule to the row to save. The row to update is chosen by
+ * hash, never by an id in the file; other elements are kept when they name a
+ * column of the table.
+ *
+ * @param string $table    syslog_alert, syslog_remove or syslog_reports.
+ * @param mixed  $contents One imported rule.
+ *
+ * @return array<string, mixed>
+ */
+function syslog_rule_import_row(string $table, $contents): array {
+	$save = ['id' => 0];
+
+	foreach (is_array($contents) ? $contents : [] as $name => $value) {
+		if ($name === 'hash') {
+			$save['hash'] = $value;
+			$save['id']   = (int) syslog_db_fetch_cell_prepared("SELECT id FROM $table WHERE hash = ?", [$value]);
+		} elseif ($name !== 'id' && syslog_db_column_exists($table, $name)) {
+			$save[$name] = $value;
+		}
+	}
+
+	return $save;
+}
+
 function syslog_rule_save_refused(string $table, $id, array $save): bool {
 	if (!syslog_rule_change_allowed($table, $id, $save)) {
 		syslog_raise_text_message('syslog_rule_privileged', __('Only users with both the Syslog Administration and Cacti Settings permissions can save SQL Expression rules or change alert commands.', 'syslog'), MESSAGE_LEVEL_ERROR);
@@ -9412,6 +9437,26 @@ function syslog_postprocess_tables() {
  *
  * @return array An array of total and sent reports
  */
+/**
+ * Return a report's send time in seconds after midnight. Rows created with
+ * the old '00:00' column default, and hand-written import XML, use HH:MM.
+ *
+ * @param mixed $timepart
+ *
+ * @return int
+ */
+function syslog_report_timepart_seconds($timepart): int {
+	$timepart = trim((string) $timepart);
+
+	if (preg_match('/^(\d{1,2}):(\d{2})$/', $timepart, $match)) {
+		$seconds = (int) $match[1] * 3600 + (int) $match[2] * 60;
+	} else {
+		$seconds = (int) $timepart;
+	}
+
+	return max(0, min(86400, $seconds));
+}
+
 function syslog_process_reports() {
 	global $config, $syslogdb_default, $syslog_cnn, $forcer;
 
@@ -9464,7 +9509,7 @@ function syslog_process_reports() {
 			syslog_debug('-------------------------------------------------------------------------------------');
 			syslog_debug(sprintf('Processing    - %s', $report['name']));
 
-			$base_start_time = $report['timepart'];
+			$base_start_time = syslog_report_timepart_seconds($report['timepart']);
 			$last_run_time   = $report['lastsent'];
 			$time_span       = $report['timespan'];
 			$seconds_offset  = (int) read_config_option('cron_interval');

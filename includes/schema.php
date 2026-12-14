@@ -883,7 +883,7 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 		`type` varchar(16) NOT NULL default '',
 		enabled CHAR(2) DEFAULT 'on',
 		timespan int(16) NOT NULL default '0',
-		timepart char(5) NOT NULL default '00:00',
+		timepart int(10) unsigned NOT NULL default '0',
 		lastsent int(16) NOT NULL default '0',
 		body varchar(8192) NOT NULL default '0',
 		message TEXT default NULL,
