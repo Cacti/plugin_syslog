@@ -24,27 +24,28 @@ function syslog_slice_fixture(array $rows, bool $broken = false): void {
 	syslog_load_plugin_source('includes/functions.php');
 	$GLOBALS['syslogdb_default'] = 'syslog';
 
-	$batch = function (int $max_seq) use ($rows): array {
-		$seqs = array_keys(array_filter($rows, fn ($status, $seq) => $status === 1 && $seq <= $max_seq, ARRAY_FILTER_USE_BOTH));
+	$batch = function (int $max_seq, string $sql) use ($rows): array {
+		$wanted = str_contains($sql, '`status` IN (1, 2)') ? [1, 2] : [1];
+		$seqs   = array_keys(array_filter($rows, fn ($status, $seq) => in_array($status, $wanted, true) && $seq <= $max_seq, ARRAY_FILTER_USE_BOTH));
 		sort($seqs);
 
 		return $seqs;
 	};
 
 	test_override('syslog_db_fetch_row_prepared', function ($sql, $params) use ($batch) {
-		$seqs = $batch((int) $params[0]);
+		$seqs = $batch((int) $params[0], $sql);
 
 		return ['rows' => (string) count($seqs), 'first' => $seqs ? (string) $seqs[0] : null];
 	});
 	test_override('syslog_db_fetch_cell_prepared', function ($sql, $params) use ($batch, $broken) {
 		preg_match('/OFFSET (\d+)/', $sql, $offset);
 
-		return $broken ? false : (string) ($batch((int) $params[0])[(int) $offset[1]] ?? '');
+		return $broken ? false : (string) ($batch((int) $params[0], $sql)[(int) $offset[1]] ?? '');
 	});
 }
 
 /** Count the batch rows in each slice, checking the slices are contiguous. */
-function syslog_slice_rows(array $slices, array $rows, int $max_seq): array {
+function syslog_slice_rows(array $slices, array $rows, int $max_seq, array $statuses = [1]): array {
 	$counts = [];
 	$next   = null;
 
@@ -56,7 +57,7 @@ function syslog_slice_rows(array $slices, array $rows, int $max_seq): array {
 		}
 
 		$next     = $slice['end'] + 1;
-		$counts[] = count(array_filter($rows, fn ($status, $seq) => $status === 1 && $seq >= $slice['start'] && $seq <= $slice['end'], ARRAY_FILTER_USE_BOTH));
+		$counts[] = count(array_filter($rows, fn ($status, $seq) => in_array($status, $statuses, true) && $seq >= $slice['start'] && $seq <= $slice['end'], ARRAY_FILTER_USE_BOTH));
 	}
 
 	expect(end($slices)['end'])->toBe($max_seq);
@@ -100,4 +101,23 @@ it('falls back to one slice when a boundary cannot be read', function () {
 	syslog_slice_fixture([10 => 1, 20 => 1, 30 => 1], true);
 
 	expect(syslog_compute_row_slices(30, 3))->toBe([['start' => 10, 'end' => 30]]);
+});
+
+it('counts rows kept for a transfer retry in the transfer round only', function () {
+	// A failed transfer keeps its rows, already alerted on, below the new batch.
+	$rows = array_fill(1, 18000, 2);
+
+	for ($seq = 50001; $seq <= 70000; $seq++) {
+		$rows[$seq] = 1;
+	}
+
+	syslog_slice_fixture($rows);
+
+	$transfer   = syslog_compute_row_slices(70000, 2, true);
+	$references = syslog_compute_row_slices(70000, 2);
+
+	expect(syslog_slice_rows($transfer, $rows, 70000, [1, 2]))->toBe([19000, 19000])
+		->and($transfer[0]['start'])->toBe(1)
+		->and(syslog_slice_rows($references, $rows, 70000))->toBe([10000, 10000])
+		->and($references[0]['start'])->toBe(50001);
 });

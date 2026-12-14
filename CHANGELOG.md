@@ -13,7 +13,9 @@
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
 * security: Keep each host and message separate when duplicate alerts are detected; an alert inside its duplicate window can notify once more after the upgrade
 * security: Pass the match values of removal rules and saved reports as bound parameters, and accept only positive ids in the host filter
+* issue: A report with no email address no longer ends the poller run when it comes due; Cacti then disabled the plugin and all syslog processing stopped. The report is skipped with a warning
 * security: Answer 404 for test scripts opened over the web, and let tests/seed_syslog.php write only with --confirm=<database>
+* issue: Alert rules no longer fire a second time on messages whose transfer to the syslog table failed and was retried; the processor marks the rows its alerts have checked and the retry only transfers them
 * issue: Parallel processing workers now each get about the same number of incoming messages; the seq range was split evenly, so a few old queued messages far below the batch left nearly all of it to one worker. The README notes that the workers' transfers only overlap with innodb_autoinc_lock_mode = 2
 
 --- 5.0.1 ---

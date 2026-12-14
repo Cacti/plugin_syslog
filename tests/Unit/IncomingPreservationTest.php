@@ -58,7 +58,7 @@ it('retries crash-stranded rows even when no new messages arrive', function () {
 	syslog_load_plugin_source('includes/functions.php');
 	$GLOBALS['syslogdb_default'] = 'syslog';
 	test_override('syslog_db_fetch_cell', function ($sql) {
-		expect($sql)->toContain('WHERE status IN (0, 1)');
+		expect($sql)->toContain('WHERE status IN (0, 1, 2)');
 
 		return 42;
 	});

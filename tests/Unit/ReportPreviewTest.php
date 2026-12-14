@@ -222,6 +222,45 @@ it('escapes the report Email Body Text and records the run after its query succe
 		->and(implode("\n", $updates))->toContain('SET lastsent = ?');
 });
 
+it('skips a report with no email address instead of failing the poller run', function ($email) {
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['forcer']              = true;
+
+	test_override('read_config_option', static fn ($key) => $key === 'syslog_html' ? 'on' : '');
+	test_override('syslog_db_fetch_assoc', static fn () => [[
+		'id' => 10, 'name' => 'Unaddressed', 'type' => 'messageb', 'message' => 'core', 'timepart' => 0, 'lastsent' => 0,
+		'timespan' => 3600, 'email' => $email, 'body' => '', 'notify' => 0
+	]]);
+	test_override('syslog_db_fetch_assoc_prepared', static fn () => [['host' => 'sw1', 'logtime' => '2026-01-01 00:00:00', 'message' => 'core down']]);
+
+	$updates = [];
+	test_override('syslog_db_execute_prepared', function ($sql, $params = []) use (&$updates) {
+		$updates[] = $sql;
+
+		return true;
+	});
+
+	$mail = 0;
+	test_override('mailer', function () use (&$mail) {
+		$mail++;
+
+		return '';
+	});
+
+	$logged = [];
+	test_override('cacti_log', function ($message) use (&$logged) {
+		$logged[] = $message;
+	});
+
+	expect(syslog_process_reports())->toBe(['total_reports' => 1, 'sent_reports' => 0])
+		->and($mail)->toBe(0)
+		->and(implode("\n", $logged))->toContain("Report 'Unaddressed' has no email address")
+		->and(implode("\n", $updates))->toContain('SET lastsent = ?');
+})->with([
+	'imported without an address' => [null],
+	'saved with only spaces'      => ['  '],
+]);
+
 it('retries a failed first report run on the next unforced poll', function () {
 	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
 	$GLOBALS['forcer']              = false;
