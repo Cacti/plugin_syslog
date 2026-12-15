@@ -52,3 +52,23 @@ it('drops all remote plugin tables and settings only for a full uninstall on the
 	['data', 1, [], []],
 	['all', 2, [], []],
 ]);
+
+it('directs a CLI uninstall without a removal choice to Plugin Management', function () {
+	$setup = plugin_test_read_source('setup.php');
+	preg_match('/^function plugin_syslog_uninstall\(\): void \{.*?^\}/ms', $setup, $match);
+	$body   = str_replace('__DIR__', var_export(dirname(__DIR__, 2), true), $match[0]);
+	$script = '<?php function isset_request_var($name) { return false; } ' .
+		'function __($text, $domain) { return $text; } ' .
+		'function syslog_connect() { exit(2); } function syslog_determine_config() {} ' .
+		$body . ' plugin_syslog_uninstall();';
+	$file = tempnam(sys_get_temp_dir(), 'syslog-cli-');
+
+	try {
+		file_put_contents($file, $script);
+		exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($file) . ' 2>&1', $output, $status);
+		expect($status)->toBe(1)
+			->and(implode("\n", $output))->toContain('Plugin Management');
+	} finally {
+		unlink($file);
+	}
+});

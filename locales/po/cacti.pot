@@ -2560,6 +2560,10 @@ msgid "Aria storage cannot be used when any Remote Data Collector option is enab
 msgstr ""
 
 #: setup.php
+msgid "Use Plugin Management to choose which Syslog data to remove."
+msgstr ""
+
+#: setup.php
 msgid "Top 10 Hosts"
 msgstr ""
 
