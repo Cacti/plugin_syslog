@@ -222,6 +222,12 @@ function syslog_execute_update(int $syslog_exists, array $options): void {
 function plugin_syslog_uninstall(): void {
 	global $config, $syslogdb_default;
 
+	// Returning would let Cacti remove the plugin before a removal method was chosen.
+	if (PHP_SAPI === 'cli' && !isset_request_var('uninstall_method')) {
+		fwrite(STDERR, __('Use Plugin Management to choose which Syslog data to remove.', 'syslog') . PHP_EOL);
+		exit(1);
+	}
+
 	require_once(__DIR__ . '/includes/installer.php');
 
 	syslog_determine_config();
