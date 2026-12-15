@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-14 13:55-0500\n"
+"POT-Creation-Date: 2026-12-14 17:59-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>>\n"
 "Language-Team: Cacti Developers <developers@cacti.net>\n"
@@ -1076,6 +1076,11 @@ msgid "Reference"
 msgstr ""
 
 #: includes/settings.php
+#, php-format
+msgid "%d Records"
+msgstr ""
+
+#: includes/settings.php
 msgid "Monday"
 msgstr ""
 
@@ -1176,11 +1181,6 @@ msgstr ""
 
 #: includes/settings.php
 msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
-msgstr ""
-
-#: includes/settings.php
-#, php-format
-msgid "%d Records"
 msgstr ""
 
 #: includes/settings.php
@@ -2609,6 +2609,10 @@ msgstr ""
 
 #: syslog.php
 msgid "Syslog Alert View"
+msgstr ""
+
+#: syslog.php
+msgid "The search was not saved. The Cacti log shows the database error."
 msgstr ""
 
 #: syslog.php

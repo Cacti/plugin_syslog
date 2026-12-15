@@ -1045,7 +1045,7 @@ function saved_search_apply(string $tab, int $saved_id): void {
 		$sql_where .= ' OR id IN (' . implode(',', $shared) . ')';
 	}
 
-	$row = syslog_db_fetch_row_prepared("SELECT id, search, removal, grouping
+	$row = syslog_db_fetch_row_prepared("SELECT id, search, removal, `grouping`
 		FROM `$syslogdb_default`.`syslog_saved_searches`
 		WHERE id = ?
 		AND ($sql_where)",
@@ -1110,21 +1110,28 @@ function saved_search_save(): string {
 		WHERE `user` = ? AND name = ?",
 		[$username, $name]);
 
+	// GROUPING is a reserved word in MySQL 8.0 and later, so the column is always quoted (#564).
+	$failed = (string) json_encode(['error' => __('The search was not saved. The Cacti log shows the database error.', 'syslog')]);
+
 	if ($existing_id) {
-		syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_saved_searches`
-			SET search = ?, removal = ?, grouping = ?, `date` = ?
+		if (!syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_saved_searches`
+			SET search = ?, removal = ?, `grouping` = ?, `date` = ?
 			WHERE id = ?",
-			[$search, $removal, $grouping, time(), $existing_id]);
+			[$search, $removal, $grouping, time(), $existing_id])) {
+			return $failed;
+		}
 
 		syslog_saved_search_set_default((int) $existing_id, get_nfilter_request_var('default') === 'on', (string) get_nfilter_request_var('tab'));
 
 		return (string) json_encode(['id' => (int) $existing_id]);
 	}
 
-	syslog_db_execute_prepared("INSERT INTO `$syslogdb_default`.`syslog_saved_searches`
-		(name, search, removal, grouping, `user`, is_global, `date`)
+	if (!syslog_db_execute_prepared("INSERT INTO `$syslogdb_default`.`syslog_saved_searches`
+		(name, search, removal, `grouping`, `user`, is_global, `date`)
 		VALUES (?, ?, ?, ?, ?, '', ?)",
-		[$name, $search, $removal, $grouping, $username, time()]);
+		[$name, $search, $removal, $grouping, $username, time()])) {
+		return $failed;
+	}
 
 	$id = (int) syslog_db_fetch_insert_id();
 

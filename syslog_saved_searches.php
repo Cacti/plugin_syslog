@@ -63,7 +63,7 @@ if ((isset_request_var('import') || isset_request_var('save_component_import')) 
 	set_request_var('action', 'import');
 }
 
-$row = $edit > 0 ? syslog_db_fetch_row_prepared("SELECT id, name, search, removal, grouping, user FROM $db.syslog_saved_searches WHERE id = ? AND is_global = 'on'", [$edit]) : false;
+$row = $edit > 0 ? syslog_db_fetch_row_prepared("SELECT id, name, search, removal, `grouping`, user FROM $db.syslog_saved_searches WHERE id = ? AND is_global = 'on'", [$edit]) : false;
 
 if ($row && $error !== '') {
 	$row['name']   = $name;
