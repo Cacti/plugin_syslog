@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-14 13:55-0500\n"
+"POT-Creation-Date: 2026-12-14 17:59-0500\n"
 "PO-Revision-Date: 2026-11-26 05:53+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Hindi <https://translate.cacti.net/projects/cacti/syslog/hi/>\n"
@@ -1106,6 +1106,11 @@ msgid "Reference"
 msgstr "संदर्भ"
 
 #: includes/settings.php
+#, php-format
+msgid "%d Records"
+msgstr "%d रिकॉर्ड"
+
+#: includes/settings.php
 msgid "Monday"
 msgstr "सोमवार"
 
@@ -1207,11 +1212,6 @@ msgstr "मैक्स रिपोर्ट रिकॉर्ड्स"
 #: includes/settings.php
 msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
 msgstr "थ्रेशोल्ड आधारित चेतावनियों के लिए, वह अधिकतम संख्या क्या है जिसे आप रिपोर्ट में दिखाना चाहते हैं.  इसका उपयोग html लॉग और ईमेल के आकार को सीमित करने के लिए किया जाता है।"
-
-#: includes/settings.php
-#, php-format
-msgid "%d Records"
-msgstr "%d रिकॉर्ड"
 
 #: includes/settings.php
 msgid "Maximum Syslog Processing Processes"
@@ -2646,6 +2646,10 @@ msgstr "स्थिति कार्ड जोड़ें…"
 #: syslog.php
 msgid "Syslog Alert View"
 msgstr "Syslog अलर्ट दृश्य"
+
+#: syslog.php
+msgid "The search was not saved. The Cacti log shows the database error."
+msgstr ""
 
 #: syslog.php
 msgid "A valid saved search is required."
