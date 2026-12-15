@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-14 13:55-0500\n"
+"POT-Creation-Date: 2026-12-14 17:59-0500\n"
 "PO-Revision-Date: 2026-11-26 10:50+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Vietnamese <https://translate.cacti.net/projects/cacti/syslog/vi/>\n"
@@ -1106,6 +1106,11 @@ msgid "Reference"
 msgstr "Tham chiếu"
 
 #: includes/settings.php
+#, php-format
+msgid "%d Records"
+msgstr "%d bản ghi"
+
+#: includes/settings.php
 msgid "Monday"
 msgstr "Thứ hai"
 
@@ -1207,11 +1212,6 @@ msgstr "Số bản ghi báo cáo tối đa"
 #: includes/settings.php
 msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
 msgstr "Đối với cảnh báo dựa trên ngưỡng, số lượng tối đa bạn muốn hiển thị trong báo cáo là bao nhiêu. Tùy chọn này dùng để giới hạn kích thước của nhật ký HTML và email."
-
-#: includes/settings.php
-#, php-format
-msgid "%d Records"
-msgstr "%d bản ghi"
 
 #: includes/settings.php
 msgid "Maximum Syslog Processing Processes"
@@ -2646,6 +2646,10 @@ msgstr "Thêm thẻ trạng thái…"
 #: syslog.php
 msgid "Syslog Alert View"
 msgstr "Xem cảnh báo Syslog"
+
+#: syslog.php
+msgid "The search was not saved. The Cacti log shows the database error."
+msgstr ""
 
 #: syslog.php
 msgid "A valid saved search is required."
