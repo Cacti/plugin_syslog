@@ -1209,7 +1209,9 @@ msgid "Max Report Records"
 msgstr "Diiwaannada Warbixinta ee Ugu Badan"
 
 #: includes/settings.php
-msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+#, fuzzy
+#| msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+msgid "For Threshold and Individual Alerts, the maximum number of matching messages to show in the report.  This is used to limit the size of the html log and Email."
 msgstr "Digniinnada ku saleysan Xadka, waa maxay tirada ugu badan ee aad rabto in lagu muujiyo warbixinta.  Tani waxaa loo adeegsadaa in lagu xaddido cabbirka diiwaanka html iyo Iimayl-ka."
 
 #: includes/settings.php
@@ -2593,6 +2595,10 @@ msgstr "Waqti-calaamadaha millisekondhiga (TIMESTAMP(3)) waxaa lagu taageeraa oo
 #: setup.php
 msgid "Aria storage cannot be used when any Remote Data Collector option is enabled. Select InnoDB or disable all Remote Data Collector options."
 msgstr "Kaydinta Aria lama isticmaali karo marka ikhtiyaar kasta oo Ururiyaha Xogta Fog uu la hawlgeliyay yahay. Dooro InnoDB ama jooji dhammaan ikhtiyaarrada Ururiyaha Xogta Fog."
+
+#: setup.php
+msgid "Use Plugin Management to choose which Syslog data to remove."
+msgstr ""
 
 #: setup.php
 msgid "Top 10 Hosts"
