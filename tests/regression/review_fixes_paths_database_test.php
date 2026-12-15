@@ -281,6 +281,34 @@ try {
 		check(substr_count($html, 'ROW-') === $listed, "With the limit set to $limit all $listed matches are listed, listed " . substr_count($html, 'ROW-'));
 	}
 
+	// ---- Alarm times when PHP and the database session use other time zones -------
+	// Cacti sets the session's from the poller's; the PHP CLI often runs in UTC.
+	$php_zone = date_default_timezone_get();
+	date_default_timezone_set('UTC');
+	$pdo->exec("SET time_zone = '-05:00'");
+	$options['poller_interval'] = 60;
+	$pdo->exec("UPDATE syslog_alert SET repeat_alert = 5 WHERE name = 'per host asterisk'");
+
+	foreach ([1, 2] as $run) {
+		$pdo->exec('DELETE FROM syslog_alert_counts');
+		$pdo->exec('DELETE FROM syslog_threshold_state');
+		$pdo->exec('DELETE FROM syslog_threshold_messages');
+		$pdo->exec('UPDATE syslog_incoming SET status = 1');
+
+		if ($run === 1) {
+			$pdo->exec('DELETE FROM syslog_logs');
+		}
+
+		syslog_process_alerts($max);
+	}
+
+	$drift = (int) scalar("SELECT MAX(ABS(TIMESTAMPDIFF(SECOND, l.logtime, NOW()))) FROM syslog_logs l INNER JOIN syslog_alert a ON a.id = l.alert_id WHERE a.name = 'threshold limited'");
+	check($drift < 120, "A threshold alarm is stored at the time it fired, not $drift seconds away");
+	check((int) scalar("SELECT COUNT(*) FROM syslog_logs l INNER JOIN syslog_alert a ON a.id = l.alert_id WHERE a.name = 'per host asterisk'") === 1, 'A host rule that re-alerts after 5 minutes does not fire again on the next run');
+
+	$pdo->exec('SET time_zone = SYSTEM');
+	date_default_timezone_set($php_zone);
+
 	// ---- Owner columns at the boundary --------------------------------------------
 	$fifty = str_repeat('u', 50);
 	$pdo->exec("SET SESSION sql_mode = 'STRICT_ALL_TABLES'");

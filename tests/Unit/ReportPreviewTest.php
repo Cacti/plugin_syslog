@@ -78,9 +78,11 @@ it('processes Filter Builder reports with their bound values ahead of the time w
 
 	expect(syslog_process_reports())->toBe(['total_reports' => 1, 'sent_reports' => 0])
 		->and($queries)->toHaveCount(1)
-		->and($queries[0]['sql'])->toContain('AND logtime BETWEEN ? AND ?')
+		->and($queries[0]['sql'])->toContain('AND logtime BETWEEN FROM_UNIXTIME(?) AND FROM_UNIXTIME(?)')
 		->and($queries[0]['params'])->toHaveCount(3)
-		->and($queries[0]['params'][0])->toBe('%FLOWVIEW%');
+		->and($queries[0]['params'][0])->toBe('%FLOWVIEW%')
+		->and($queries[0]['params'][2] - $queries[0]['params'][1])->toBe(3600)
+		->and(abs($queries[0]['params'][2] - time()))->toBeLessThan(5);
 });
 
 it('compiles a Filter Builder report to bound SQL over the stored table', function () {
