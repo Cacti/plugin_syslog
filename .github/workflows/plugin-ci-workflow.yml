@@ -327,10 +327,7 @@ jobs:
         fi
 
     - name: Populate Syslog Test Data
-      run: |
-        sudo chmod +x ${{ github.workspace }}/cacti/plugins/syslog/tests/bin/populate_syslog_incoming.sh
-        cd ${{ github.workspace }}/cacti/plugins/syslog/tests/bin
-        sudo ./populate_syslog_incoming.sh
+      run: bash cacti/plugins/syslog/tests/bin/populate_syslog_incoming.sh
 
     - name: force Syslog Plugin Poller
       run: |
@@ -353,6 +350,9 @@ jobs:
           echo "The populated alert rule left no alert log row"
           exit 1
         fi
+
+    - name: Verify every retained and deleted fixture message
+      run: bash cacti/plugins/syslog/tests/bin/populate_syslog_incoming.sh --verify
 
     # Runs the real processor over queued messages and reads the results back.
     # The script removes its rows and restores cacti.log to its starting size.
