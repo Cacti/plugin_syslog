@@ -787,10 +787,10 @@ function syslog_launch_workers($phase, $slices, $run_id, $debug = false) {
  * @return (void)
  */
 function syslog_kill_workers() {
-	$processes = db_fetch_assoc("SELECT pid
+	$processes = syslog_read_on_primary(fn($connection) => db_fetch_assoc("SELECT pid
 		FROM processes
 		WHERE tasktype = 'syslog'
-		AND taskname = 'child'");
+		AND taskname = 'child'", true, $connection));
 
 	if (!is_array($processes) || !cacti_sizeof($processes)) {
 		return;

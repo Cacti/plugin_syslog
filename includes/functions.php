@@ -2743,9 +2743,9 @@ function syslog_aggregate_worker_stats($workers, $run_id = '', $phase = '') {
 	$resolved = 0;
 	$reported = [];
 
-	$rows = db_fetch_assoc("SELECT `name`, `value`
+	$rows = syslog_read_on_primary(fn($connection) => db_fetch_assoc("SELECT `name`, `value`
 		FROM settings
-		WHERE `name` LIKE 'stats_syslog_child_%'");
+		WHERE `name` LIKE 'stats_syslog_child_%'", true, $connection));
 
 	if (!is_array($rows)) {
 		$rows = [];
@@ -4081,6 +4081,41 @@ function syslog_workers_running() {
 }
 
 /**
+ * Run one of the master's reads of its workers' state on the primary database.
+ *
+ * A read/write splitting proxy answers a plain SELECT from a replica, which
+ * can miss a live worker's row or still show a finished one, so the master
+ * stopped waiting early or removed a live worker's row (#502). Such proxies
+ * keep the statements of a transaction on the primary, and a plain read in
+ * one takes no locks. If no transaction can start, the read runs as before.
+ *
+ * The transaction is started and committed on Cacti's connection through PDO,
+ * which is passed to the read. Cacti's db_commit_transaction() before 1.2.32
+ * commits only when the MariaDB variable @@in_transaction says so, which
+ * MySQL lacks, so it would leave the transaction open and the next read could
+ * not start one. A transaction the caller already holds is left to the caller.
+ *
+ * @param callable $read The read, given the connection to use.
+ *
+ * @return mixed What the read returns.
+ */
+function syslog_read_on_primary(callable $read) {
+	global $database_sessions, $database_default, $database_hostname, $database_port;
+
+	$connection = $database_sessions["$database_hostname:$database_port:$database_default"] ?? false;
+
+	if (!$connection instanceof PDO || $connection->inTransaction() || !$connection->beginTransaction()) {
+		return $read($connection);
+	}
+
+	try {
+		return $read($connection);
+	} finally {
+		$connection->commit();
+	}
+}
+
+/**
  * syslog_workers_running_ids - list the child numbers of the live worker
  * children registered in Cacti's process table, removing stale rows as
  * described for syslog_workers_running().
@@ -4088,10 +4123,10 @@ function syslog_workers_running() {
  * @return array<int> The child number of each live, registered worker
  */
 function syslog_workers_running_ids() {
-	$processes = db_fetch_assoc("SELECT pid, taskid
+	$processes = syslog_read_on_primary(fn($connection) => db_fetch_assoc("SELECT pid, taskid
 		FROM processes
 		WHERE tasktype = 'syslog'
-		AND taskname = 'child'");
+		AND taskname = 'child'", true, $connection));
 
 	if (!is_array($processes) || !cacti_sizeof($processes)) {
 		return [];
@@ -4133,9 +4168,9 @@ function syslog_workers_running_ids() {
  * @return array<int> The child number of each worker that reported
  */
 function syslog_workers_reported($run_id = '', $phase = '') {
-	$rows = db_fetch_assoc("SELECT `name`, `value`
+	$rows = syslog_read_on_primary(fn($connection) => db_fetch_assoc("SELECT `name`, `value`
 		FROM settings
-		WHERE `name` LIKE 'stats_syslog_child_%'");
+		WHERE `name` LIKE 'stats_syslog_child_%'", true, $connection));
 
 	$reported = [];
 
