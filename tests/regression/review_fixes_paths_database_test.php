@@ -392,6 +392,17 @@ try {
 	$run($import_alert, 'syslog_alert', [array_diff_key($alert, ['hash' => 1]) + ['name' => 'no hash']]);
 	check(table_count('syslog_alert') === 2, 'A file without a hash still imports a new rule');
 
+	// A hash longer than the column was cut on insert, so each import of the file added a copy.
+	foreach ([1, 2] as $import) {
+		$run($import_alert, 'syslog_alert', [array_merge($alert, ['hash' => str_repeat('e', 40), 'name' => 'long hash'])]);
+		$run($import_search, 'syslog_saved_searches', [['hash' => str_repeat('f', 40), 'name' => 'long hash', 'search' => 'message contains "x"', 'removal' => 1, 'grouping' => 0]]);
+	}
+
+	check((int) scalar("SELECT COUNT(*) FROM syslog_alert WHERE name = 'long hash'") === 1, 'A rule file with a 40 character hash imported twice keeps one rule');
+	check((int) scalar("SELECT COUNT(*) FROM syslog_saved_searches WHERE name = 'long hash'") === 1, 'A search file with a 40 character hash imported twice keeps one search');
+	$pdo->exec("DELETE FROM syslog_alert WHERE name = 'long hash'");
+	$pdo->exec("DELETE FROM syslog_saved_searches WHERE name = 'long hash'");
+
 	$search = ['name' => 'saved', 'search' => 'message contains "error"', 'removal' => 1, 'grouping' => 0];
 
 	$run($import_search, 'syslog_saved_searches', [$search]);
@@ -410,6 +421,22 @@ try {
 	$run($import_search, 'syslog_saved_searches', [], '{"version":1,"table":"syslog_saved_searches","templates":"x"}');
 	$run($import_search, 'syslog_saved_searches', [], '[]');
 	check((int) scalar('SELECT COUNT(*) FROM syslog_saved_searches') === 2, 'Empty and malformed search files import nothing');
+
+	// Rows an earlier version imported under a short hash that is not hex keep matching it.
+	$pdo->exec("UPDATE syslog_alert SET hash = 'legacy-hash' WHERE name = 'imported'");
+	$pdo->exec("UPDATE syslog_saved_searches SET hash = 'legacy-search' WHERE name = 'saved'");
+	$alert_id  = scalar("SELECT id FROM syslog_alert WHERE name = 'imported'");
+	$search_id = scalar("SELECT id FROM syslog_saved_searches WHERE name = 'saved'");
+
+	foreach (['first', 'second'] as $import) {
+		$run($import_alert, 'syslog_alert', [array_merge($alert, ['hash' => 'legacy-hash', 'message' => "legacy $import"])]);
+		$run($import_search, 'syslog_saved_searches', [array_merge($search, ['hash' => 'legacy-search', 'search' => "message contains \"legacy $import\""])]);
+	}
+
+	check(table_count('syslog_alert') === 2 && scalar('SELECT message FROM syslog_alert WHERE id = ?', [$alert_id]) === 'legacy second',
+		'An existing rule with a short hash is updated by each import of its file');
+	check((int) scalar('SELECT COUNT(*) FROM syslog_saved_searches') === 2 && scalar('SELECT search FROM syslog_saved_searches WHERE id = ?', [$search_id]) === 'message contains "legacy second"',
+		'An existing saved search with a short hash is updated by each import of its file');
 } catch (Throwable $error) {
 	$failures[] = $error->getMessage() . ' (' . basename($error->getFile()) . ':' . $error->getLine() . ')';
 } finally {

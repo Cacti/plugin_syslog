@@ -494,22 +494,7 @@ function syslog_saved_search_import() {
 				'date'      => $contents['date'] ?? time(),
 			];
 
-			if (isset($contents['hash']) && $contents['hash'] !== '') {
-				$save['hash'] = $contents['hash'];
-				$found        = syslog_db_fetch_cell_prepared("SELECT id
-					FROM $db.syslog_saved_searches
-					WHERE hash = ? AND is_global = 'on'",
-					[$contents['hash']]);
-
-				if (!empty($found)) {
-					$save['id'] = $found;
-				} else {
-					$save['id'] = 0;
-				}
-			} else {
-				$save['hash'] = generate_hash();
-				$save['id']   = 0;
-			}
+			[$save['hash'], $save['id']] = syslog_import_identity($contents['hash'] ?? '', "$db.syslog_saved_searches", " AND is_global = 'on'");
 
 			if ($save['name'] === '' || strlen($save['name']) > 128) {
 				$failed++;

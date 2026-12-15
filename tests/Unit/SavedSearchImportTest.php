@@ -55,3 +55,9 @@ it('rejects a saved search template whose search does not parse', function () {
 it('rejects a saved search template with an unknown record type or grouping', function ($removal, $grouping) {
 	expect(saved_search_import_run([['name' => 'Odd', 'search' => 'message contains "x"', 'removal' => $removal, 'grouping' => $grouping]]))->toBe([]);
 })->with([['abc', 0], [1, 7]]);
+
+it('stores an imported saved search hash that is not 32 hex characters under one that is', function () {
+	$saved = saved_search_import_run([['hash' => str_repeat('c', 40), 'name' => 'Errors', 'search' => 'message contains "error"', 'removal' => 1, 'grouping' => 0]]);
+
+	expect($saved[0]['hash'])->toBe(substr(hash('sha256', str_repeat('c', 40)), 0, 32));
+});
