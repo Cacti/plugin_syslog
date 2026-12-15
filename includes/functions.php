@@ -3017,7 +3017,9 @@ function syslog_partition_maintenance_record(bool $successful, array $recovery, 
  * 'syslog_partition_recover_limit' partitions per table per run are
  * created, so a large gap heals over several poller cycles instead of
  * issuing one long-running ALTER TABLE chain.  Retention pruning only
- * runs once the full future horizon exists again.
+ * runs once the full future horizon exists again.  A run that stops only at
+ * that limit is progress: it logs a NOTE and leaves maintenance unblocked,
+ * so the pipeline health stays up.
  *
  * @return int Number of rows removed by partition pruning.
  */
@@ -3065,18 +3067,23 @@ function syslog_partition_manage(): int {
 		$recovery2_removed = 0;
 	}
 
-	if ($recovery['stop_reason'] === '' && $recovery2['stop_reason'] === '') {
+	$recoveries = ['syslog' => $recovery, 'syslog_removed' => $recovery2];
+	$removed    = $recovery_removed + $recovery2_removed;
+	$stopped    = array_filter($recoveries, fn ($state) => $state['stop_reason'] !== '');
+	$failed     = array_filter($stopped, fn ($state) => !$state['limited']);
+
+	if (!$stopped) {
 		// All partitions for both tables are healthy; clear any block.
 		syslog_status_set('partition_maintenance_blocked', 0);
 		syslog_status_set('partition_maintenance_reason', '');
-		syslog_partition_maintenance_record(true, ['syslog' => $recovery, 'syslog_removed' => $recovery2], $recovery_removed + $recovery2_removed);
+		syslog_partition_maintenance_record(true, $recoveries, $removed);
 
-		return $recovery_removed + $recovery2_removed;
+		return $removed;
 	}
 
-	// Report the first blocking recovery for operator visibility.
-	$recovery_failed = $recovery['stop_reason'] !== '' ? $recovery : $recovery2;
-	$failed_table    = $recovery['stop_reason'] !== '' ? 'syslog' : 'syslog_removed';
+	// Report the first failed recovery, or else the first one still catching up.
+	$failed_table    = (string) array_key_first($failed ?: $stopped);
+	$recovery_failed = $recoveries[$failed_table];
 
 	$reason = sprintf(
 		'%s: %s; %s; %s',
@@ -3090,13 +3097,24 @@ function syslog_partition_manage(): int {
 		$reason .= '; ' . __('new records are accumulating in the dMaxValue safety partition', 'syslog');
 	}
 
+	// A gap larger than the per-run limit, as after an upgrade, is filled over the next runs: progress, not a fault.
+	if (!$failed) {
+		cacti_log("SYSLOG NOTE: Partition catch-up for '$failed_table' continues at the next run: $reason", false, 'SYSLOG');
+
+		syslog_status_set('partition_maintenance_blocked', 0);
+		syslog_status_set('partition_maintenance_reason', '');
+		syslog_partition_maintenance_record(false, $recoveries, $removed, $reason);
+
+		return $removed;
+	}
+
 	cacti_log("SYSLOG ERROR: Partition recovery for '$failed_table' stopped early: $reason", false, 'SYSLOG');
 
 	syslog_status_set('partition_maintenance_blocked', 1);
 	syslog_status_set('partition_maintenance_reason', $reason);
-	syslog_partition_maintenance_record(false, ['syslog' => $recovery, 'syslog_removed' => $recovery2], $recovery_removed + $recovery2_removed, $reason);
+	syslog_partition_maintenance_record(false, $recoveries, $removed, $reason);
 
-	return $recovery_removed + $recovery2_removed;
+	return $removed;
 }
 
 /**
@@ -3114,7 +3132,8 @@ function syslog_partition_manage(): int {
  * @param int    $ahead_days  Number of future days to maintain.
  * @param string $granularity The table's partitioning level, 'hour' or 'day'.
  *
- * @return array{created: int, missing: int, stop_reason: string, retention_deferred: bool, dmax_risk: bool}
+ * @return array{created: int, missing: int, stop_reason: string, retention_deferred: bool, limited: bool, dmax_risk: bool}
+ *         limited is true when the run stopped only at the per-run limit.
  *         Recovery telemetry: partitions created this run, the remaining
  *         gap, why the run stopped, whether retention was deferred, and
  *         whether writes landed in dMaxValue.
@@ -3135,6 +3154,7 @@ function syslog_partition_recover($table, $base_time, $ahead_days, $granularity 
 	$created      = 0;
 	$missing      = 0;
 	$stop         = '';
+	$limited      = false;
 	$dmax_risk    = false;
 	$period       = syslog_partition_periods()[$granularity] ?? 86400;
 	$steps        = intdiv((int) $ahead_days * 86400, $period);
@@ -3151,6 +3171,7 @@ function syslog_partition_recover($table, $base_time, $ahead_days, $granularity 
 			'missing'            => 0,
 			'stop_reason'        => '',
 			'retention_deferred' => false,
+			'limited'            => false,
 			'dmax_risk'          => false
 		];
 	}
@@ -3176,6 +3197,7 @@ function syslog_partition_recover($table, $base_time, $ahead_days, $granularity 
 		if ($created >= $limit) {
 			$missing = $need_ahead - $created;
 			$stop    = __('per run recovery limit reached', 'syslog');
+			$limited = true;
 
 			break;
 		}
@@ -3206,6 +3228,7 @@ function syslog_partition_recover($table, $base_time, $ahead_days, $granularity 
 		'missing'            => $missing,
 		'stop_reason'        => $stop,
 		'retention_deferred' => $stop !== '',
+		'limited'            => $limited,
 		'dmax_risk'          => $dmax_risk
 	];
 }
