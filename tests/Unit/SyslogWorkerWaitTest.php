@@ -298,48 +298,70 @@ it('wires the wait into both parallel phases of the master poller', function () 
 		throw new RuntimeException('A child registration failure must not exit silently');
 	}
 });
-it('reads the worker registry and statistics inside a transaction, so a read/write split proxy answers them from the primary (#502)', function () {
-	$calls = [];
+afterEach(function () {
+	unset($GLOBALS['database_sessions']);
+});
 
-	test_override('db_begin_transaction', function () use (&$calls) {
-		$calls[] = 'begin';
+/**
+ * Make $pdo Cacti's default connection and record, for each worker read,
+ * which table it read, whether it was given that connection and whether a
+ * transaction was open on it.
+ *
+ * @param PDO|null $pdo   Cacti's connection, or null for none
+ * @param array    $reads Filled with one [table, on the connection, in a transaction] per read
+ *
+ * @return void
+ */
+function syslog_primary_read_environment(?PDO $pdo, array &$reads) {
+	$GLOBALS['database_hostname'] = 'localhost';
+	$GLOBALS['database_port']     = 3306;
+	$GLOBALS['database_default']  = 'cacti';
+	$GLOBALS['database_sessions'] = $pdo === null ? [] : ['localhost:3306:cacti' => $pdo];
 
-		return true;
-	});
-	test_override('db_commit_transaction', function () use (&$calls) {
-		$calls[] = 'commit';
+	test_override('db_fetch_assoc', function ($sql, $log, $connection) use ($pdo, &$reads) {
+		$table   = str_contains($sql, 'FROM settings') ? 'settings' : 'processes';
+		$reads[] = [$table, $pdo !== null && $connection === $pdo, $pdo !== null && $pdo->inTransaction()];
 
-		return true;
-	});
-	test_override('db_fetch_assoc', function ($sql) use (&$calls) {
-		$from = str_contains($sql, 'FROM settings') ? 'settings' : 'processes';
-
-		$calls[] = $from;
-
-		return $from === 'settings'
+		return $table === 'settings'
 			? [['name' => 'stats_syslog_child_2', 'value' => '{}']]
 			: [['pid' => 201, 'taskid' => 1]];
 	});
+}
 
-	expect(syslog_workers_running_ids())->toBe([1])
-		->and(syslog_workers_reported())->toBe([2])
+it('reads the worker registry and statistics in a transaction of their own on Cacti\'s connection, so a read/write split proxy answers them from the primary (#502)', function () {
+	$pdo   = new PDO('sqlite::memory:');
+	$reads = [];
+
+	syslog_primary_read_environment($pdo, $reads);
+
+	// syslog_workers_accounted() reads the registry and the statistics back to back.
+	expect(syslog_workers_accounted(2))->toBe(2)
 		->and(syslog_aggregate_worker_stats(2)['success'])->toBeFalse()
-		->and($calls)->toBe(['begin', 'processes', 'commit', 'begin', 'settings', 'commit', 'begin', 'settings', 'commit']);
+		->and($reads)->toBe([['processes', true, true], ['settings', true, true], ['settings', true, true]])
+		->and($pdo->inTransaction())->toBeFalse();
 });
 
-it('still reads the worker registry when no transaction can start', function () {
-	$calls = [];
+it('leaves a transaction the caller holds open for the caller (#502)', function () {
+	$pdo   = new PDO('sqlite::memory:');
+	$reads = [];
 
-	test_override('db_begin_transaction', fn() => false);
-	test_override('db_commit_transaction', function () use (&$calls) {
-		$calls[] = 'commit';
+	syslog_primary_read_environment($pdo, $reads);
+	$pdo->beginTransaction();
 
-		return true;
-	});
-	test_override('db_fetch_assoc', fn() => [['pid' => 201, 'taskid' => 3]]);
+	expect(syslog_workers_running_ids())->toBe([1])
+		->and($reads)->toBe([['processes', true, true]])
+		->and($pdo->inTransaction())->toBeTrue();
 
-	expect(syslog_workers_running_ids())->toBe([3])
-		->and($calls)->toBe([]);
+	$pdo->rollBack();
+});
+
+it('still reads the worker registry when Cacti has no connection to start a transaction on', function () {
+	$reads = [];
+
+	syslog_primary_read_environment(null, $reads);
+
+	expect(syslog_workers_running_ids())->toBe([1])
+		->and($reads)->toBe([['processes', false, false]]);
 });
 
 it('reads the workers to stop on shutdown inside a transaction (#502)', function () {
@@ -347,5 +369,5 @@ it('reads the workers to stop on shutdown inside a transaction (#502)', function
 	$start   = strpos($process, 'function syslog_kill_workers()');
 
 	expect($start)->not->toBeFalse()
-		->and(substr($process, $start, 300))->toContain('syslog_read_on_primary(fn() => db_fetch_assoc("SELECT pid');
+		->and(substr($process, $start, 300))->toContain('syslog_read_on_primary(fn($connection) => db_fetch_assoc("SELECT pid');
 });

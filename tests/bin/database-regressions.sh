@@ -5,7 +5,7 @@
 set -e
 
 for test in threshold_recovery quality_must_fix incoming_preservation transfer_dst_range \
-	partition_rebuild review_fixes review_fixes_paths rule_preview_history task_lock; do
+	partition_rebuild review_fixes review_fixes_paths rule_preview_history task_lock worker_read_primary; do
 	php "tests/regression/${test}_database_test.php"
 done
 

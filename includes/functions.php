@@ -2743,9 +2743,9 @@ function syslog_aggregate_worker_stats($workers, $run_id = '', $phase = '') {
 	$resolved = 0;
 	$reported = [];
 
-	$rows = syslog_read_on_primary(fn() => db_fetch_assoc("SELECT `name`, `value`
+	$rows = syslog_read_on_primary(fn($connection) => db_fetch_assoc("SELECT `name`, `value`
 		FROM settings
-		WHERE `name` LIKE 'stats_syslog_child_%'"));
+		WHERE `name` LIKE 'stats_syslog_child_%'", true, $connection));
 
 	if (!is_array($rows)) {
 		$rows = [];
@@ -4089,19 +4089,29 @@ function syslog_workers_running() {
  * keep the statements of a transaction on the primary, and a plain read in
  * one takes no locks. If no transaction can start, the read runs as before.
  *
- * @param callable $read The read.
+ * The transaction is started and committed on Cacti's connection through PDO,
+ * which is passed to the read. Cacti's db_commit_transaction() before 1.2.32
+ * commits only when the MariaDB variable @@in_transaction says so, which
+ * MySQL lacks, so it would leave the transaction open and the next read could
+ * not start one. A transaction the caller already holds is left to the caller.
+ *
+ * @param callable $read The read, given the connection to use.
  *
  * @return mixed What the read returns.
  */
 function syslog_read_on_primary(callable $read) {
-	if (!db_begin_transaction()) {
-		return $read();
+	global $database_sessions, $database_default, $database_hostname, $database_port;
+
+	$connection = $database_sessions["$database_hostname:$database_port:$database_default"] ?? false;
+
+	if (!$connection instanceof PDO || $connection->inTransaction() || !$connection->beginTransaction()) {
+		return $read($connection);
 	}
 
 	try {
-		return $read();
+		return $read($connection);
 	} finally {
-		db_commit_transaction();
+		$connection->commit();
 	}
 }
 
@@ -4113,10 +4123,10 @@ function syslog_read_on_primary(callable $read) {
  * @return array<int> The child number of each live, registered worker
  */
 function syslog_workers_running_ids() {
-	$processes = syslog_read_on_primary(fn() => db_fetch_assoc("SELECT pid, taskid
+	$processes = syslog_read_on_primary(fn($connection) => db_fetch_assoc("SELECT pid, taskid
 		FROM processes
 		WHERE tasktype = 'syslog'
-		AND taskname = 'child'"));
+		AND taskname = 'child'", true, $connection));
 
 	if (!is_array($processes) || !cacti_sizeof($processes)) {
 		return [];
@@ -4158,9 +4168,9 @@ function syslog_workers_running_ids() {
  * @return array<int> The child number of each worker that reported
  */
 function syslog_workers_reported($run_id = '', $phase = '') {
-	$rows = syslog_read_on_primary(fn() => db_fetch_assoc("SELECT `name`, `value`
+	$rows = syslog_read_on_primary(fn($connection) => db_fetch_assoc("SELECT `name`, `value`
 		FROM settings
-		WHERE `name` LIKE 'stats_syslog_child_%'"));
+		WHERE `name` LIKE 'stats_syslog_child_%'", true, $connection));
 
 	$reported = [];
 
