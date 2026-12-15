@@ -8,7 +8,9 @@
 */
 
 /*
- * Threshold alerts list at most the configured number of messages.
+ * Threshold and Individual alerts list at most the configured number of
+ * messages, and an Individual alert on a System level rule lists every match
+ * and names each host.
  */
 
 afterEach(function () {
@@ -42,7 +44,7 @@ function row_limit_rule(int $id, string $message, int $level = 0): array {
 }
 
 
-it('limits threshold alert detail rows to the configured maximum', function () {
+it('limits alert detail rows to the configured maximum', function (int $method) {
 	row_limit_setup();
 
 	test_override('read_config_option', static fn($key) => ['syslog_html' => 'on', 'syslog_maxrecords' => 2][$key] ?? '');
@@ -63,15 +65,79 @@ it('limits threshold alert detail rows to the configured maximum', function () {
 		return 1;
 	});
 
-	$rule = row_limit_rule(35, 'error');
+	$rule = ['method' => $method] + row_limit_rule(35, 'error');
 
 	$rule['num'] = 2;
 
-	expect(syslog_process_alert($rule, 'SELECT * FROM syslog_incoming', [], 4))->toBe(1);
+	expect(syslog_process_alert($rule, 'SELECT * FROM syslog_incoming', [], $method === 1 ? 4 : 0))->toBe(1);
 
-	expect($saved[0]['html'])->toContain('hosta', 'hostb')
+	expect($saved[0]['html'])->toContain('hosta')
+		->toContain('hostb')
 		->not->toContain('hostc')
 		->not->toContain('hostd');
+})->with(['threshold' => [1], 'individual' => [0]]);
+
+it('lists every match of an Individual System level rule and names each host', function () {
+	row_limit_setup();
+	test_override('read_config_option', static fn($key) => ['syslog_html' => 'on'][$key] ?? '');
+
+	$rows = [];
+
+	foreach (['hosta', 'hostb', 'hosta', 'hostc'] as $index => $host) {
+		$rows[] = ['seq' => $index + 1, 'host' => $host, 'message' => "error $index", 'logtime' => '2026-01-01 00:00:00', 'priority_id' => 3, 'facility_id' => 1];
+	}
+
+	test_override('syslog_db_fetch_assoc_prepared', static fn() => $rows);
+
+	$saved = $logs = $hooks = $texts = [];
+
+	test_override('sql_save', function ($row) use (&$saved) {
+		$saved[] = $row;
+
+		return 1;
+	});
+	test_override('cacti_log', function ($message) use (&$logs) {
+		$logs[] = $message;
+	});
+	test_override('api_plugin_hook_function', function ($name, $value) use (&$hooks) {
+		if ($name === 'syslog_update_hostsalarm') {
+			$hooks[] = $value['host'];
+		}
+
+		return $value;
+	});
+	test_override('mailer', function (...$args) use (&$texts) {
+		$texts[] = $args[7];
+
+		return '';
+	});
+
+	$rule = ['method' => 0, 'email' => 'sms@5550100'] + row_limit_rule(39, 'error');
+
+	expect(syslog_process_alert($rule, 'SELECT * FROM syslog_incoming', [], 0))->toBe(1)
+		->and($saved)->toHaveCount(1)
+		->and($saved[0]['html'])->toContain('error 0')->toContain('error 1')->toContain('error 2')->toContain('error 3')
+		->and($saved[0]['host'])->toBe('hostc')
+		->and($hooks)->toBe(['hosta', 'hostb', 'hostc'])
+		->and(preg_grep("/Triggered on Hosts 'hosta, hostb, hostc'/", $logs))->toHaveCount(1)
+		->and($texts)->toHaveCount(1)
+		->and($texts[0])->toContain('Host:hosta, hostb, hostc');
+});
+
+it('names up to five hosts and counts the rest, and one host as before', function () {
+	row_limit_setup();
+
+	$logs = [];
+	test_override('cacti_log', function ($message) use (&$logs) {
+		$logs[] = $message;
+	});
+
+	test_override('sql_save', static fn() => 1);
+
+	syslog_log_alert(40, 'Rule 40', 3, ['seq' => 7, 'host' => 'hosta', 'message' => 'error', 'logtime' => '2026-01-01 00:00:00', 'priority_id' => 3, 'facility_id' => 1]);
+
+	expect(syslog_alarm_host_names(['h1', 'h2', 'h1', 'h3', 'h4', 'h5', 'h6', 'h7']))->toBe('h1, h2, h3, h4, h5 (+2)')
+		->and($logs)->toBe(["WARNING: The Syslog Alert 'Rule 40' with Severity 'Error', has been Triggered on Host 'hosta', and Sequence '1'"]);
 });
 
 /*
