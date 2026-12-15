@@ -1515,6 +1515,43 @@ function syslog_rule_change_allowed(string $table, $id, array $save): bool {
 }
 
 /**
+ * The hash an imported object is stored and matched under. A hash that fits
+ * the 32 character hash columns is kept as it is, so a row an earlier import
+ * stored under it still matches. A longer one, which the column would cut,
+ * maps to the first 32 hex characters of its sha256, the same on every
+ * import, so importing the file again updates the object instead of adding
+ * a copy.
+ *
+ * @param mixed $hash The hash in the import file.
+ *
+ * @return string The hash, or an empty string when there is none.
+ */
+function syslog_import_hash($hash): string {
+	$hash = is_scalar($hash) ? (string) $hash : '';
+
+	return mb_strlen($hash) <= 32 ? $hash : substr(hash('sha256', $hash), 0, 32);
+}
+
+/**
+ * The hash a saved search or dashboard import is stored under, and the row it updates.
+ *
+ * @param mixed  $hash  The hash in the import file; a file without one gets a new hash.
+ * @param string $table The table, with its database.
+ * @param string $and   A fixed extra condition on the matching row.
+ *
+ * @return array{0: string, 1: int} The hash and the id of the matching row, or 0 to add one.
+ */
+function syslog_import_identity($hash, string $table, string $and = ''): array {
+	$hash = syslog_import_hash($hash);
+
+	if ($hash === '') {
+		return [generate_hash(), 0];
+	}
+
+	return [$hash, (int) syslog_db_fetch_cell_prepared("SELECT id FROM $table WHERE hash = ?$and", [$hash])];
+}
+
+/**
  * Map one imported rule to the row to save. The row to update is chosen by
  * hash, never by an id in the file; other elements are kept when they name a
  * column of the table.
@@ -1529,8 +1566,8 @@ function syslog_rule_import_row(string $table, $contents): array {
 
 	foreach (is_array($contents) ? $contents : [] as $name => $value) {
 		if ($name === 'hash') {
-			$save['hash'] = $value;
-			$save['id']   = (int) syslog_db_fetch_cell_prepared("SELECT id FROM $table WHERE hash = ?", [$value]);
+			$save['hash'] = syslog_import_hash($value);
+			$save['id']   = $save['hash'] === '' ? 0 : (int) syslog_db_fetch_cell_prepared("SELECT id FROM $table WHERE hash = ?", [$save['hash']]);
 		} elseif ($name !== 'id' && syslog_db_column_exists($table, $name)) {
 			$save[$name] = $value;
 		}

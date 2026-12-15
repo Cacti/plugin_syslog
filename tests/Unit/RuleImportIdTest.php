@@ -76,3 +76,55 @@ it('inserts an imported rule without a hash as a new row', function () {
 		->and($saved[0]['id'])->toBe(0)
 		->and($saved[0]['name'])->toBe('No hash');
 });
+
+it('matches an existing rule whose hash fits the column, as before, on every import', function () {
+	$saved = rule_import_id_run('syslog_removal.php', 'removal_import', json_encode(['version' => 1, 'table' => 'syslog_remove', 'templates' => [
+		['hash' => 'known-hash', 'name' => 'First', 'type' => 'messagec', 'message' => 'noise', 'method' => 'del'],
+		['hash' => 'known-hash', 'name' => 'Second', 'type' => 'messagec', 'message' => 'noise', 'method' => 'del'],
+	]]));
+
+	expect(array_column($saved, 'id'))->toBe([9, 9])
+		->and(array_column($saved, 'hash'))->toBe(['known-hash', 'known-hash']);
+});
+
+it('stores and matches an imported hash longer than the column under one that fits', function ($hash) {
+	syslog_load_plugin_source('includes/functions.php');
+
+	$stored = [];
+	test_override('syslog_db_column_exists', static fn() => true);
+	test_override('syslog_db_fetch_cell_prepared', function ($sql, $params) use (&$stored) {
+		return $stored[$params[0]] ?? false;
+	});
+
+	// The second import of the same file finds the rule the first one stored.
+	$first = syslog_rule_import_row('syslog_alert', ['hash' => $hash, 'name' => 'Imported']);
+	$stored[$first['hash']] = 9;
+	$second = syslog_rule_import_row('syslog_alert', ['hash' => $hash, 'name' => 'Imported']);
+
+	expect($first['id'])->toBe(0)
+		->and($first['hash'])->toBe(substr(hash('sha256', (string) $hash), 0, 32))
+		->and($second['id'])->toBe(9)
+		->and($second['hash'])->toBe($first['hash']);
+})->with([
+	'40 hex characters' => [str_repeat('ab', 20)],
+	'a long name'       => ['ssh brute force rule from the shared library'],
+	'33 characters'     => [str_repeat('n', 33)],
+]);
+
+it('keeps a hash of up to 32 characters and looks up no rule for a missing one', function () {
+	syslog_load_plugin_source('includes/functions.php');
+
+	$lookups = 0;
+	test_override('syslog_db_column_exists', static fn() => true);
+	test_override('syslog_db_fetch_cell_prepared', function () use (&$lookups) {
+		$lookups++;
+
+		return false;
+	});
+
+	expect(syslog_import_hash(str_repeat('é', 32)))->toBe(str_repeat('é', 32))
+		->and(syslog_import_hash(12345))->toBe('12345')
+		->and(syslog_rule_import_row('syslog_remove', ['hash' => [], 'name' => 'Empty element'])['hash'])->toBe('')
+		->and(syslog_rule_import_row('syslog_remove', ['hash' => '', 'name' => 'Blank'])['id'])->toBe(0)
+		->and($lookups)->toBe(0);
+});

@@ -24,7 +24,7 @@ function syslog_get_import_xml_payload($url) { return $GLOBALS['payload']; }
 function syslog_db_fetch_row_prepared(...$args) { return $GLOBALS['fixture']; }
 function syslog_dashboard_panels($id) { return $GLOBALS['panels']; }
 function syslog_fetch_item_shares(...$args) { return ['users' => [['id' => 7]], 'groups' => [['id' => 8]]]; }
-function syslog_db_fetch_cell_prepared(...$args) { return $GLOBALS['existing_id']; }
+require_once __DIR__ . '/support/import_lookup_stub.php';
 function syslog_db_column_exists(...$args) { return true; }
 function syslog_sql_save($save, $table, $key) { $GLOBALS['saved'] = $save; return $save['id'] ?: 12; }
 function syslog_save_item_shares($kind, $id, $users, $groups) { $GLOBALS['shares'] = [$users, $groups]; }
