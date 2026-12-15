@@ -64,6 +64,21 @@ it('does not let an imported file choose the row id', function () {
 		->and((int) $saved[0]['id'])->toBe(9);
 });
 
+it('stamps an imported alert with the import time and the importing user', function () {
+	$_SESSION['sess_user_id'] = 7;
+	test_override('get_username', static fn($id) => $id === 7 ? 'importer' : 'wrong user');
+
+	$before = time();
+	$saved  = alert_import_run([[
+		'hash' => 'known-hash', 'name' => 'Imported', 'severity' => 3, 'method' => 0,
+		'type' => 'messagec', 'message' => 'error', 'user' => 'exporter', 'date' => 12345,
+	]]);
+
+	expect($saved)->toHaveCount(1)
+		->and($saved[0]['user'])->toBe('importer')
+		->and($saved[0]['date'])->toBeGreaterThanOrEqual($before)->toBeLessThanOrEqual(time());
+});
+
 it('rejects an imported alert whose query does not run', function () {
 	$saved = alert_import_run([[
 		'name' => 'Broken', 'severity' => 3, 'method' => 0, 'type' => 'sql', 'message' => 'message LIKE (',

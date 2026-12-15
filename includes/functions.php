@@ -1554,7 +1554,8 @@ function syslog_import_identity($hash, string $table, string $and = ''): array {
 /**
  * Map one imported rule to the row to save. The row to update is chosen by
  * hash, never by an id in the file; other elements are kept when they name a
- * column of the table.
+ * column of the table. Like a save from the edit form, the row records the
+ * time of the import and the importing user, not the date and user in the file.
  *
  * @param string $table    syslog_alert, syslog_remove or syslog_reports.
  * @param mixed  $contents One imported rule.
@@ -1572,6 +1573,9 @@ function syslog_rule_import_row(string $table, $contents): array {
 			$save[$name] = $value;
 		}
 	}
+
+	$save['date'] = time();
+	$save['user'] = get_username($_SESSION['sess_user_id'] ?? 0);
 
 	return $save;
 }
