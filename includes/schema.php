@@ -885,7 +885,7 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 		timespan int(16) NOT NULL default '0',
 		timepart int(10) unsigned NOT NULL default '0',
 		lastsent int(16) NOT NULL default '0',
-		body varchar(8192) NOT NULL default '0',
+		body varchar(8192) NOT NULL default '',
 		message TEXT default NULL,
 		`user` varchar(50) NOT NULL default '',
 		`date` int(16) NOT NULL default '0',
@@ -896,7 +896,7 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 		ENGINE=InnoDB
 		ROW_FORMAT=Dynamic");
 	syslog_db_update_table('syslog_reports', [
-		'columns' => [['name' => 'body', 'type' => 'varchar(8192)', 'NULL' => false, 'default' => '0', 'after' => 'lastsent']],
+		'columns' => [['name' => 'body', 'type' => 'varchar(8192)', 'NULL' => false, 'default' => '', 'after' => 'lastsent']],
 		'primary' => ['id']
 	], false, true, $syslog_cnn);
 
