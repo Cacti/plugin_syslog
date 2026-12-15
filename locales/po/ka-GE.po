@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-14 13:55-0500\n"
+"POT-Creation-Date: 2026-12-14 17:59-0500\n"
 "PO-Revision-Date: 2026-12-14 17:38+0000\n"
 "Last-Translator: Ekaterine papava <papava.e@gtu.ge>\n"
 "Language-Team: Georgian <https://translate.cacti.net/projects/cacti/syslog/ka/>\n"
@@ -1095,6 +1095,11 @@ msgid "Reference"
 msgstr "მითითება"
 
 #: includes/settings.php
+#, php-format
+msgid "%d Records"
+msgstr "%d ჩანაწერი"
+
+#: includes/settings.php
 msgid "Monday"
 msgstr "ორშაბათი"
 
@@ -1196,11 +1201,6 @@ msgstr "მაქს. ანგარიშის ჩანაწერები
 #: includes/settings.php
 msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
 msgstr "ზღვარზე დაფუძნებული გაფრთხილებებისთვის, რა მაქსიმალური რაოდენობის ჩვენება გსურთ ანგარიშში. ეს გამოიყენება HTML ჟურნალისა და ელფოსტის ზომის შესაზღუდად."
-
-#: includes/settings.php
-#, php-format
-msgid "%d Records"
-msgstr "%d ჩანაწერი"
 
 #: includes/settings.php
 msgid "Maximum Syslog Processing Processes"
@@ -2635,6 +2635,10 @@ msgstr "სტატუსის ბარათის დამატება�
 #: syslog.php
 msgid "Syslog Alert View"
 msgstr "განგაშის გარეგნობა Syslog-სი"
+
+#: syslog.php
+msgid "The search was not saved. The Cacti log shows the database error."
+msgstr ""
 
 #: syslog.php
 msgid "A valid saved search is required."
