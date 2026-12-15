@@ -7730,11 +7730,11 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 						AND replication_source_event_id IS NULL',
 						[$alert['id'], $date, $hostname]);
 				} else {
+					// System alarms store a matching host or 'N/A'. Any local alarm for the rule counts.
 					$found = syslog_db_fetch_cell_prepared('SELECT COUNT(*)
 						FROM syslog_logs
 						WHERE alert_id = ?
 						AND logtime > ?
-						AND host = "system"
 						AND replication_source_event_id IS NULL',
 						[$alert['id'], $date]);
 				}

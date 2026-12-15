@@ -182,6 +182,25 @@ try {
 
 	live_check(array_column($fired, 'name') === ['live-test good immediate', 'live-test good per host'], 'Both valid rules fire and neither invalid rule does, fired: ' . implode(', ', array_column($fired, 'name')));
 
+	// ---- Re-alert cycles follow the reporting level, even when hosts change -----
+	live_cleanup();
+	live_rule('syslog_alert', ['live-test individual', 'messagec', 'LIVE-REPEAT', 0, 0, '']);
+	live_rule('syslog_alert', ['live-test threshold', 'messagec', 'LIVE-REPEAT', 1, 0, '']);
+	live_rule('syslog_alert', ['live-test device', 'messagec', 'LIVE-REPEAT', 0, 1, '']);
+	syslog_db_execute("UPDATE syslog_alert SET repeat_alert = 5 WHERE user = 'live-test'");
+
+	foreach (['live-test-a', 'live-test-b'] as $host) {
+		live_message($host, 'live-test-app', 'LIVE-REPEAT');
+		live_check(live_process($work) === 0, "The processor exits cleanly for $host");
+	}
+
+	$counts = syslog_db_fetch_assoc("SELECT a.name, COUNT(*) AS alarms
+		FROM syslog_logs l INNER JOIN syslog_alert a ON a.id = l.alert_id
+		WHERE a.user = 'live-test' GROUP BY a.name ORDER BY a.name");
+	live_check(array_map('intval', array_column($counts, 'alarms', 'name')) === [
+		'live-test device' => 2, 'live-test individual' => 1, 'live-test threshold' => 1,
+	], 'A second host triggers only the Device rule during the re-alert cycle');
+
 	// ---- An alert fires once when its transfer fails and is retried -------------
 	live_cleanup();
 	live_rule('syslog_alert', ['live-test once', 'messagec', 'LIVE-ONCE', 0, 0, '']);

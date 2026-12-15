@@ -6,6 +6,7 @@
 
 --- develop ---
 
+* issue#589: Honor the Re-Alert Cycle for System rules when an alarm records a device name or several devices match
 * issue: Direct CLI users to Plugin Management to choose which Syslog data to remove. The CLI previously tried to display the web advisor and crashed.
 * issue#550: A Remote Data Collector now delivers to the Main Data Collector database set by the `$syslog_replication_main_db_*` settings in the Syslog plugin's config.php; they were ignored, and received messages went to the Cacti database instead
 * issue: Plain-text Syslog alert and report emails no longer fail on Cacti 1.3, whose mailer() takes its headers as an array
