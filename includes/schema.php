@@ -798,7 +798,7 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 		`repeat_alert` int(10) unsigned NOT NULL default '0',
 		`cooldown_minutes` int(10) NOT NULL default '-1',
 		`deduplication_minutes` int(10) NOT NULL default '-1',
-		`suppression_schedule` text NOT NULL,
+		`suppression_schedule` text default NULL,
 		`maintenance_mode` varchar(16) NOT NULL default 'inherit',
 		`maintenance_days` varchar(32) NOT NULL default '1,2,3,4,5',
 		`maintenance_start` char(5) NOT NULL default '00:00',

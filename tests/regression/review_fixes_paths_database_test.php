@@ -314,7 +314,17 @@ try {
 	$pdo->exec("SET SESSION sql_mode = 'STRICT_ALL_TABLES'");
 	reset_rules_and_data($pdo);
 
-	foreach (['syslog_alert' => 'INSERT INTO syslog_alert (name, type, message, method, user, suppression_schedule) VALUES (\'o\', \'messagec\', \'x\', 0, ?, \'\')',
+	// Scripts written for 4.x seed rules without the columns 5.x added.
+	try {
+		$pdo->exec("INSERT INTO syslog_alert (name, type, message, method, user) VALUES ('4.x seed', 'messagec', 'x', 0, 'u')");
+		check(scalar("SELECT suppression_schedule FROM syslog_alert WHERE name = '4.x seed'") === null, 'A strict-mode alert insert without suppression_schedule stores NULL');
+	} catch (PDOException $error) {
+		check(false, 'A strict-mode alert insert without suppression_schedule failed: ' . $error->getMessage());
+	}
+
+	reset_rules_and_data($pdo);
+
+	foreach (['syslog_alert' => 'INSERT INTO syslog_alert (name, type, message, method, user) VALUES (\'o\', \'messagec\', \'x\', 0, ?)',
 		'syslog_remove' => 'INSERT INTO syslog_remove (name, type, message, method, user) VALUES (\'o\', \'messagec\', \'x\', \'del\', ?)',
 		'syslog_reports' => 'INSERT INTO syslog_reports (name, type, message, user) VALUES (\'o\', \'messagec\', \'x\', ?)',
 		'syslog_device_rule' => 'INSERT INTO syslog_device_rule (host, user) VALUES (\'h\', ?)'] as $table => $sql) {
