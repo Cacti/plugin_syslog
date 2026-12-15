@@ -1209,7 +1209,9 @@ msgid "Max Report Records"
 msgstr "Mafi Yawan Bayanan Rahoto"
 
 #: includes/settings.php
-msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+#, fuzzy
+#| msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+msgid "For Threshold and Individual Alerts, the maximum number of matching messages to show in the report.  This is used to limit the size of the html log and Email."
 msgstr "Don Faɗakarwa masu tushen Iyaka, menene mafi girman lambar da kake son nunawa a cikin rahoton.  Ana amfani da wannan don iyakance girman rajistar HTML da Imel."
 
 #: includes/settings.php
@@ -2593,6 +2595,10 @@ msgstr "Ana goyan bayan tambarin lokaci na milisakan (TIMESTAMP(3)) ne kawai aka
 #: setup.php
 msgid "Aria storage cannot be used when any Remote Data Collector option is enabled. Select InnoDB or disable all Remote Data Collector options."
 msgstr "Ba za a iya amfani da ma'ajiyar Aria ba lokacin da aka kunna wani zaɓin Mai Tattara Bayanai na Nesa. Zaɓi InnoDB ko kashe duk zaɓuɓɓukan Mai Tattara Bayanai na Nesa."
+
+#: setup.php
+msgid "Use Plugin Management to choose which Syslog data to remove."
+msgstr ""
 
 #: setup.php
 msgid "Top 10 Hosts"
