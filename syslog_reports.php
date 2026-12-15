@@ -999,7 +999,7 @@ function import(): void {
 
 	form_hidden_box('save_component_import', '1', '');
 
-	form_save_button('', 'import');
+	form_save_button('', 'import', 'id', false);
 }
 
 /**
@@ -1012,7 +1012,7 @@ function report_import(): void {
 		die(__('Permission denied.', 'syslog'));
 	}
 
-	$xml_data = syslog_get_import_xml_payload('syslog_reports.php?header=false');
+	$xml_data = syslog_get_import_xml_payload('syslog_reports.php');
 
 	// obtain debug information if it's set
 	$xml_array = xml2array($xml_data);
