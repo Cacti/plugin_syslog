@@ -1210,7 +1210,9 @@ msgid "Max Report Records"
 msgstr "Максимален отчет"
 
 #: includes/settings.php
-msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+#, fuzzy
+#| msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+msgid "For Threshold and Individual Alerts, the maximum number of matching messages to show in the report.  This is used to limit the size of the html log and Email."
 msgstr "За сигнали, базирани на прагове, какъв е максималният брой, който искате да покажете в отчета.  Това се използва за ограничаване на размера на html регистрационния файл и имейла."
 
 #: includes/settings.php
@@ -2594,6 +2596,10 @@ msgstr "Времевите отпечатъци с точност до мили�
 #: setup.php
 msgid "Aria storage cannot be used when any Remote Data Collector option is enabled. Select InnoDB or disable all Remote Data Collector options."
 msgstr "Хранилището Aria не може да се използва, когато е активирана опция за отдалечен събирач на данни. Изберете InnoDB или деактивирайте всички опции за отдалечен събирач на данни."
+
+#: setup.php
+msgid "Use Plugin Management to choose which Syslog data to remove."
+msgstr ""
 
 #: setup.php
 msgid "Top 10 Hosts"
