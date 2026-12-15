@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-14 13:55-0500\n"
+"POT-Creation-Date: 2026-12-14 17:59-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Hausa\n"
@@ -1105,6 +1105,11 @@ msgid "Reference"
 msgstr "Madogara"
 
 #: includes/settings.php
+#, php-format
+msgid "%d Records"
+msgstr "Rikodai %d"
+
+#: includes/settings.php
 msgid "Monday"
 msgstr "Litinin"
 
@@ -1206,11 +1211,6 @@ msgstr "Mafi Yawan Bayanan Rahoto"
 #: includes/settings.php
 msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
 msgstr "Don Faɗakarwa masu tushen Iyaka, menene mafi girman lambar da kake son nunawa a cikin rahoton.  Ana amfani da wannan don iyakance girman rajistar HTML da Imel."
-
-#: includes/settings.php
-#, php-format
-msgid "%d Records"
-msgstr "Rikodai %d"
 
 #: includes/settings.php
 msgid "Maximum Syslog Processing Processes"
@@ -2645,6 +2645,10 @@ msgstr "Ƙara katin matsayi…"
 #: syslog.php
 msgid "Syslog Alert View"
 msgstr "Duba Faɗakarwar Syslog"
+
+#: syslog.php
+msgid "The search was not saved. The Cacti log shows the database error."
+msgstr ""
 
 #: syslog.php
 msgid "A valid saved search is required."
