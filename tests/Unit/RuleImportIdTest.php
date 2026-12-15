@@ -128,3 +128,27 @@ it('keeps a hash of up to 32 characters and looks up no rule for a missing one',
 		->and(syslog_rule_import_row('syslog_remove', ['hash' => '', 'name' => 'Blank'])['id'])->toBe(0)
 		->and($lookups)->toBe(0);
 });
+
+it('stamps an imported rule with the import time and the importing user', function (string $file, string $function, string $payload) {
+	if (!function_exists('xml2array')) {
+		function xml2array($xml) {
+			return json_decode(json_encode(simplexml_load_string($xml)), true);
+		}
+	}
+
+	$_SESSION['sess_user_id'] = 7;
+	test_override('get_username', static fn($id) => $id === 7 ? 'importer' : 'wrong user');
+
+	$before = time();
+	$saved  = rule_import_id_run($file, $function, $payload);
+
+	expect($saved)->toHaveCount(1)
+		->and($saved[0]['user'])->toBe('importer')
+		->and($saved[0]['date'])->toBeGreaterThanOrEqual($before)->toBeLessThanOrEqual(time());
+})->with([
+	'removal rule' => ['syslog_removal.php', 'removal_import', json_encode(['version' => 1, 'table' => 'syslog_remove', 'templates' => [[
+		'name' => 'Imported', 'type' => 'messagec', 'message' => 'noise', 'method' => 'del', 'user' => 'exporter', 'date' => 12345,
+	]]])],
+	'report'       => ['syslog_reports.php', 'report_import', '<templates><template1><hash>known-hash</hash><name>Imported</name>'
+		. '<type>messagec</type><message>noise</message><user>exporter</user><date>0</date></template1></templates>'],
+]);
