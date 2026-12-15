@@ -8371,9 +8371,32 @@ function syslog_update_reference_tables($max_seq) {
 }
 
 /**
+ * The name an unresolved host is stored under: 'unresolved-' and the name as
+ * received. The host columns hold 64 characters, and the database would cut a
+ * longer name, so two long names that differ only at the end would become
+ * one. A name that does not fit keeps its start and ends in 8 hex characters
+ * of the received name's hash instead.
+ *
+ * @param string $host The hostname as received.
+ *
+ * @return string At most 64 characters.
+ */
+function syslog_unresolved_host_name(string $host): string {
+	$name = 'unresolved-' . $host;
+
+	if (mb_strlen($name, 'UTF-8') <= 64) {
+		return $name;
+	}
+
+	return mb_substr($name, 0, 55, 'UTF-8') . '-' . substr(hash('sha256', $host), 0, 8);
+}
+
+/**
  * syslog_resolve_incoming_hosts - Validate and resolve the hostnames of
  * incoming syslog records.  DNS is attempted first, then the Cacti hosts
- * table, and finally the hostname is prefixed with 'unresolved-'.
+ * table, and finally the hostname is prefixed with 'unresolved-'.  The
+ * warning for an unresolved host is logged only while syslog_hosts does not
+ * list it yet, not on every run.
  *
  * When seq bounds are supplied, only records inside the inclusive seq
  * slice are updated which allows parallel workers to operate on disjoint
@@ -8469,24 +8492,14 @@ function syslog_resolve_incoming_hosts($max_seq, $seq_start = 0, $seq_end = 0, $
 
 		// If not resolved via DNS or found in Cacti, prefix the hostname
 		if (!$resolved) {
-			$unresolved_host = 'unresolved-' . $host['host'];
-			cacti_log("SYSLOG WARNING: Hostname '" . $host['host'] . "' could not be resolved via DNS or found in Cacti hosts table, marking as '" . $unresolved_host . "'", false, 'SYSLOG');
+			$unresolved_host = syslog_unresolved_host_name($host['host']);
 
-			if ($seq_start > 0 && $seq_end > 0) {
-				syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_incoming`
-					SET host = ?
-					WHERE host = ?
-					AND `status` = 1
-					AND `seq` BETWEEN ? AND ?",
-					[$unresolved_host, $host['host'], $seq_start, $seq_end]);
-			} else {
-				syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_incoming`
-					SET host = ?
-					WHERE host = ?
-					AND `status` = 1
-					AND `seq` <= ?",
-					[$unresolved_host, $host['host'], $max_seq]);
+			// Warn once: the host list keeps the name while the host sends, and drops it with retention.
+			if (!syslog_db_fetch_cell_prepared("SELECT COUNT(*) FROM `$syslogdb_default`.`syslog_hosts` WHERE host = ?", [$unresolved_host])) {
+				cacti_log("SYSLOG WARNING: Hostname '" . $host['host'] . "' could not be resolved via DNS or found in Cacti hosts table, marking as '" . $unresolved_host . "'", false, 'SYSLOG');
 			}
+
+			syslog_set_incoming_host($host['host'], $unresolved_host, $max_seq, $seq_start, $seq_end);
 		} else {
 			$resolved_count++;
 		}
