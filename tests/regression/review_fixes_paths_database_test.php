@@ -401,6 +401,18 @@ try {
 	syslog_resolve_incoming_hosts($max, 0, 0, 60);
 	check((int) scalar("SELECT COUNT(*) FROM syslog_incoming WHERE host LIKE 'unresolved-late-%'") === 42, 'With lookups disabled every unknown name is marked unresolved');
 
+	// The host column holds 64 characters; the database cut a longer marked name, so these two became one.
+	reset_rules_and_data($pdo);
+
+	foreach (['net', 'org'] as $end) {
+		$pdo->prepare("INSERT INTO syslog_incoming (status, logtime, host, program, message, facility_id, priority_id) VALUES (1, NOW(), ?, 'app', 'm', 1, 3)")
+			->execute([str_repeat('a', 52) . ".example.$end"]);
+	}
+
+	syslog_resolve_incoming_hosts((int) scalar('SELECT MAX(seq) FROM syslog_incoming'), 0, 0, 60);
+	check((int) scalar("SELECT COUNT(DISTINCT host) FROM syslog_incoming WHERE host LIKE 'unresolved-%' AND CHAR_LENGTH(host) = 64") === 2,
+		'Two long unresolved names that differ only at the end stay apart');
+
 	// ---- Rule imports against the real tables -------------------------------------
 	reset_rules_and_data($pdo);
 

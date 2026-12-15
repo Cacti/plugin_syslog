@@ -79,6 +79,7 @@ function resolve_hosts_setup(array $hosts, array $options = [], array $devices =
 	$state          = new stdClass();
 	$state->updates = [];
 	$state->logs    = [];
+	$state->known   = [];
 
 	test_override('read_config_option', static fn($key) => ($options + ['syslog_resolve_hostname' => 'on', 'syslog_no_dns' => ''])[$key] ?? '');
 	test_override('syslog_db_fetch_assoc_prepared', static fn() => $hosts);
@@ -90,6 +91,12 @@ function resolve_hosts_setup(array $hosts, array $options = [], array $devices =
 	});
 	test_override('cacti_log', function ($message) use ($state) {
 		$state->logs[] = $message;
+	});
+	// The names syslog_hosts already lists.
+	test_override('syslog_db_fetch_cell_prepared', function ($sql, $params) use ($state) {
+		expect($sql)->toContain('FROM `syslogdb`.`syslog_hosts` WHERE host = ?');
+
+		return in_array($params[0], $state->known, true) ? 1 : 0;
 	});
 
 	return $state;
@@ -169,6 +176,33 @@ it('does nothing when name checking is off or the host is empty', function () {
 
 	expect(syslog_resolve_incoming_hosts(100))->toBe(0)
 		->and($state->updates)->toBe([]);
+});
+
+it('warns about an unresolved host only until the host list has it', function () {
+	$state = resolve_hosts_setup([['host' => 'no-such-sender.invalid']]);
+
+	syslog_resolve_incoming_hosts(100);
+	$state->known[] = 'unresolved-no-such-sender.invalid';
+	syslog_resolve_incoming_hosts(200);
+
+	expect($state->logs)->toHaveCount(1)
+		->and($state->logs[0])->toContain("marking as 'unresolved-no-such-sender.invalid'")
+		->and(array_column($state->updates, 0))->toBe(['unresolved-no-such-sender.invalid', 'unresolved-no-such-sender.invalid']);
+});
+
+it('stores a long unresolved name under one that fits the host column and stays distinct', function () {
+	$long  = str_repeat('a', 52) . '.example.net';
+	$other = str_repeat('a', 52) . '.example.org';
+	$state = resolve_hosts_setup([['host' => $long], ['host' => $other], ['host' => str_repeat('é', 53)]], ['syslog_no_dns' => 'on']);
+
+	syslog_resolve_incoming_hosts(100);
+
+	$names = array_column($state->updates, 0);
+
+	expect(array_map(static fn($name) => mb_strlen($name, 'UTF-8'), $names))->toBe([64, 64, 64])
+		->and(array_unique($names))->toHaveCount(3)
+		->and($names[0])->toBe(mb_substr('unresolved-' . $long, 0, 55) . '-' . substr(hash('sha256', $long), 0, 8))
+		->and(syslog_unresolved_host_name(str_repeat('b', 53)))->toBe('unresolved-' . str_repeat('b', 53));
 });
 
 it('limits a marked name to a slice of messages', function () {
