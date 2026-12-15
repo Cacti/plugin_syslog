@@ -150,16 +150,15 @@ it('starts again from the first alarm when the remote alarm table was recreated'
 it('does not let alarms copied from remote collectors hold back a re-alert', function (string $hostname, string $host_filter) {
 	syslog_test_reset_globals();
 	syslog_load_plugin_source('includes/functions.php');
-	$GLOBALS['syslogdb_default']       = 'syslogdb';
-	$GLOBALS['config']['poller_id']    = 1;
-	$GLOBALS['config']['base_path']    = dirname(__DIR__) . '/Fixtures/threshold_notifications';
-	$GLOBALS['severities']             = [3 => 'Error'];
-	$GLOBALS['syslog_levels']          = [3 => 'Error'];
-	$GLOBALS['syslog_facilities']      = [1 => 'User'];
-	$GLOBALS['syslog_incoming_config'] = [
-		'textField' => 'message', 'hostField' => 'host', 'programField' => 'program',
-		'facilityField' => 'facility_id', 'priorityField' => 'priority_id',
-	];
+
+	// The main collector's own threshold alarm on one error message.
+	$GLOBALS['config'] = ['poller_id' => 1, 'base_path' => dirname(__DIR__) . '/Fixtures/threshold_notifications'] + $GLOBALS['config'];
+	$fields = ['textField' => 'message', 'hostField' => 'host', 'programField' => 'program', 'facilityField' => 'facility_id', 'priorityField' => 'priority_id'];
+
+	foreach (['syslogdb_default' => 'syslogdb', 'severities' => [3 => 'Error'], 'syslog_levels' => [3 => 'Error'],
+		'syslog_facilities' => [1 => 'User'], 'syslog_incoming_config' => $fields] as $name => $value) {
+		$GLOBALS[$name] = $value;
+	}
 
 	test_override('read_config_option', static fn ($key) => $key === 'poller_interval' ? 60 : '');
 	test_override('syslog_db_fetch_assoc_prepared', static fn () => [['seq' => 1, 'host' => 'sw1', 'message' => 'error', 'logtime' => '2026-01-01 00:00:00', 'priority_id' => 3, 'facility_id' => 1]]);
