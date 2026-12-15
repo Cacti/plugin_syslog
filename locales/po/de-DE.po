@@ -1210,7 +1210,9 @@ msgid "Max Report Records"
 msgstr "Max. Berichtsdatensätze"
 
 #: includes/settings.php
-msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+#, fuzzy
+#| msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+msgid "For Threshold and Individual Alerts, the maximum number of matching messages to show in the report.  This is used to limit the size of the html log and Email."
 msgstr "Was ist die maximale Anzahl, die Sie für schwellenwertbasierte Warnungen im Bericht anzeigen möchten.  Dies wird verwendet, um die Größe des HTML-Protokolls und der E-Mail zu begrenzen."
 
 #: includes/settings.php
@@ -2594,6 +2596,10 @@ msgstr "Millisekunden-Zeitstempel (TIMESTAMP(3)) werden nur von MariaDB unterst�
 #: setup.php
 msgid "Aria storage cannot be used when any Remote Data Collector option is enabled. Select InnoDB or disable all Remote Data Collector options."
 msgstr "Die Aria-Speicher-Engine kann nicht verwendet werden, wenn eine Option für Remote-Datensammler aktiviert ist. Wählen Sie InnoDB oder deaktivieren Sie alle Optionen für Remote-Datensammler."
+
+#: setup.php
+msgid "Use Plugin Management to choose which Syslog data to remove."
+msgstr ""
 
 #: setup.php
 msgid "Top 10 Hosts"
