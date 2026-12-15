@@ -15,57 +15,50 @@ PW_PREFIX=(
 
 pass_count=0
 
+mode=${1:-docker}
+if [[ $mode == --ci ]]; then
+  # This suite resets the disposable runner's tables and admin password.
+  [[ ${GITHUB_ACTIONS:-} == true && ${SYSLOG_TEST_LIVE:-} == 1 ]] || exit 2
+  cd "$GITHUB_WORKSPACE/cacti"
+  DB=(mysql --defaults-file="$HOME/.my.cnf" -N -B cacti)
+  PHP=(php)
+  export E2E_SCHEME=http E2E_HOST=127.0.0.1:8090
+else
+  DB=(docker exec cacti_db mariadb -N -B -ucacti -pcacti cacti)
+  PHP=(docker exec cacti_web php)
+fi
+
 db_scalar() {
-  docker exec cacti_db mariadb -N -B -ucacti -pcacti cacti -e "$1"
+  "${DB[@]}" -e "$1"
 }
 
 db_exec() {
-  docker exec cacti_db mariadb -ucacti -pcacti cacti -e "$1" >/dev/null
+  db_scalar "$1" >/dev/null
 }
 
 browser_check() {
-  local page_path="$1"
-  local expect_title="$2"
-  local expect_text="$3"
-  local expect_text_2="${4:-}"
-  local expect_text_3="${5:-}"
-
-  "${PW_PREFIX[@]}" \
-    -e "PAGE_PATH=${page_path}" \
-    -e "EXPECT_TITLE=${expect_title}" \
-    -e "EXPECT_TEXT=${expect_text}" \
-    -e "EXPECT_TEXT_2=${expect_text_2}" \
-    -e "EXPECT_TEXT_3=${expect_text_3}" \
-    "$PW_IMAGE" \
-    node browser-check.js >/dev/null
+  node_check browser-check.js "PAGE_PATH=$1" "EXPECT_TITLE=$2" "EXPECT_TEXT=$3" \
+    "EXPECT_TEXT_2=${4:-}" "EXPECT_TEXT_3=${5:-}"
 }
 
 node_check() {
   local script="$1"
   shift
+  if [[ $mode == --ci ]]; then
+    env "$@" node "plugins/syslog/tests/E2E/playwright/$script" >/dev/null
+    return
+  fi
 
   local env_args=()
   local pair
-
   for pair in "$@"; do
     env_args+=(-e "$pair")
   done
-
   "${PW_PREFIX[@]}" "${env_args[@]}" "$PW_IMAGE" node "$script" >/dev/null
 }
 
 node_check_as() {
-  local script="$1"
-  shift
-
-  local env_args=()
-  local pair
-
-  for pair in "$@"; do
-    env_args+=(-e "$pair")
-  done
-
-  "${PW_PREFIX[@]}" -e "E2E_USER=${E2E_USER}" -e "E2E_PASSWORD=Admin123!" "${env_args[@]}" "$PW_IMAGE" node "$script" >/dev/null
+  node_check "$@" "E2E_USER=${E2E_USER}" "E2E_PASSWORD=Admin123!"
 }
 
 run_test() {
@@ -89,7 +82,7 @@ assert_equals() {
 }
 
 normalize_admin() {
-  docker exec cacti_web php -r 'require "include/global.php"; $hash = password_hash("Admin123!", PASSWORD_BCRYPT); db_execute_prepared("UPDATE user_auth SET password = ?, must_change_password = \"\", password_change = \"\" WHERE username = \"admin\"", [$hash]);' >/dev/null
+  "${PHP[@]}" -r 'require "include/global.php"; $hash = password_hash("Admin123!", PASSWORD_BCRYPT); db_execute_prepared("UPDATE user_auth SET password = ?, must_change_password = \"\", password_change = \"\" WHERE username = \"admin\"", [$hash]);' >/dev/null
 }
 
 reset_syslog_data() {
@@ -104,7 +97,7 @@ seed_incoming() {
 }
 
 run_processor() {
-  docker exec cacti_web php /var/www/html/cacti/plugins/syslog/syslog_process.php --debug >/dev/null
+  "${PHP[@]}" plugins/syslog/syslog_process.php --debug >/dev/null
 }
 
 test_login_console() {
@@ -223,7 +216,7 @@ long_username() {
 create_long_user() {
   local name
   name="$(long_username)"
-  docker exec cacti_web php -r 'require "include/global.php"; $admin = db_fetch_row("SELECT * FROM user_auth WHERE username = \"admin\""); $old = $admin["id"]; unset($admin["id"]); $admin["username"] = $argv[1]; $admin["password"] = password_hash("Admin123!", PASSWORD_BCRYPT); $admin["must_change_password"] = ""; $admin["password_change"] = ""; db_execute_prepared("DELETE FROM user_auth WHERE username = ?", [$argv[1]]); $id = sql_save($admin, "user_auth"); db_execute_prepared("INSERT INTO user_auth_realm (user_id, realm_id) SELECT ?, realm_id FROM user_auth_realm WHERE user_id = ?", [$id, $old]);' "$name" >/dev/null
+  "${PHP[@]}" -r 'require "include/global.php"; $admin = db_fetch_row("SELECT * FROM user_auth WHERE username = \"admin\""); $old = $admin["id"]; unset($admin["id"]); $admin["username"] = $argv[1]; $admin["password"] = password_hash("Admin123!", PASSWORD_BCRYPT); $admin["must_change_password"] = ""; $admin["password_change"] = ""; db_execute_prepared("DELETE FROM user_auth WHERE username = ?", [$argv[1]]); $id = sql_save($admin, "user_auth"); db_execute_prepared("INSERT INTO user_auth_realm (user_id, realm_id) SELECT ?, realm_id FROM user_auth_realm WHERE user_id = ?", [$id, $old]);' "$name" >/dev/null
 }
 
 import_check() {

@@ -1,4 +1,4 @@
-const { chromium } = require('playwright');
+const { withSession, url } = require('./session');
 
 function expectContains(haystack, needle, label) {
   if (!haystack.includes(needle)) {
@@ -6,27 +6,9 @@ function expectContains(haystack, needle, label) {
   }
 }
 
-async function login(page) {
-  await page.goto('http://cacti_web/cacti/', { waitUntil: 'domcontentloaded' });
-  await page.locator('#login_username').fill('admin');
-  await page.locator('#login_password').fill('Admin123!');
-  await Promise.all([
-    page.waitForURL(/\/cacti\/index\.php/, { timeout: 30000 }),
-    page.locator('#login_password').evaluate((field) => HTMLFormElement.prototype.submit.call(field.form))
-  ]);
-}
-
-async function main() {
-  const browser = await chromium.launch({
-    headless: true,
-    args: ['--no-sandbox', '--disable-dev-shm-usage']
-  });
-  const page = await browser.newPage();
-
-  await login(page);
-
+withSession(async (page) => {
   const pagePath = process.env.PAGE_PATH || 'index.php';
-  await page.goto(`http://cacti_web/cacti/${pagePath}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(url(pagePath), { waitUntil: 'domcontentloaded' });
 
   const title = await page.title();
   const body = await page.locator('body').innerText();
@@ -42,10 +24,7 @@ async function main() {
   }
 
   console.log(`ok ${pagePath}`);
-  await browser.close();
-}
-
-main().catch((error) => {
+}).catch((error) => {
   console.error(error.stack || String(error));
   process.exit(1);
 });

@@ -14,7 +14,7 @@
  * breakdowns must fold the remainder beyond the top-N.
  */
 
-it('accepts valid panel settings and normalizes the removal default', function () {
+it('accepts valid panel settings and normalizes the removal default', function (string $removal) {
 	syslog_load_plugin_source('lib/syslog_dashboard.php');
 
 	$settings = syslog_dashboard_panel_settings([
@@ -24,12 +24,12 @@ it('accepts valid panel settings and normalizes the removal default', function (
 		'field'    => 'host',
 		'interval' => 'dashboard',
 		'timespan' => 'dashboard',
-		'removal'  => '2',
+		'removal'  => $removal,
 		'top_n'    => 10
 	]);
 
 	expect($settings)->toBeArray('A fully valid panel returns settings');
-	expect($settings['removal'])->toBe('2', 'An explicit record type is preserved');
+	expect($settings['removal'])->toBe($removal, 'An explicit record type is preserved');
 
 	// Alerts have no record-type switch and always normalize to '1'.
 	$settings = syslog_dashboard_panel_settings([
@@ -44,7 +44,7 @@ it('accepts valid panel settings and normalizes the removal default', function (
 	]);
 
 	expect($settings['removal'])->toBe('1', 'Alerts normalize the record type');
-});
+})->with(['-1', '1', '2']);
 
 it('rejects every invalid panel dimension', function () {
 	syslog_load_plugin_source('lib/syslog_dashboard.php');

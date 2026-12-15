@@ -1,4 +1,4 @@
-const { chromium } = require('playwright');
+const { chromium, firefox } = require('playwright');
 
 // The address is built from the environment set by run-e2e.sh.
 function url(path = '') {
@@ -24,7 +24,7 @@ async function login(page) {
 }
 
 async function withSession(run) {
-  const browser = await chromium.launch({
+  const browser = process.env.E2E_BROWSER === 'firefox' ? await firefox.launch() : await chromium.launch({
     headless: true,
     args: ['--no-sandbox', '--disable-dev-shm-usage']
   });
