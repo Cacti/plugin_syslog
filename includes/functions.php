@@ -7640,18 +7640,21 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 			 */
 			if ($alert['repeat_alert'] > 0) {
 				if ($hostname != '') {
+					// Alarms copied from Remote Data Collectors do not hold back this collector's own.
 					$found = syslog_db_fetch_cell_prepared('SELECT COUNT(*)
 						FROM syslog_logs
 						WHERE alert_id = ?
 						AND logtime > ?
-						AND host = ?',
+						AND host = ?
+						AND replication_source_event_id IS NULL',
 						[$alert['id'], $date, $hostname]);
 				} else {
 					$found = syslog_db_fetch_cell_prepared('SELECT COUNT(*)
 						FROM syslog_logs
 						WHERE alert_id = ?
 						AND logtime > ?
-						AND host = "system"',
+						AND host = "system"
+						AND replication_source_event_id IS NULL',
 						[$alert['id'], $date]);
 				}
 			}
@@ -9164,6 +9167,96 @@ function syslog_replication_accept_central(array $event, $central, string $datab
 		INNER JOIN `$database`.`syslog_hosts` AS sh
 		WHERE sp.program = ? AND sh.host = ?",
 		$params, true, $central);
+}
+
+/**
+ * Copy the alarms this Remote Data Collector raised to the Main Collector's
+ * Alert Log, oldest first and one batch a run, so alarms from every collector
+ * can be viewed there. The Main Collector keeps each alarm once by its source
+ * key, so resending after a lost response is harmless, and the cursor moves
+ * only past alarms it accepted.
+ *
+ * @return int The number of alarms sent.
+ */
+function syslog_replication_deliver_alert_log(): int {
+	global $config, $syslogdb_default;
+
+	if (!syslog_replication_delivery_is_online()) {
+		return 0;
+	}
+
+	$main = syslog_replication_main_database();
+
+	// The Main Collector adds the source key at its next processing run after an upgrade.
+	if ($main === false || !db_fetch_cell_prepared('SELECT COUNT(*) FROM information_schema.STATISTICS
+		WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND INDEX_NAME = ? AND NON_UNIQUE = 0',
+		[$main['database'], 'syslog_logs', 'replication_source'], '', false, $main['connection'])) {
+		return 0;
+	}
+
+	$sent = (int) syslog_db_fetch_cell("SELECT `value` FROM `$syslogdb_default`.`syslog_status` WHERE `name` = 'alert_log_sent_seq'");
+
+	// A recreated table numbers its alarms from 1 again, so start over unless
+	// the cursor still names the alarm that was sent; the Main Collector keeps
+	// each alarm once.
+	if ($sent > 0) {
+		$sent_time = (string) syslog_db_fetch_cell_prepared("SELECT UNIX_TIMESTAMP(logtime) FROM `$syslogdb_default`.`syslog_logs` WHERE seq = ?", [$sent]);
+
+		if ($sent_time === '' || $sent_time !== (string) syslog_db_fetch_cell("SELECT `value` FROM `$syslogdb_default`.`syslog_status` WHERE `name` = 'alert_log_sent_time'")) {
+			$sent = 0;
+		}
+	}
+
+	$alarms = syslog_db_fetch_assoc_prepared("SELECT l.seq, a.hash, l.logseq, UNIX_TIMESTAMP(l.logtime) AS logtime_epoch,
+		l.logmsg, l.host, l.facility_id, l.priority_id, l.`count`, l.html
+		FROM `$syslogdb_default`.`syslog_logs` AS l
+		LEFT JOIN `$syslogdb_default`.`syslog_alert` AS a
+		ON a.id = l.alert_id
+		WHERE l.seq > ?
+		ORDER BY l.seq
+		LIMIT " . syslog_replication_batch_size(), [$sent]);
+
+	if (empty($alarms)) {
+		return 0;
+	}
+
+	$count     = 0;
+	$sent_time = '';
+
+	// A rule keeps its hash on every collector, while its id can differ without Rules Sync.
+	foreach ($alarms as $alarm) {
+		if (!db_execute_prepared("INSERT IGNORE INTO `{$main['database']}`.`syslog_logs`
+			(alert_id, logseq, logtime, logmsg, host, facility_id, priority_id, `count`, html,
+			replication_source_poller_id, replication_source_event_id)
+			VALUES (COALESCE((SELECT id FROM `{$main['database']}`.`syslog_alert` WHERE hash = ? AND hash != '' LIMIT 1), 0),
+			?, FROM_UNIXTIME(?), ?, ?, ?, ?, ?, ?, ?, ?)",
+			[(string) $alarm['hash'], $alarm['logseq'], $alarm['logtime_epoch'], $alarm['logmsg'], $alarm['host'],
+				$alarm['facility_id'], $alarm['priority_id'], $alarm['count'], $alarm['html'],
+				(int) $config['poller_id'], $alarm['seq']], true, $main['connection'])) {
+			break;
+		}
+
+		$sent      = (int) $alarm['seq'];
+		$sent_time = (string) $alarm['logtime_epoch'];
+		$count++;
+	}
+
+	if ($count > 0) {
+		syslog_status_set('alert_log_sent_time', $sent_time);
+		syslog_status_set('alert_log_sent_seq', $sent);
+	}
+
+	// Log only when sending starts failing or works again.
+	$failed = syslog_db_fetch_cell("SELECT `value` FROM `$syslogdb_default`.`syslog_status` WHERE `name` = 'alert_log_failed'") === '1';
+
+	if (($count === count($alarms)) === $failed) {
+		cacti_log($failed
+			? 'NOTE: The Main Collector is accepting the alarms of this collector again'
+			: 'WARNING: The Main Collector did not accept an alarm of this collector, which is sent again at the next run; check that the remote delivery account can write to syslog_logs there', false, 'SYSLOG');
+		syslog_status_set('alert_log_failed', $failed ? '0' : '1');
+	}
+
+	return $count;
 }
 
 /**

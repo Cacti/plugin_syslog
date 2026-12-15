@@ -999,7 +999,10 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 		count integer unsigned NOT NULL default '0',
 		html blob default NULL,
 		seq bigint unsigned NOT NULL auto_increment,
+		replication_source_poller_id int(10) unsigned default NULL,
+		replication_source_event_id bigint unsigned default NULL,
 		PRIMARY KEY (seq),
+		UNIQUE INDEX `replication_source` (`replication_source_poller_id`, `replication_source_event_id`, `logtime`),
 		INDEX `logseq` (`logseq`),
 		INDEX `program_id` (`program_id`),
 		INDEX `alert_id` (`alert_id`),
@@ -1145,16 +1148,21 @@ function syslog_ensure_table_structures(): bool {
 		}
 	}
 
-	foreach (['syslog', 'syslog_removed'] as $table) {
+	foreach (['syslog', 'syslog_removed', 'syslog_logs'] as $table) {
 		foreach (['replication_source_poller_id' => 'int(10)', 'replication_source_event_id' => 'bigint'] as $name => $type) {
 			if (!syslog_db_add_column($table, ['name' => $name, 'type' => $type, 'unsigned' => true, 'NULL' => true])) {
 				return false;
 			}
 		}
 
+		// The Main Collector keeps each alarm a Remote Data Collector sends once; the time
+		// tells a remote's reused alarm numbers apart after it is reinstalled.
+		$index = $table === 'syslog_logs'
+			? 'ADD UNIQUE INDEX `replication_source` (`replication_source_poller_id`, `replication_source_event_id`, `logtime`)'
+			: 'ADD INDEX `replication_source` (`replication_source_poller_id`, `replication_source_event_id`)';
+
 		if (!syslog_replication_source_index_exists($table)
-			&& !syslog_db_execute("ALTER TABLE `$syslogdb_default`.`$table`
-				ADD INDEX `replication_source` (`replication_source_poller_id`, `replication_source_event_id`)")) {
+			&& !syslog_db_execute("ALTER TABLE `$syslogdb_default`.`$table` $index")) {
 			return false;
 		}
 	}
@@ -1232,12 +1240,13 @@ function syslog_ensure_table_structures(): bool {
 }
 
 /**
- * Return whether an archive table has the replication source index.
+ * Return whether a table has the replication source index.
  *
- * The transfer's duplicate check probes it once per incoming row, so schema
- * repair adds it and the schema CLI audit requires it.
+ * The transfer's duplicate check probes it once per incoming row, and alarms
+ * from Remote Data Collectors are kept once each by it, so schema repair adds
+ * it and the schema CLI audit requires it.
  *
- * @param string $table The archive table, syslog or syslog_removed.
+ * @param string $table syslog, syslog_removed or syslog_logs.
  *
  * @return bool
  */

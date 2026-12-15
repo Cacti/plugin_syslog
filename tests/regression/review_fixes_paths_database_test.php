@@ -335,6 +335,29 @@ try {
 	check(syslog_ensure_table_structures() === true, 'A repeated schema check succeeds');
 	check(owner_column_type('syslog_device_rule') === 'varchar(50)', 'Repeated checks retain the owner width');
 
+	// ---- Alarms from Remote Data Collectors are kept once on the Main Collector -----
+	$unique_source = static fn () => ids("SELECT CONCAT(NON_UNIQUE, ':', GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX))
+		FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'syslog_logs' AND INDEX_NAME = 'replication_source'
+		GROUP BY NON_UNIQUE");
+
+	check($unique_source() === ['0:replication_source_poller_id,replication_source_event_id,logtime'], 'A new install keys alarms by their source');
+
+	$pdo->exec('DELETE FROM syslog_logs');
+	$pdo->exec('ALTER TABLE syslog_logs DROP INDEX replication_source, DROP COLUMN replication_source_poller_id, DROP COLUMN replication_source_event_id');
+	$pdo->exec("INSERT INTO syslog_logs (alert_id, logseq, logtime, logmsg, host, count) VALUES (1, 5, '2026-12-14 10:00:00', 'local alarm', 'h1', 1), (1, 6, '2026-12-14 10:00:00', 'local alarm', 'h1', 1)");
+	check(syslog_ensure_table_structures() === true && $unique_source() === ['0:replication_source_poller_id,replication_source_event_id,logtime']
+		&& (int) scalar('SELECT COUNT(*) FROM syslog_logs') === 2, 'An upgrade keys the alarms of an older install by their source and keeps its own alarms');
+
+	$copy = $pdo->prepare("INSERT IGNORE INTO syslog_logs (alert_id, logseq, logtime, logmsg, host, count, replication_source_poller_id, replication_source_event_id)
+		VALUES (1, 7, ?, 'remote alarm', 'h2', 1, 3, 1)");
+
+	foreach (['2026-12-14 11:00:00', '2026-12-14 11:00:00', '2026-12-14 12:00:00'] as $logtime) {
+		$copy->execute([$logtime]);
+	}
+
+	check((int) scalar('SELECT COUNT(*) FROM syslog_logs') === 4, 'A resent remote alarm is kept once, and a reinstalled remote reusing its number is kept');
+	$pdo->exec('DELETE FROM syslog_logs');
+
 	$pdo->exec("ALTER TABLE syslog_device_rule MODIFY COLUMN `user` varchar(32) NOT NULL DEFAULT ''");
 	$pdo->exec('RENAME TABLE syslog_device_rule TO syslog_device_rule_real');
 	$pdo->exec('CREATE VIEW syslog_device_rule AS SELECT * FROM syslog_device_rule_real');

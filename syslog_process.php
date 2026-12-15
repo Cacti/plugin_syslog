@@ -512,6 +512,12 @@ if ($replication_state === 'recovery') {
 	if ($sent_to_main > 0) {
 		cacti_log('SYSLOG STATS: Sent ' . $sent_to_main . ' records to the Main Collector', false, 'SYSLOG');
 	}
+
+	$alarms_to_main = syslog_replication_deliver_alert_log();
+
+	if ($alarms_to_main > 0) {
+		cacti_log('SYSLOG STATS: Sent ' . $alarms_to_main . ' alarms to the Main Collector', false, 'SYSLOG');
+	}
 }
 syslog_replication_record_state();
 

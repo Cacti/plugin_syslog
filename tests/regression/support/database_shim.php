@@ -229,8 +229,19 @@ function db_update_table($table, $definition, ...$args) {
 	return true;
 }
 
-function syslog_db_add_column(...$args) {
-	return true;
+// Adds a missing column as Cacti's db_add_column() does, so upgrades of older tables are exercised.
+function syslog_db_add_column($table, $column, ...$args) {
+	if (syslog_db_column_exists($table, $column['name'])) {
+		return true;
+	}
+
+	if (!preg_match('/^[a-z]+(?:\(\d+\))?$/', $column['type'])) {
+		throw new InvalidArgumentException('Unexpected column type in a test statement');
+	}
+
+	return run_sql('ALTER TABLE ' . quoted_identifier($table) . ' ADD COLUMN ' . quoted_identifier($column['name']) . ' ' . $column['type']
+		. (empty($column['unsigned']) ? '' : ' unsigned') . (empty($column['NULL']) ? ' NOT NULL' : ' NULL')
+		. (array_key_exists('default', $column) ? ' DEFAULT ' . $GLOBALS['pdo']->quote((string) $column['default']) : ''));
 }
 
 function title_trim($text, $length) {
