@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-14 13:55-0500\n"
+"POT-Creation-Date: 2026-12-14 17:59-0500\n"
 "PO-Revision-Date: 2026-11-26 05:53+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Polish <https://translate.cacti.net/projects/cacti/syslog/pl/>\n"
@@ -1106,6 +1106,11 @@ msgid "Reference"
 msgstr "Odniesienie"
 
 #: includes/settings.php
+#, php-format
+msgid "%d Records"
+msgstr "%d rekordów"
+
+#: includes/settings.php
 msgid "Monday"
 msgstr "Poniedziałek"
 
@@ -1207,11 +1212,6 @@ msgstr "Maksymalna liczba rekordów raportu"
 #: includes/settings.php
 msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
 msgstr "W przypadku alertów opartych na progach, jaka jest maksymalna liczba, która ma być wyświetlana w raporcie.  Służy to do ograniczania rozmiaru dziennika html i wiadomości e-mail."
-
-#: includes/settings.php
-#, php-format
-msgid "%d Records"
-msgstr "%d rekordów"
 
 #: includes/settings.php
 msgid "Maximum Syslog Processing Processes"
@@ -2646,6 +2646,10 @@ msgstr "Dodaj kartę statusu…"
 #: syslog.php
 msgid "Syslog Alert View"
 msgstr "Widok alertów dziennika systemowego"
+
+#: syslog.php
+msgid "The search was not saved. The Cacti log shows the database error."
+msgstr ""
 
 #: syslog.php
 msgid "A valid saved search is required."
