@@ -1209,7 +1209,9 @@ msgid "Max Report Records"
 msgstr "Ndekọ Akụkọ Kacha Elu"
 
 #: includes/settings.php
-msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+#, fuzzy
+#| msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+msgid "For Threshold and Individual Alerts, the maximum number of matching messages to show in the report.  This is used to limit the size of the html log and Email."
 msgstr "Maka Mkpu ndị dabere na Ọnụ ụzọ, gịnị bụ ọnụọgụ kachasị ị chọrọ igosi na mkpesa ahụ.  A na-eji nke a egbochi oke nha nke ndekọ html na Ozi-e."
 
 #: includes/settings.php
@@ -2593,6 +2595,10 @@ msgstr "A na-akwado akara oge milisekọnd (TIMESTAMP(3)) naanị na MariaDB. Sa
 #: setup.php
 msgid "Aria storage cannot be used when any Remote Data Collector option is enabled. Select InnoDB or disable all Remote Data Collector options."
 msgstr "Enweghị ike iji nchekwa Aria mgbe nhọrọ Nchịkọta Data Dị N'ime Ebe Dị Anya ọ bụla gbanyere. Họrọ InnoDB ma ọ bụ gbanyụọ nhọrọ Nchịkọta Data Dị N'ime Ebe Dị Anya niile."
+
+#: setup.php
+msgid "Use Plugin Management to choose which Syslog data to remove."
+msgstr ""
 
 #: setup.php
 msgid "Top 10 Hosts"
