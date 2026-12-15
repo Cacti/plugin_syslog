@@ -1180,7 +1180,7 @@ msgid "Max Report Records"
 msgstr ""
 
 #: includes/settings.php
-msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+msgid "For Threshold and Individual Alerts, the maximum number of matching messages to show in the report.  This is used to limit the size of the html log and Email."
 msgstr ""
 
 #: includes/settings.php

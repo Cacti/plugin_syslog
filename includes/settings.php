@@ -122,7 +122,7 @@ function syslog_config_settings(): void {
 		],
 		'syslog_maxrecords' => [
 			'friendly_name' => __('Max Report Records', 'syslog'),
-			'description'   => __('For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email.', 'syslog'),
+			'description'   => __('For Threshold and Individual Alerts, the maximum number of matching messages to show in the report.  This is used to limit the size of the html log and Email.', 'syslog'),
 			'method'        => 'drop_array',
 			'default'       => '100',
 			'array'         => [

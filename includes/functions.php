@@ -6266,8 +6266,25 @@ function syslog_db_time(int $epoch): string {
 }
 
 /**
+ * The hosts an alarm matched, for a log line or a text message: each host up
+ * to five, then how many more.
+ *
+ * @param array<int, mixed> $hosts The matched hosts.
+ *
+ * @return string
+ */
+function syslog_alarm_host_names(array $hosts): string {
+	$hosts = array_values(array_unique(array_map('strval', $hosts)));
+	$names = implode(', ', array_slice($hosts, 0, 5));
+
+	return count($hosts) > 5 ? sprintf('%s (+%d)', $names, count($hosts) - 5) : $names;
+}
+
+/**
  * Log a triggered alert to the syslog_logs table and notify the host alarm
- * hook. Both single message alerts and threshold alerts are supported.
+ * hook. Both single message alerts and threshold alerts are supported. An
+ * Individual alert on a System level rule is one alarm for the run, stored
+ * with its last matching message, and names every host that matched.
  *
  * @param mixed                $alert_id   The alert rule ID.
  * @param mixed                $alert_name The alert rule name.
@@ -6275,7 +6292,8 @@ function syslog_db_time(int $epoch): string {
  * @param array<string, mixed> $msg        The matching syslog message record.
  * @param int                  $count      The number of matching messages.
  * @param string               $html       The HTML body for the alert log entry.
- * @param array<int, mixed>    $hosts      The hosts to associate with the alarm.
+ * @param array<int, mixed>    $hosts      The hosts to associate with the alarm; for a single
+ *                                         message alert, by default the message's host.
  *
  * @return int|false The sequence of the new alert log entry, or false on failure.
  */
@@ -6300,9 +6318,15 @@ function syslog_log_alert($alert_id, $alert_name, $severity, array $msg, int $co
 
 		$save['seq']        = $id;
 		$save['alert_name'] = $alert_name;
-		api_plugin_hook_function('syslog_update_hostsalarm', $save);
+		$hosts              = array_values(array_unique($hosts ?: [$msg['host']]));
 
-		cacti_log("WARNING: The Syslog Alert '$alert_name' with Severity '" . $severities[$severity] . "', has been Triggered on Host '" . $msg['host'] . "', and Sequence '$id'", false, 'SYSLOG');
+		// A System level rule raises one alarm for matches from several hosts.
+		foreach ($hosts as $host) {
+			$save['host'] = $host;
+			api_plugin_hook_function('syslog_update_hostsalarm', $save);
+		}
+
+		cacti_log("WARNING: The Syslog Alert '$alert_name' with Severity '" . $severities[$severity] . "', has been Triggered on " . (count($hosts) > 1 ? 'Hosts' : 'Host') . " '" . syslog_alarm_host_names($hosts) . "', and Sequence '$id'", false, 'SYSLOG');
 
 		return $id;
 	} else {
@@ -7637,9 +7661,8 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 				}
 			}
 
-			$hmessage = $message;
-			$plogged  = false;
-			$flogged  = false;
+			$plogged = false;
+			$flogged = false;
 
 			foreach ($at as $a) {
 				$hostlist[]         = $a['host'];
@@ -7658,12 +7681,8 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 				$results['priority_id'] = $a['priority_id'];
 				$results['facility_id'] = $a['facility_id'];
 
-				if (($alert['method'] == 1 && ($max_alerts < 1 || $rows_shown < $max_alerts)) || $alert['method'] == 0) {
+				if ($max_alerts < 1 || $rows_shown < $max_alerts) {
 					$rows_shown++;
-
-					if ($alert['method'] == 0) {
-						$message = $hmessage;
-					}
 
 					if ($html) {
 						$message .= '<tr>
@@ -7761,9 +7780,9 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 				 * message record would be undefined, so do not alert.
 				 */
 				if ($send && isset($a)) {
-					$sequence = syslog_log_alert($alert['id'], $alert['name'], $alert['severity'], $a, 1, $message);
+					$sequence = syslog_log_alert($alert['id'], $alert['name'], $alert['severity'], $a, 1, $message, $hostlist);
 
-					$smsalert = __('Sev:', 'syslog') . $severities[$alert['severity']] . __(', Host:', 'syslog') . $a['host'] . __(', URL:', 'syslog') . read_config_option('base_url', true) . '/plugins/syslog/syslog.php?tab=current&id=' . $sequence;
+					$smsalert = __('Sev:', 'syslog') . $severities[$alert['severity']] . __(', Host:', 'syslog') . syslog_alarm_host_names($hostlist ?: [$a['host']]) . __(', URL:', 'syslog') . read_config_option('base_url', true) . '/plugins/syslog/syslog.php?tab=current&id=' . $sequence;
 
 					/**
 					 * Send the Email notification
