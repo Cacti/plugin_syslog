@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-14 13:55-0500\n"
+"POT-Creation-Date: 2026-12-14 17:59-0500\n"
 "PO-Revision-Date: 2026-11-25 10:18+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Chinese (Simplified Han script) <https://translate.cacti.net/projects/cacti/syslog/zh_Hans/>\n"
@@ -1106,6 +1106,11 @@ msgid "Reference"
 msgstr "参考"
 
 #: includes/settings.php
+#, php-format
+msgid "%d Records"
+msgstr "%d 条记录"
+
+#: includes/settings.php
 msgid "Monday"
 msgstr "周一"
 
@@ -1207,11 +1212,6 @@ msgstr "最大报告记录数"
 #: includes/settings.php
 msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
 msgstr "对于基于阈值的警报，希望在报告中显示的最大数量。这用于限制 HTML 日志和电子邮件的大小。"
-
-#: includes/settings.php
-#, php-format
-msgid "%d Records"
-msgstr "%d 条记录"
 
 #: includes/settings.php
 msgid "Maximum Syslog Processing Processes"
@@ -2646,6 +2646,10 @@ msgstr "添加状态卡片…"
 #: syslog.php
 msgid "Syslog Alert View"
 msgstr "Syslog 警报视图"
+
+#: syslog.php
+msgid "The search was not saved. The Cacti log shows the database error."
+msgstr ""
 
 #: syslog.php
 msgid "A valid saved search is required."
