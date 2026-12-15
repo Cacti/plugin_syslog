@@ -56,6 +56,9 @@ try {
 	syslog_setup_table_new($install, false);
 	check(table_count('syslog') === 0 && table_count('syslog_alert') === 0, 'A new install creates empty tables');
 	check((int) scalar('SELECT COUNT(*) FROM syslog_facilities') === 24 && (int) scalar('SELECT COUNT(*) FROM syslog_priorities') === 9, 'A new install seeds the lookup tables');
+	$pdo->exec("INSERT INTO syslog_reports (name, type, message, user) VALUES ('no body', 'messagec', 'x', 'u')");
+	check(scalar("SELECT body FROM syslog_reports WHERE name = 'no body'") === '', 'A new install stores an empty body for a report saved without one');
+	$pdo->exec("DELETE FROM syslog_reports WHERE name = 'no body'");
 	check(syslog_ensure_table_structures() === false, 'Schema repair reports the tables Cacti creates in a live install as missing');
 
 	foreach ([
