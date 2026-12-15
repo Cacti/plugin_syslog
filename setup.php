@@ -346,7 +346,14 @@ function plugin_syslog_check_config(): bool {
 		}
 	}
 
-	return syslog_check_upgrade();
+	if (!syslog_check_upgrade()) {
+		return false;
+	}
+
+	require_once(__DIR__ . '/includes/installer.php');
+	syslog_request_remote_sync();
+
+	return true;
 }
 
 /**

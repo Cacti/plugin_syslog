@@ -547,6 +547,40 @@ function syslog_install_advisor(int $syslog_exists, array $submitted_options = [
 }
 
 /**
+ * Ask Cacti to sync every Remote Data Collector at the next poller run.
+ *
+ * Cacti copies the plugin state to Remote Data Collectors before it enables a
+ * plugin, so they keep Syslog disabled until a sync. Installing and enabling
+ * call this so they get the enabled plugin within a poller interval.
+ *
+ * @return int The number of Remote Data Collectors marked.
+ */
+function syslog_request_remote_sync(): int {
+	global $config;
+
+	if ((int) ($config['poller_id'] ?? 1) !== 1) {
+		return 0;
+	}
+
+	// The remotes Cacti's poller_replicate_check() syncs when marked.
+	if (!db_execute("UPDATE poller SET requires_sync = 'on'
+		WHERE id > 1
+		AND disabled = ''
+		AND sync_interval != 0
+		AND dbhost NOT IN ('localhost', '127.0.0.1', '')")) {
+		return 0;
+	}
+
+	$marked = (int) db_affected_rows();
+
+	if ($marked > 0) {
+		cacti_log("NOTE: Cacti will sync the Syslog plugin to $marked Remote Data Collector(s) at the next poller run", false, 'SYSLOG');
+	}
+
+	return $marked;
+}
+
+/**
  * Remove every Syslog setting from the Main and enabled Remote Data Collectors.
  *
  * Leftover options and processing cursors would otherwise silently configure
