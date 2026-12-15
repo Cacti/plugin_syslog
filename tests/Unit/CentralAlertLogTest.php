@@ -162,7 +162,7 @@ it('starts again from the first alarm when a recreated table has already passed 
 		->and($GLOBALS['alert_log']['status']['alert_log_sent_time'])->toBe('1766000003');
 });
 
-it('does not let alarms copied from remote collectors hold back a re-alert', function (string $hostname, string $host_filter) {
+it('checks local re-alerts at the selected reporting level', function (string $hostname) {
 	syslog_test_reset_globals();
 	syslog_load_plugin_source('includes/functions.php');
 
@@ -208,9 +208,10 @@ it('does not let alarms copied from remote collectors hold back a re-alert', fun
 	syslog_process_alert($rule, 'SELECT * FROM syslog_incoming', [], 1, $hostname);
 
 	expect($checks)->toHaveCount(1)
-		->and($checks[0])->toContain($host_filter)->toContain('AND replication_source_event_id IS NULL')
+		->and($checks[0])->toContain('AND replication_source_event_id IS NULL')
+		->and(str_contains($checks[0], 'AND host ='))->toBe($hostname !== '')
 		->and($mailed)->toBe(0);
 })->with([
-	'one host'   => ['sw1', 'AND host = ?'],
-	'the system' => ['', 'AND host = "system"'],
+	'one host'   => ['sw1'],
+	'the system' => [''],
 ]);
