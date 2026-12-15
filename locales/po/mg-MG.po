@@ -1209,7 +1209,9 @@ msgid "Max Report Records"
 msgstr "Firaketana tatitra farany ambony"
 
 #: includes/settings.php
-msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+#, fuzzy
+#| msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+msgid "For Threshold and Individual Alerts, the maximum number of matching messages to show in the report.  This is used to limit the size of the html log and Email."
 msgstr "Ho an'ny Fampandrenesana mifototra amin'ny Fetra, inona no isa farany ambony tianao haseho ao amin'ny tatitra.  Izany dia ampiasaina hamerana ny haben'ny diarin'ny html sy ny Mailaka."
 
 #: includes/settings.php
@@ -2593,6 +2595,10 @@ msgstr "Ny mari-potoana milisegondra (TIMESTAMP(3)) dia tohanana amin'ny MariaDB
 #: setup.php
 msgid "Aria storage cannot be used when any Remote Data Collector option is enabled. Select InnoDB or disable all Remote Data Collector options."
 msgstr "Tsy azo ampiasaina ny fitehirizana Aria rehefa misy safidy Mpanangona angona lavitra mavitrika. Safidio ny InnoDB na ataovy tsy mavitrika avokoa ireo safidy Mpanangona angona lavitra."
+
+#: setup.php
+msgid "Use Plugin Management to choose which Syslog data to remove."
+msgstr ""
 
 #: setup.php
 msgid "Top 10 Hosts"
