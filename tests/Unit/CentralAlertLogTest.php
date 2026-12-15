@@ -147,14 +147,56 @@ it('starts again from the first alarm when the remote alarm table was recreated'
 		->and($GLOBALS['alert_log']['status']['alert_log_sent_seq'])->toBe('2');
 });
 
-it('does not let alarms copied from remote collectors hold back a re-alert', function () {
-	$source = file_get_contents(dirname(__DIR__, 2) . '/includes/functions.php');
+it('does not let alarms copied from remote collectors hold back a re-alert', function (string $hostname, string $host_filter) {
+	syslog_test_reset_globals();
+	syslog_load_plugin_source('includes/functions.php');
+	$GLOBALS['syslogdb_default']       = 'syslogdb';
+	$GLOBALS['config']['poller_id']    = 1;
+	$GLOBALS['config']['base_path']    = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['severities']             = [3 => 'Error'];
+	$GLOBALS['syslog_levels']          = [3 => 'Error'];
+	$GLOBALS['syslog_facilities']      = [1 => 'User'];
+	$GLOBALS['syslog_incoming_config'] = [
+		'textField' => 'message', 'hostField' => 'host', 'programField' => 'program',
+		'facilityField' => 'facility_id', 'priorityField' => 'priority_id',
+	];
 
-	preg_match_all('/SELECT COUNT\(\*\)\s+FROM syslog_logs\s+WHERE alert_id = \?.*?\',/s', $source, $checks);
+	test_override('read_config_option', static fn ($key) => $key === 'poller_interval' ? 60 : '');
+	test_override('syslog_db_fetch_assoc_prepared', static fn () => [['seq' => 1, 'host' => 'sw1', 'message' => 'error', 'logtime' => '2026-01-01 00:00:00', 'priority_id' => 3, 'facility_id' => 1]]);
+	test_override('sql_save', static fn () => 1);
 
-	expect($checks[0])->toHaveCount(2);
+	$checks = [];
+	test_override('syslog_db_fetch_cell_prepared', function ($sql) use (&$checks) {
+		if (str_contains($sql, 'FROM syslog_logs')) {
+			$checks[] = $sql;
 
-	foreach ($checks[0] as $check) {
-		expect($check)->toContain('AND replication_source_event_id IS NULL');
-	}
-});
+			return 1;
+		}
+
+		return 0;
+	});
+
+	$mailed = 0;
+	test_override('mailer', function () use (&$mailed) {
+		$mailed++;
+
+		return '';
+	});
+
+	$rule = [
+		'id' => 37, 'name' => 'Rule 37', 'type' => 'sql', 'message' => 'error',
+		'method' => 1, 'num' => 1, 'level' => 0, 'threshold_window' => 0,
+		'maintenance_mode' => 'disabled', 'email' => 'ops@example.com', 'notify' => 0,
+		'repeat_alert' => 60, 'command' => '', 'severity' => 3, 'body' => '',
+		'ticket' => '', 'open_ticket' => '', 'date' => 1,
+	];
+
+	syslog_process_alert($rule, 'SELECT * FROM syslog_incoming', [], 1, $hostname);
+
+	expect($checks)->toHaveCount(1)
+		->and($checks[0])->toContain($host_filter)->toContain('AND replication_source_event_id IS NULL')
+		->and($mailed)->toBe(0);
+})->with([
+	'one host'   => ['sw1', 'AND host = ?'],
+	'the system' => ['', 'AND host = "system"'],
+]);
