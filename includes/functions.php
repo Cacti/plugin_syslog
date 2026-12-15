@@ -6145,6 +6145,20 @@ function syslog_debug(string $message): void {
 }
 
 /**
+ * The database session's clock time for a Unix time, as TIMESTAMP columns such
+ * as logtime are written and compared. Cacti sets the session time zone from
+ * the poller's, which can differ from PHP's: the CLI often runs in UTC, and a
+ * time from date() was then stored hours away from when the alarm fired.
+ *
+ * @param int $epoch Unix time.
+ *
+ * @return string 'Y-m-d H:i:s' in the database session's time zone.
+ */
+function syslog_db_time(int $epoch): string {
+	return (string) syslog_db_fetch_cell_prepared('SELECT FROM_UNIXTIME(?)', [$epoch]);
+}
+
+/**
  * Log a triggered alert to the syslog_logs table and notify the host alarm
  * hook. Both single message alerts and threshold alerts are supported.
  *
@@ -6188,7 +6202,7 @@ function syslog_log_alert($alert_id, $alert_name, $severity, array $msg, int $co
 		$save['seq']         = '';
 		$save['alert_id']    = $alert_id;
 		$save['logseq']      = 0;
-		$save['logtime']     = date('Y-m-d H:i:s');
+		$save['logtime']     = syslog_db_time(time());
 		$save['logmsg']      = $alert_name;
 		$save['host']        = count($hosts) === 1 ? reset($hosts) : 'N/A';
 		$save['facility_id'] = $msg['facility_id'];
@@ -7417,7 +7431,7 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 		 * get a date for the repeat alert
 		 */
 		if ($alert['repeat_alert']) {
-			$date = date('Y-m-d H:i:s', time() - ($alert['repeat_alert'] * read_config_option('poller_interval')));
+			$date = syslog_db_time(time() - (int) ($alert['repeat_alert'] * read_config_option('poller_interval')));
 		} else {
 			$date = '';
 		}
@@ -9549,11 +9563,10 @@ function syslog_process_reports() {
 				$sql    = syslog_get_report_sql($report, $params);
 
 				if ($sql != '') {
-					$date2 = date('Y-m-d H:i:s', $current_time);
-					$date1 = date('Y-m-d H:i:s', $current_time - $time_span);
-					$sql .= ' AND logtime BETWEEN ? AND ?';
+					// The database converts the times, as it does logtime (see syslog_db_time()).
+					$sql .= ' AND logtime BETWEEN FROM_UNIXTIME(?) AND FROM_UNIXTIME(?)';
 					$sql .= ' ORDER BY logtime DESC';
-					$items = syslog_db_fetch_assoc_prepared($sql, array_merge($params, [$date1, $date2]));
+					$items = syslog_db_fetch_assoc_prepared($sql, array_merge($params, [$current_time - $time_span, $current_time]));
 
 					syslog_debug('We have ' . cacti_sizeof($items) . ' items for the Report');
 
