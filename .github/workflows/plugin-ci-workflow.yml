@@ -326,6 +326,19 @@ jobs:
           exit 1
         fi
 
+        # The poller launches Syslog asynchronously. The fixture must start
+        # after that processor logs its result and releases the master lock.
+        for attempt in {1..60}; do
+          if grep -q 'SYSTEM SYSLOG STATS' log/cacti.log && ! pgrep -f '[/]syslog_process\.php' >/dev/null; then
+            break
+          fi
+          if [[ "$attempt" == 60 ]]; then
+            echo "Background Syslog processor did not finish" >&2
+            exit 1
+          fi
+          sleep 1
+        done
+
     - name: Populate Syslog Test Data
       run: bash cacti/plugins/syslog/tests/bin/populate_syslog_incoming.sh
 
