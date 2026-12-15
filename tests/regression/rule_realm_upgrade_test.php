@@ -109,6 +109,46 @@ check(!syslog_upgrade_explicit_realm_grants(), 'Failed grant copy aborts migrati
 check($before === $db->query('SELECT group_id, realm_id FROM user_auth_group_realm ORDER BY group_id, realm_id')->fetchAll(PDO::FETCH_NUM),
 	'Failed migration rolls back');
 
+// A 4.x install: its two realms, upgraded in the order syslog_check_upgrade() runs the steps.
+$fail_grants = false;
+$db->exec('DELETE FROM plugin_realms');
+$db->exec('DELETE FROM user_auth_realm');
+$db->exec('DELETE FROM user_auth_group_realm');
+$db->exec("INSERT INTO plugin_realms(id,plugin,file,display) VALUES
+	(201,'syslog','syslog.php','Plugin -> Syslog User'),
+	(202,'syslog','syslog_alerts.php,syslog_removal.php,syslog_reports.php','Plugin -> Syslog Administration')");
+$db->exec('INSERT INTO user_auth_realm VALUES (1,301),(2,301),(2,302)');
+$db->exec('INSERT INTO user_auth_group_realm VALUES (10,302)');
+/** Run the realm steps of syslog_check_upgrade(). */
+function realm_upgrade(): void {
+	syslog_upgrade_recommendations_realm();
+	check(syslog_upgrade_create_permission_realms(), '4.x realm creation succeeds');
+	syslog_upgrade_saved_search_realm();
+	syslog_upgrade_dashboard_realm();
+	syslog_upgrade_rule_permissions();
+	check(syslog_upgrade_consolidate_rule_realms(), '4.x duplicate repair succeeds');
+	syslog_upgrade_device_rule_realm();
+	check(syslog_upgrade_explicit_realm_grants(), '4.x explicit-grant migration succeeds');
+}
+realm_upgrade();
+$realms = $db->query("SELECT id, file, display FROM plugin_realms WHERE plugin = 'syslog'")->fetchAll(PDO::FETCH_ASSOC);
+$ids    = array_column(array_map(fn($realm) => [$realm['display'], (int) $realm['id'] + 100], $realms), 1, 0);
+$files  = array_merge(...array_map(fn($realm) => explode(',', $realm['file']), $realms));
+check(count($realms) === 6 && !isset($ids['Plugin -> Syslog Administration']), 'The 4.x administration realm is retired, leaving six realms');
+check(count($files) === count(array_unique($files)), 'No page is listed in two realms');
+foreach (['Rule Viewer', 'Rule Administrator', 'Syslog Administration'] as $display) {
+	check(grant_count('user_auth_realm', 'user_id', 2, $ids[$display]) === 1 && grant_count('user_auth_group_realm', 'group_id', 10, $ids[$display]) === 1,
+		"A 4.x administrator and group keep their access through $display");
+	check(grant_count('user_auth_realm', 'user_id', 1, $ids[$display]) === 0, "A 4.x syslog user does not gain $display");
+}
+check((int) $db->query('SELECT COUNT(*) FROM user_auth_realm WHERE realm_id = 302')->fetchColumn() === 0, 'The retired realm keeps no grants');
+$before = $db->query('SELECT * FROM plugin_realms ORDER BY id')->fetchAll(PDO::FETCH_NUM);
+$grants = $db->query('SELECT user_id, realm_id FROM user_auth_realm ORDER BY user_id, realm_id')->fetchAll(PDO::FETCH_NUM);
+realm_upgrade();
+check($before === $db->query('SELECT * FROM plugin_realms ORDER BY id')->fetchAll(PDO::FETCH_NUM)
+	&& $grants === $db->query('SELECT user_id, realm_id FROM user_auth_realm ORDER BY user_id, realm_id')->fetchAll(PDO::FETCH_NUM),
+	'A second upgrade changes no realms or grants');
+
 $setup = file_get_contents(dirname(__DIR__, 2) . '/setup.php');
 check(str_contains($setup, "api_plugin_register_realm('syslog', 'syslog.php'"), 'Fresh install uses Cacti realm API');
 check(!str_contains($setup, "api_plugin_register_realm('syslog', 'syslog_administrator.php'"), 'Fresh install has no umbrella realm');

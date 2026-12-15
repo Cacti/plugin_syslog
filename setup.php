@@ -780,28 +780,43 @@ function syslog_upgrade_consolidate_rule_realms(): bool {
 	return true;
 }
 
-/** Replace synthetic role inheritance with explicit Cacti realm grants. */
+/**
+ * Replace synthetic role inheritance with explicit Cacti realm grants, and
+ * retire the realms that held it: the umbrella Syslog Administrator realm
+ * and the 4.x administration realm, which still lists the rule pages. Cacti
+ * gives each page to one realm only, so while that realm exists it takes the
+ * rule pages from Rule Viewer.
+ */
 function syslog_upgrade_explicit_realm_grants(): bool {
-	$realms = db_fetch_assoc_prepared('SELECT id, display FROM plugin_realms WHERE plugin = ?', ['syslog']);
+	$realms = db_fetch_assoc_prepared('SELECT id, file, display FROM plugin_realms WHERE plugin = ?', ['syslog']);
 
 	if (!is_array($realms)) {
 		return false;
 	}
 
-	$ids = [];
+	$ids    = [];
+	$legacy = [];
 
 	foreach ($realms as $realm) {
+		if (array_intersect(explode(',', $realm['file']), ['syslog_alerts.php', 'syslog_removal.php', 'syslog_reports.php'])
+			&& !in_array($realm['display'], ['Rule Viewer', 'Rule Administrator'], true)) {
+			$legacy[] = (int) $realm['id'] + 100;
+
+			continue;
+		}
+
 		$ids[$realm['display']][] = (int) $realm['id'] + 100;
 	}
 	$viewer        = $ids['Rule Viewer'][0] ?? 0;
 	$administrator = $ids['Rule Administrator'][0] ?? 0;
 	$umbrella      = $ids['Syslog Administrator'] ?? [];
+	$retired       = array_merge($umbrella, $legacy);
 
 	if (!$viewer || !$administrator || !db_begin_transaction()) {
 		return false;
 	}
 
-	$source_ids   = array_merge([$viewer, $administrator], $umbrella);
+	$source_ids   = array_merge([$viewer, $administrator], $retired);
 	$placeholders = implode(',', array_fill(0, count($source_ids), '?'));
 	$direct       = db_fetch_assoc_prepared("SELECT user_id, realm_id FROM user_auth_realm WHERE realm_id IN ($placeholders)", $source_ids);
 	$groups       = db_fetch_assoc_prepared("SELECT group_id, realm_id FROM user_auth_group_realm WHERE realm_id IN ($placeholders)", $source_ids);
@@ -824,13 +839,13 @@ function syslog_upgrade_explicit_realm_grants(): bool {
 	$affected = [];
 
 	foreach ($direct_grants as $user_id => $granted) {
-		if (array_intersect($umbrella, array_keys($granted)) || (isset($granted[$administrator]) && !isset($granted[$viewer]))) {
+		if (array_intersect($retired, array_keys($granted)) || (isset($granted[$administrator]) && !isset($granted[$viewer]))) {
 			$affected[$user_id] = true;
 		}
 	}
 
 	foreach ($group_grants as $group_id => $granted) {
-		if (array_intersect($umbrella, array_keys($granted)) || (isset($granted[$administrator]) && !isset($granted[$viewer]))) {
+		if (array_intersect($retired, array_keys($granted)) || (isset($granted[$administrator]) && !isset($granted[$viewer]))) {
 			$members = db_fetch_assoc_prepared('SELECT user_id FROM user_auth_group_members WHERE group_id = ?', [$group_id]);
 
 			if (!is_array($members)) {
@@ -858,6 +873,11 @@ function syslog_upgrade_explicit_realm_grants(): bool {
 		$grants[$source] = array_values(array_unique($all_pages));
 	}
 
+	// The 4.x realm administered rules, as the realm creation step maps it.
+	foreach ($legacy as $source) {
+		$grants[$source] = array_merge([$viewer, $administrator], $ids['Syslog Administration'] ?? []);
+	}
+
 	foreach ($grants as $source => $targets) {
 		foreach ($targets as $target) {
 			foreach (['user_auth_realm' => 'user_id', 'user_auth_group_realm' => 'group_id'] as $table => $owner) {
@@ -870,7 +890,7 @@ function syslog_upgrade_explicit_realm_grants(): bool {
 		}
 	}
 
-	foreach ($umbrella as $source) {
+	foreach ($retired as $source) {
 		foreach (['user_auth_realm', 'user_auth_group_realm'] as $table) {
 			if (!db_execute_prepared("DELETE FROM $table WHERE realm_id = ?", [$source])) {
 				db_rollback_transaction();
