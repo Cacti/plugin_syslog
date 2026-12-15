@@ -126,3 +126,21 @@ it('answers 404 with an empty body when requested over the web', function ($dire
 it('denies web access to the whole tests directory on Apache', function () {
 	expect((string) file_get_contents(dirname(__DIR__) . '/.htaccess'))->toContain('Require all denied')->toContain('Deny from all');
 });
+
+it('rejects invalid recovery batch counts before starting Docker', function ($count) {
+	$environment = array_merge(inert_environment(), [
+		'CACTI_REPO'            => '/unused',
+		'SYSLOG_TEST_PHP_IMAGE' => 'unused',
+		'SYSLOG_TEST_BATCHES'   => $count,
+	]);
+	$script = dirname(__DIR__) . '/E2E/upgrade-recovery.sh';
+	$run = proc_open(['bash', $script], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $environment);
+	$stdout = stream_get_contents($pipes[1]);
+	$stderr = stream_get_contents($pipes[2]);
+	fclose($pipes[1]);
+	fclose($pipes[2]);
+
+	expect(proc_close($run))->toBe(2)
+		->and($stdout)->toBe('')
+		->and($stderr)->toContain('Expected 1..1000 batches');
+})->with(['0', '-1', '1001', '1.5']);
