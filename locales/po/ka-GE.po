@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
 "POT-Creation-Date: 2026-12-14 17:59-0500\n"
-"PO-Revision-Date: 2026-12-14 17:38+0000\n"
+"PO-Revision-Date: 2026-12-15 17:37+0000\n"
 "Last-Translator: Ekaterine papava <papava.e@gtu.ge>\n"
 "Language-Team: Georgian <https://translate.cacti.net/projects/cacti/syslog/ka/>\n"
 "Language: ka-GE\n"
@@ -249,16 +249,13 @@ msgid "Synchronization has failed or queued records exceed the allowed delay."
 msgstr "სინქრონიზაცია ჩავარდა ან რიგში მყოფი ჩანაწერები აღემატება დაშვებულ დაყოვნებას."
 
 #: includes/functions.php
-#, fuzzy
-#| msgid "Waiting for a completed processing run."
 msgid "Every remote collector is completing processing runs."
-msgstr "დამუშავების დასრულებული გაშვების მოლოდინში."
+msgstr "ყველა დაშორებული კოლექტორი ასრულების დამუშავების გაშვებას."
 
 #: includes/functions.php
-#, fuzzy, php-format
-#| msgid "No remote collector records have been received yet."
+#, php-format
 msgid "No remote collector has reported a processing run yet: %s."
-msgstr "დაშორებული კოლექტორის ჩანაწერები ჯერ არ მიღებულა."
+msgstr "დაშორებულ კოლექტორს ჯერ დამუშავების გაშვებაზე არაფერი მოუწერია: %s."
 
 #: includes/functions.php
 #, php-format
@@ -266,10 +263,9 @@ msgid "Every remote collector that has reported is completing processing runs; n
 msgstr ""
 
 #: includes/functions.php
-#, fuzzy, php-format
-#| msgid "No processing run has completed for more than %d seconds."
+#, php-format
 msgid "Remote collector %s has not reported a completed processing run for more than %d seconds."
-msgstr "დამუშავების არცერთი გაშვება არ დასრულებულა %d წამზე მეტი ხნის განმავლობაში."
+msgstr "დაშორებულ კოლექტორს %s %d წამზე მეტი ხანია, არ მოუწერია დასრულებული დამუშავების გაშვების შესახებ."
 
 #: includes/functions.php
 msgid "Partition maintenance is not blocked."
@@ -609,10 +605,8 @@ msgid "a Syslog processing run, batch transfer or partition rebuild was still ac
 msgstr ""
 
 #: includes/installer.php
-#, fuzzy
-#| msgid "partition creation failed"
 msgid "a schema migration failed"
-msgstr "დანაყოფის შექმნა ვერ მოხერხდა"
+msgstr "სქემის მიგრაცია ჩავარდა"
 
 #: includes/installer.php
 msgid "the final table check found missing tables or a database error"
@@ -767,8 +761,6 @@ msgid "Remote Data Collector Rules Sync"
 msgstr "მონაცემთა დაშორებული შემგროვებლის წესების სინქრონიზაცია"
 
 #: includes/installer.php includes/settings.php
-#, fuzzy
-#| msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
 msgid "If your Remote Data Collectors have their own Syslog databases and process their messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
 msgstr "თუ თქვენს მონაცემთა დაშორებულ შემგროვებლებს აქვთ საკუთარი Syslog მონაცემთა ბაზები და დამოუკიდებლად ამუშავებენ შეტყობინებებს, მონიშნეთ ეს ველი, თუ გსურთ, რომ მთავარი Cacti მონაცემთა ბაზის გაფრთხილების, წაშლისა და ანგარიშის წესები გაიგზავნოს დაშორებულ Cacti სისტემაში."
 
@@ -943,16 +935,12 @@ msgid "Alert and removal rules processed and fired by Syslog."
 msgstr ""
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "Recent partition maintenance activity"
 msgid "Recent partition maintenance"
-msgstr "დანაყოფების მომსახურების ბოლოდროინდელი აქტივობა"
+msgstr "დანაყოფების უახლესი მომსახურება"
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "Syslog Status"
 msgid "Open Syslog Status"
-msgstr "Syslog-ის სტატუსი"
+msgstr "Syslog-ის სტატუსის გახსნა"
 
 #: includes/intropage.php
 msgid "This card is too large to show here."
@@ -963,16 +951,12 @@ msgid "This Syslog Status card no longer exists."
 msgstr ""
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "The Syslog retention is invalid."
 msgid "The Syslog database is unavailable."
-msgstr "Syslog-ის შენახვის ვადა არასწორია."
+msgstr "Syslog-ის მონაცემთა ბაზა ხელმიუწვდომელია."
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "Chart library unavailable on this Cacti installation."
 msgid "This card is not in use on this installation."
-msgstr "დიაგრამების ბიბლიოთეკა მიუწვდომელია ამ Cacti ინსტალაციაში."
+msgstr "ამ დაყენებაში ეს ბარათი გამოყენებული არაა."
 
 #: includes/intropage.php
 msgid "You do not have permission to view Syslog."
@@ -1044,10 +1028,8 @@ msgid "a program is only used together with a pattern"
 msgstr ""
 
 #: includes/recommendations.php
-#, fuzzy
-#| msgid "the identifier is longer than 190 characters"
 msgid "the program is longer than 64 characters or contains spaces"
-msgstr "იდენტიფიკატორი 190 სიმბოლოზე გრძელია"
+msgstr "პროგრამა 64 სიმბოლოზე გრძელია ან ჰარეებს შეიცავს"
 
 #: includes/recommendations.php
 msgid "the program may only have a * wildcard at its start or end"
@@ -1199,7 +1181,9 @@ msgid "Max Report Records"
 msgstr "მაქს. ანგარიშის ჩანაწერები"
 
 #: includes/settings.php
-msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+#, fuzzy
+#| msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+msgid "For Threshold and Individual Alerts, the maximum number of matching messages to show in the report.  This is used to limit the size of the html log and Email."
 msgstr "ზღვარზე დაფუძნებული გაფრთხილებებისთვის, რა მაქსიმალური რაოდენობის ჩვენება გსურთ ანგარიშში. ეს გამოიყენება HTML ჟურნალისა და ელფოსტის ზომის შესაზღუდად."
 
 #: includes/settings.php
@@ -1467,20 +1451,16 @@ msgid "Maximum Recovery Records Per Execution"
 msgstr "აღდგენის მაქსიმალური ჩანაწერები ერთ გაშვებაზე"
 
 #: includes/settings.php
-#, fuzzy
-#| msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
 msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction is limited by the Main Collector Delivery Batch Size. Increase gradually while observing Main Collector load and lock waits."
-msgstr "შენახული დაშორებული Syslog მოვლენების მაქსიმალური რაოდენობა, რომლებიც მთავარ კოლექტორს ეგზავნება აღდგენის სამუშაო პროცესის ერთ გაშვებაზე. ცენტრალური მონაცემთა ბაზის თითოეული ტრანზაქცია კვლავ შეზღუდულია 100 ჩანაწერით. გაზარდეთ თანდათანობით მთავარი კოლექტორის დატვირთვისა და ბლოკირების მოლოდინების დაკვირვებით."
+msgstr "შენახული დაშორებული Syslog მოვლენების მაქსიმალური რაოდენობა, რომლებიც მთავარ კოლექტორს ეგზავნება აღდგენის სამუშაო პროცესის ერთ გაშვებაზე. ცენტრალური მონაცემთა ბაზის თითოეული ტრანზაქცია კვლავ შეზღუდულია მთავარი კოლექტორის მიწოდების პაკეტის ზომით. გაზარდეთ თანდათანობით მთავარი კოლექტორის დატვირთვისა და ბლოკირების მოლოდინების დაკვირვებით."
 
 #: includes/settings.php
 msgid "Recovery Pause Between Batches"
 msgstr "აღდგენის პაუზა პაკეტებს შორის"
 
 #: includes/settings.php
-#, fuzzy
-#| msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
 msgid "Pause between Main Collector delivery transactions. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
-msgstr "პაუზა მთავარ კოლექტორზე მიწოდების თითოეულ 100-ჩანაწერიან ტრანზაქციას შორის. უფრო ხანგრძლივი პაუზა ამცირებს დატვირთვას მთავარ კოლექტორზე; უფრო მოკლე პაუზა აჩქარებს დაგროვილი რიგის დამუშავებას."
+msgstr "პაუზა მთავარ კოლექტორზე მიწოდების თითოეულ ტრანზაქციას შორის. უფრო ხანგრძლივი პაუზა ამცირებს დატვირთვას მთავარ კოლექტორზე; უფრო მოკლე პაუზა აჩქარებს დაგროვილი რიგის დამუშავებას."
 
 #: includes/settings.php
 msgid "No pause"
@@ -2333,10 +2313,8 @@ msgid "Processing"
 msgstr "დამუშავება"
 
 #: lib/syslog_status.php
-#, fuzzy
-#| msgid "Remote collector receipts"
 msgid "Remote collectors"
-msgstr "დაშორებული კოლექტორის მიღებები"
+msgstr "დაშორებული კოლექტორები"
 
 #: lib/syslog_status.php
 msgid "Synchronization"
@@ -2583,6 +2561,10 @@ msgstr "მილიწამიანი (TIMESTAMP(3)) დროის ნი�
 #: setup.php
 msgid "Aria storage cannot be used when any Remote Data Collector option is enabled. Select InnoDB or disable all Remote Data Collector options."
 msgstr "Aria შენახვის გამოყენება შეუძლებელია, როცა მონაცემთა დაშორებული კოლექტორის რომელიმე პარამეტრი ჩართულია. აირჩიეთ InnoDB ან გამორთეთ მონაცემთა დაშორებული კოლექტორის ყველა პარამეტრი."
+
+#: setup.php
+msgid "Use Plugin Management to choose which Syslog data to remove."
+msgstr ""
 
 #: setup.php
 msgid "Top 10 Hosts"
@@ -3012,10 +2994,9 @@ msgid "The SQL Syntax Entered is invalid.  Please correct your SQL."
 msgstr "შეყვანილი SQL სინტაქსი არასწორია. შეასწორეთ თქვენი SQL."
 
 #: syslog_alerts.php syslog_reports.php
-#, fuzzy, php-format
-#| msgid "The Pre-processed SQL is:<br><br> %s"
+#, php-format
 msgid "The Pre-processed SQL is: %s"
-msgstr "წინასწარ დამუშავებული SQL არის:<br><br> %s"
+msgstr "წინასწარ დამუშავებული SQL არის: %s"
 
 #: syslog_alerts.php syslog_removal.php
 #, php-format
@@ -3740,10 +3721,9 @@ msgid "Use priority exception"
 msgstr "პრიორიტეტის გამონაკლისის გამოყენება"
 
 #: syslog_recommendations.php
-#, fuzzy, php-format
-#| msgid "The recommendation was not saved because %s. Enter an identifier without spaces and at least an explanation or a recommended action."
+#, php-format
 msgid "The recommendation was not saved because %s. Enter an identifier without spaces, at least an explanation or a recommended action, and, for a pattern recommendation, a valid pattern."
-msgstr "რეკომენდაცია არ შეინახა, რადგან %s. შეიყვანეთ იდენტიფიკატორი ინტერვალების გარეშე და სულ მცირე განმარტება ან რეკომენდებული მოქმედება."
+msgstr "რეკომენდაცია შენახული არაა %s-ის გამო. შეიყვანეთ იდენტიფიკატორი ჰარეების გარეშე. სულ ცოტა, აღწერა ან რეკომენდებული ქმედება და სწორი ნიმუში ნიმუშების რეკომენდაციისთვის."
 
 #: syslog_recommendations.php
 msgid "A recommendation for this vendor and identifier already exists."
@@ -3795,10 +3775,8 @@ msgid "Import Recommendations from Local File"
 msgstr "რეკომენდაციების შემოტანა ლოკალური ფაილიდან"
 
 #: syslog_recommendations.php
-#, fuzzy
-#| msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference."
 msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference, plus regex and program for pattern recommendations."
-msgstr "აირჩიეთ .json ან .json.gz ფაილი თქვენს ლოკალურ კომპიუტერზე. მოსალოდნელი ფორმატის სანახავად გამოიყენეთ ექსპორტის ფუნქცია: ჩანაწერების სია ველებით vendor, identifier, component, severity, message, explanation, recommended_action და reference."
+msgstr "აირჩიეთ .json ან .json.gz ფაილი თქვენს ლოკალურ კომპიუტერზე. მოსალოდნელი ფორმატის სანახავად გამოიყენეთ ექსპორტის ფუნქცია: ჩანაწერების სია ველებით vendor, identifier, component, severity, message, explanation, recommended_action და reference. ასევე, ნიმუშის რეკომენდაციებისთვის, შეიყვანეთ რეგგამოსი და პროგრამა."
 
 #: syslog_recommendations.php
 msgid "Import Recommendations from Text"
