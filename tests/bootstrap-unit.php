@@ -191,6 +191,18 @@ if (!function_exists('db_affected_rows')) {
 	}
 }
 
+if (!function_exists('db_begin_transaction')) {
+	function db_begin_transaction($connection = false) {
+		return test_call_override('db_begin_transaction', [$connection], true);
+	}
+}
+
+if (!function_exists('db_commit_transaction')) {
+	function db_commit_transaction($connection = false) {
+		return test_call_override('db_commit_transaction', [$connection], true);
+	}
+}
+
 if (!function_exists('db_fetch_assoc')) {
 	function db_fetch_assoc($sql, $log = true, $connection = false) {
 		return test_call_override('db_fetch_assoc', [$sql, $log, $connection], []);

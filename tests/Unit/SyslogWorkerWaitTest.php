@@ -298,3 +298,54 @@ it('wires the wait into both parallel phases of the master poller', function () 
 		throw new RuntimeException('A child registration failure must not exit silently');
 	}
 });
+it('reads the worker registry and statistics inside a transaction, so a read/write split proxy answers them from the primary (#502)', function () {
+	$calls = [];
+
+	test_override('db_begin_transaction', function () use (&$calls) {
+		$calls[] = 'begin';
+
+		return true;
+	});
+	test_override('db_commit_transaction', function () use (&$calls) {
+		$calls[] = 'commit';
+
+		return true;
+	});
+	test_override('db_fetch_assoc', function ($sql) use (&$calls) {
+		$from = str_contains($sql, 'FROM settings') ? 'settings' : 'processes';
+
+		$calls[] = $from;
+
+		return $from === 'settings'
+			? [['name' => 'stats_syslog_child_2', 'value' => '{}']]
+			: [['pid' => 201, 'taskid' => 1]];
+	});
+
+	expect(syslog_workers_running_ids())->toBe([1])
+		->and(syslog_workers_reported())->toBe([2])
+		->and(syslog_aggregate_worker_stats(2)['success'])->toBeFalse()
+		->and($calls)->toBe(['begin', 'processes', 'commit', 'begin', 'settings', 'commit', 'begin', 'settings', 'commit']);
+});
+
+it('still reads the worker registry when no transaction can start', function () {
+	$calls = [];
+
+	test_override('db_begin_transaction', fn() => false);
+	test_override('db_commit_transaction', function () use (&$calls) {
+		$calls[] = 'commit';
+
+		return true;
+	});
+	test_override('db_fetch_assoc', fn() => [['pid' => 201, 'taskid' => 3]]);
+
+	expect(syslog_workers_running_ids())->toBe([3])
+		->and($calls)->toBe([]);
+});
+
+it('reads the workers to stop on shutdown inside a transaction (#502)', function () {
+	$process = file_get_contents(dirname(__DIR__, 2) . '/syslog_process.php');
+	$start   = strpos($process, 'function syslog_kill_workers()');
+
+	expect($start)->not->toBeFalse()
+		->and(substr($process, $start, 300))->toContain('syslog_read_on_primary(fn() => db_fetch_assoc("SELECT pid');
+});
