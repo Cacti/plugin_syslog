@@ -1209,7 +1209,9 @@ msgid "Max Report Records"
 msgstr "Ubuninzi beeRekhodi zeNgxelo"
 
 #: includes/settings.php
-msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+#, fuzzy
+#| msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
+msgid "For Threshold and Individual Alerts, the maximum number of matching messages to show in the report.  This is used to limit the size of the html log and Email."
 msgstr "Kwizilumkiso ezisekelwe kuMda, leliphina inani eliphezulu ofuna ukulibonisa kwingxelo.  Oku kusetyenziselwa ukunciphisa ubungakanani belogi ye-html kunye ne-I-imeyile."
 
 #: includes/settings.php
@@ -2593,6 +2595,10 @@ msgstr "Izitampu zexesha ze-millisecond (TIMESTAMP(3)) zixhaswa kuphela kwi-Mari
 #: setup.php
 msgid "Aria storage cannot be used when any Remote Data Collector option is enabled. Select InnoDB or disable all Remote Data Collector options."
 msgstr "Ugcino lwe-Aria alunakusetyenziswa xa naluphi na ukhetho loMqokeleli weDatha oKude luvuliwe. Khetha i-InnoDB okanye ucime zonke iinketho zoMqokeleli weDatha oKude."
+
+#: setup.php
+msgid "Use Plugin Management to choose which Syslog data to remove."
+msgstr ""
 
 #: setup.php
 msgid "Top 10 Hosts"
