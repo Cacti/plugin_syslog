@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-14 13:55-0500\n"
+"POT-Creation-Date: 2026-12-14 17:59-0500\n"
 "PO-Revision-Date: 2026-11-26 10:50+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Korean <https://translate.cacti.net/projects/cacti/syslog/ko/>\n"
@@ -1106,6 +1106,11 @@ msgid "Reference"
 msgstr "참조"
 
 #: includes/settings.php
+#, php-format
+msgid "%d Records"
+msgstr "레코드 %d개"
+
+#: includes/settings.php
 msgid "Monday"
 msgstr "월요일"
 
@@ -1207,11 +1212,6 @@ msgstr "최대 보고서 레코드"
 #: includes/settings.php
 msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
 msgstr "임계값 기반 경고의 경우 보고서에 표시하려는 최대 수입니다.  이것은 html 로그 및 이메일의 크기를 제한하는 데 사용됩니다."
-
-#: includes/settings.php
-#, php-format
-msgid "%d Records"
-msgstr "레코드 %d개"
 
 #: includes/settings.php
 msgid "Maximum Syslog Processing Processes"
@@ -2646,6 +2646,10 @@ msgstr "상태 카드 추가…"
 #: syslog.php
 msgid "Syslog Alert View"
 msgstr "Syslog 경고 보기"
+
+#: syslog.php
+msgid "The search was not saved. The Cacti log shows the database error."
+msgstr ""
 
 #: syslog.php
 msgid "A valid saved search is required."
