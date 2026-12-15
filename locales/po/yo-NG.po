@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-14 13:55-0500\n"
+"POT-Creation-Date: 2026-12-14 17:59-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Yoruba\n"
@@ -1105,6 +1105,11 @@ msgid "Reference"
 msgstr "Ìtọ́kasí"
 
 #: includes/settings.php
+#, php-format
+msgid "%d Records"
+msgstr "Àwọn Àkọsílẹ̀ %d"
+
+#: includes/settings.php
 msgid "Monday"
 msgstr "Ọjọ́ Ajé"
 
@@ -1206,11 +1211,6 @@ msgstr "Àwọn Àkọsílẹ̀ Ìjábọ̀ Tó Pọ̀ Jù Lọ"
 #: includes/settings.php
 msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
 msgstr "Fún àwọn Ìtanijí tí ó dá lórí Àlà, kí ni iye tí ó pọ̀ jùlọ tí o fẹ́ fi hàn nínú ìròyìn. Èyí ni a fi ń dín ìwọ̀n àkọsílẹ̀ html àti Ímeèlì kù."
-
-#: includes/settings.php
-#, php-format
-msgid "%d Records"
-msgstr "Àwọn Àkọsílẹ̀ %d"
 
 #: includes/settings.php
 msgid "Maximum Syslog Processing Processes"
@@ -2645,6 +2645,10 @@ msgstr "Fi káàdì ipò kan kún un…"
 #: syslog.php
 msgid "Syslog Alert View"
 msgstr "Ìwòye Ìtanijí Syslog"
+
+#: syslog.php
+msgid "The search was not saved. The Cacti log shows the database error."
+msgstr ""
 
 #: syslog.php
 msgid "A valid saved search is required."
