@@ -9,27 +9,31 @@
  * A Remote Data Collector (poller 3) whose local status and alarms live in
  * $GLOBALS['alert_log'] and whose Main Collector inserts land in ['main'].
  */
-function central_alert_log_fixture(array $alarms, int $sent = 0, bool $main_ready = true): void {
+function central_alert_log_fixture(array $alarms, int $sent = 0, bool $main_ready = true, ?int $sent_time = null): void {
+	$sent_time = $sent_time ?? (array_column($alarms, 'logtime_epoch', 'seq')[$sent] ?? 0);
+
 	$GLOBALS['config']           = ['poller_id' => 3, 'connection' => 'online'];
 	$GLOBALS['database_default'] = 'main_syslog';
 	$GLOBALS['remote_db_cnn_id'] = new stdClass();
 	$GLOBALS['syslogdb_default'] = 'remote_syslog';
-	$GLOBALS['alert_log']        = ['alarms' => $alarms, 'status' => ['alert_log_sent_seq' => (string) $sent], 'main' => [], 'refuse' => [], 'logged' => []];
+	$GLOBALS['alert_log']        = ['alarms' => $alarms, 'status' => ['alert_log_sent_seq' => (string) $sent, 'alert_log_sent_time' => (string) $sent_time], 'main' => [], 'refuse' => [], 'logged' => []];
 	unset($GLOBALS['syslog_replication_connection_failed']);
 
 	test_override('read_config_option', fn ($name) => $name === 'syslog_remote_enabled' ? 'on' : '');
 	test_override('syslog_db_table_exists', fn () => true);
 	test_override('db_fetch_cell_prepared', function ($sql, $params) use ($main_ready) {
+		if (str_contains($sql, 'UNIX_TIMESTAMP(logtime)')) {
+			expect($sql)->toContain('SELECT UNIX_TIMESTAMP(logtime) FROM `remote_syslog`.`syslog_logs` WHERE seq = ?');
+
+			return array_column($GLOBALS['alert_log']['alarms'], 'logtime_epoch', 'seq')[$params[0]] ?? false;
+		}
+
 		expect($sql)->toContain('information_schema.STATISTICS')->toContain('NON_UNIQUE = 0');
 		expect($params)->toBe(['main_syslog', 'syslog_logs', 'replication_source']);
 
 		return $main_ready ? 1 : 0;
 	});
 	test_override('syslog_db_fetch_cell', function ($sql) {
-		if (str_contains($sql, 'MAX(seq)')) {
-			return max(array_column($GLOBALS['alert_log']['alarms'], 'seq') ?: [0]);
-		}
-
 		preg_match("/`name` = '(\\w+)'/", $sql, $match);
 
 		return $GLOBALS['alert_log']['status'][$match[1]] ?? null;
@@ -139,12 +143,23 @@ it('moves the cursor only past accepted alarms and logs a refusal once', functio
 
 it('starts again from the first alarm when the remote alarm table was recreated', function () {
 	central_alert_log_fixture([central_alert_log_alarm(1), central_alert_log_alarm(2)], 50);
-
-	expect(syslog_replication_deliver_alert_log())->toBe(0)
-		->and($GLOBALS['alert_log']['status']['alert_log_sent_seq'])->toBe('0');
+	// A cursor saved before its alarm's time was kept.
+	unset($GLOBALS['alert_log']['status']['alert_log_sent_time']);
 
 	expect(syslog_replication_deliver_alert_log())->toBe(2)
-		->and($GLOBALS['alert_log']['status']['alert_log_sent_seq'])->toBe('2');
+		->and($GLOBALS['alert_log']['status']['alert_log_sent_seq'])->toBe('2')
+		->and($GLOBALS['alert_log']['status']['alert_log_sent_time'])->toBe('1765000002');
+});
+
+it('starts again from the first alarm when a recreated table has already passed the cursor', function () {
+	// Alarm 2 was sent before the table was recreated; the new alarms 1 to 3 are later.
+	$recreated = array_map(fn ($seq) => ['logtime_epoch' => 1766000000 + $seq] + central_alert_log_alarm($seq), [1, 2, 3]);
+
+	central_alert_log_fixture($recreated, 2, true, 1765000002);
+
+	expect(syslog_replication_deliver_alert_log())->toBe(3)
+		->and(array_column($GLOBALS['alert_log']['main'], 10))->toBe([1, 2, 3])
+		->and($GLOBALS['alert_log']['status']['alert_log_sent_time'])->toBe('1766000003');
 });
 
 it('does not let alarms copied from remote collectors hold back a re-alert', function (string $hostname, string $host_filter) {

@@ -9143,7 +9143,19 @@ function syslog_replication_deliver_alert_log(): int {
 		return 0;
 	}
 
-	$sent   = (int) syslog_db_fetch_cell("SELECT `value` FROM `$syslogdb_default`.`syslog_status` WHERE `name` = 'alert_log_sent_seq'");
+	$sent = (int) syslog_db_fetch_cell("SELECT `value` FROM `$syslogdb_default`.`syslog_status` WHERE `name` = 'alert_log_sent_seq'");
+
+	// A recreated table numbers its alarms from 1 again, so start over unless
+	// the cursor still names the alarm that was sent; the Main Collector keeps
+	// each alarm once.
+	if ($sent > 0) {
+		$sent_time = (string) syslog_db_fetch_cell_prepared("SELECT UNIX_TIMESTAMP(logtime) FROM `$syslogdb_default`.`syslog_logs` WHERE seq = ?", [$sent]);
+
+		if ($sent_time === '' || $sent_time !== (string) syslog_db_fetch_cell("SELECT `value` FROM `$syslogdb_default`.`syslog_status` WHERE `name` = 'alert_log_sent_time'")) {
+			$sent = 0;
+		}
+	}
+
 	$alarms = syslog_db_fetch_assoc_prepared("SELECT l.seq, a.hash, l.logseq, UNIX_TIMESTAMP(l.logtime) AS logtime_epoch,
 		l.logmsg, l.host, l.facility_id, l.priority_id, l.`count`, l.html
 		FROM `$syslogdb_default`.`syslog_logs` AS l
@@ -9153,16 +9165,12 @@ function syslog_replication_deliver_alert_log(): int {
 		ORDER BY l.seq
 		LIMIT " . syslog_replication_batch_size(), [$sent]);
 
-	// A recreated table numbers its alarms from 1 again.
 	if (empty($alarms)) {
-		if ($sent > (int) syslog_db_fetch_cell("SELECT MAX(seq) FROM `$syslogdb_default`.`syslog_logs`")) {
-			syslog_status_set('alert_log_sent_seq', 0);
-		}
-
 		return 0;
 	}
 
-	$count = 0;
+	$count     = 0;
+	$sent_time = '';
 
 	// A rule keeps its hash on every collector, while its id can differ without Rules Sync.
 	foreach ($alarms as $alarm) {
@@ -9177,11 +9185,13 @@ function syslog_replication_deliver_alert_log(): int {
 			break;
 		}
 
-		$sent = (int) $alarm['seq'];
+		$sent      = (int) $alarm['seq'];
+		$sent_time = (string) $alarm['logtime_epoch'];
 		$count++;
 	}
 
 	if ($count > 0) {
+		syslog_status_set('alert_log_sent_time', $sent_time);
 		syslog_status_set('alert_log_sent_seq', $sent);
 	}
 

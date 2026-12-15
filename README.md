@@ -722,7 +722,8 @@ MariaDB refuses the `INSERT ... ON DUPLICATE KEY UPDATE` statement without
 Alarms raised on a remote collector are copied to the Main Collector's Alert
 Log after each processing run, so every collector's alarms can be viewed there.
 The delivery account needs `INSERT` on the Main Collector's `syslog_logs` table
-for this. Each alarm is copied once; an alarm that is not accepted is sent again
+for this, and `SELECT` on its `syslog_alert` table, where each alarm's rule is
+found by its hash. Each alarm is copied once; an alarm that is not accepted is sent again
 at the next run. Copied alarms do not hold back the Main Collector's own
 re-alerts. The Alert Log names the rule of a copied alarm when the Main
 Collector has the same rule, as it does with Rules Sync on; otherwise it shows
