@@ -152,42 +152,37 @@ it('defers retention pruning and reports the gap when partition creation fails',
 	expect($recovery['dmax_risk'])->toBeTrue();
 });
 
-it('creates only the bounded number of missing partitions per run', function () {
+/**
+ * A healthy layout whose last concrete partition is behind the window, so
+ * every day needs a new partition, with $limit as the per-run limit.
+ *
+ * @param string $limit   The syslog_partition_recover_limit setting
+ * @param array  $created Filled with the name of each partition created
+ * @param array  $values  Filled with each syslog_status value written
+ * @param array  $logs    Filled with each cacti_log() message
+ *
+ * @return void
+ */
+function partition_failsafe_gap_state(string $limit, array &$created, array &$values, array &$logs): void {
 	syslog_load_plugin_source('includes/functions.php');
 
 	$GLOBALS['syslogdb_default'] = 'syslog';
-	$values = partition_failsafe_install_status_capture();
-
+	partition_failsafe_install_status_capture();
 	partition_failsafe_healthy_state();
 
-	test_override('read_config_option', function ($name) {
-		if ($name === 'syslog_partition_recover_limit') {
-			return '2';
-		}
+	test_override('read_config_option', fn ($name) => $name === 'syslog_partition_recover_limit' ? $limit : '');
 
-		return '';
-	});
-
-	// The last concrete partition is behind the window: every day needs creation.
 	test_override('syslog_db_fetch_cell_prepared', function ($sql, $params = []) {
 		if (str_contains($sql, 'GET_LOCK') || str_contains($sql, 'RELEASE_LOCK')) {
 			return 1;
 		}
 
-		if (str_contains($sql, 'PARTITION_NAME')) {
-			return 'd20260913';
-		}
-
-		return '';
+		return str_contains($sql, 'PARTITION_NAME') ? 'd20260913' : '';
 	});
 
 	test_override('syslog_db_fetch_row_prepared', function ($sql, $params = []) {
 		if (str_contains($sql, 'AS overflow_rows')) {
 			return ['overflow_rows' => 0, 'overflow_bytes' => 0];
-		}
-
-		if (str_contains($sql, 'information_schema')) {
-			return [];
 		}
 
 		if (str_contains($sql, 'SHOW CREATE TABLE')) {
@@ -197,25 +192,53 @@ it('creates only the bounded number of missing partitions per run', function () 
 		return [];
 	});
 
-	$created = [];
-
-	test_override('syslog_db_execute_prepared', function ($sql, $params = []) use (&$created) {
-		if (preg_match('/PARTITION (d\d{8}) VALUES LESS THAN/', $sql, $matches)) {
+	test_override('syslog_db_execute_prepared', function ($sql, $params = []) use (&$created, &$values) {
+		if (str_contains($sql, 'syslog_status')) {
+			$values[$params[0]] = $params[1];
+		} elseif (preg_match('/PARTITION (d\d{8}) VALUES LESS THAN/', $sql, $matches)) {
 			$created[] = $matches[1];
 		}
 
 		return true;
 	});
 
-	$base_time = gmmktime(22, 30, 0, 9, 14, 2026);
+	test_override('cacti_log', function ($message) use (&$logs) {
+		$logs[] = $message;
+	});
+}
 
-	$recovery = syslog_partition_recover('syslog', $base_time, 3);
+it('creates only the bounded number of missing partitions per run', function () {
+	$created = $values = $logs = [];
+
+	partition_failsafe_gap_state('2', $created, $values, $logs);
+
+	$recovery = syslog_partition_recover('syslog', gmmktime(22, 30, 0, 9, 14, 2026), 3);
 
 	expect($recovery['created'])->toBe(2);
 	expect($recovery['missing'])->toBe(2);
 	expect($recovery['stop_reason'])->toBe('per run recovery limit reached');
+	expect($recovery['limited'])->toBeTrue();
 	expect($recovery['retention_deferred'])->toBeTrue();
 	expect(cacti_sizeof($created))->toBe(2, 'Only the configured per-run limit may be created.');
+});
+
+it('logs a gap the per-run limit leaves as catch-up and keeps maintenance unblocked', function () {
+	$created = $values = $logs = [];
+
+	partition_failsafe_gap_state('2', $created, $values, $logs);
+
+	syslog_partition_manage();
+
+	$progress = json_decode($values['partition_recovery_progress'], true);
+
+	expect($created)->not->toBeEmpty()
+		->and($values['partition_maintenance_blocked'])->toBe('0')
+		->and($values['partition_maintenance_reason'])->toBe('')
+		->and($values['partition_maintenance_outcome'])->toBe('deferred')
+		->and($progress['syslog']['deferred'])->toBeTrue()
+		->and(preg_grep('/ERROR/', $logs))->toBe([])
+		->and(end($logs))->toStartWith("SYSLOG NOTE: Partition catch-up for 'syslog' continues at the next run")
+		->and(end($logs))->toContain('retention pruning deferred');
 });
 
 it('runs retention pruning and clears the block when recovery completes', function () {
