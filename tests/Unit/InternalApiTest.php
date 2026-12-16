@@ -99,7 +99,7 @@ beforeEach(function () {
 	test_override('db_fetch_assoc_prepared', static fn ($sql, $params) => str_contains($sql, 'FROM host AS h') ? $read($sql, $params) : []);
 	test_override('syslog_db_fetch_assoc_prepared', $read);
 	test_override('db_fetch_cell_prepared', static fn ($sql, $params) => str_contains($sql,'plugin_notification_lists') ? 8 : ['Syslog User' => 1, 'Rule Viewer' => 2,
-		'Rule Administrator'                                                                                                                    => 3, 'Syslog Administration' => 4][$params[1]] ?? 0);
+		'Rule Administrator'                                                                                                                    => 3, 'Syslog Administration' => 4][$params[1] ?? ''] ?? 0);
 	test_override('is_realm_allowed', static fn ($realm, $actor) => $actor === 25 && in_array($realm, [101, 102, 103, 104], true));
 	test_override('read_config_option', static fn ($name) => $name === 'auth_method' ? 1 : '');
 });
@@ -385,4 +385,30 @@ it('previews stored rows without depending on server conversion of the 2038 boun
 	$this->db->sqliteCreateFunction('FROM_UNIXTIME', static fn ($t) => (int)$t >= 2147483647 ? null : gmdate('Y-m-d H:i:s',(int)$t));
 	$preview = SyslogReportApi::preview($this->caller,42,$this->document);
 	expect($preview['count'])->toBe(2)->and(array_column($preview['rows'],'seq'))->toBe([3, 2]);
+});
+
+it('agrees with the viewer on scoped messages, grouping, ties and date boundaries',function () {
+	$viewer = syslog_test_extract_function('syslog.php','get_syslog_messages');
+	$db     = $this->db;
+	$db->sqliteCreateFunction('UNIX_TIMESTAMP',static fn () => time(),0);
+	$db->sqliteCreateFunction('DATE_FORMAT',static fn ($date,$format) => gmdate('YmdHis',strtotime($date . ' UTC')) . '000000',2);
+	$db->sqliteCreateFunction('LPAD',static fn ($n,$width,$fill) => str_pad((string)$n,$width,$fill,STR_PAD_LEFT),3);
+	$db->sqliteCreateFunction('CONCAT',static fn (...$parts) => implode('',$parts));
+	$db->sqliteCreateFunction('RIGHT',static fn ($text,$width) => substr($text,-$width),2);
+	test_override('get_order_string',static fn () => ' ORDER BY logtime DESC,seq DESC');
+	// RIGHT is a reserved word in SQLite. Quote only the function name.
+	test_override('syslog_db_fetch_assoc',static fn ($sql) => $db->query(str_replace('RIGHT(','"RIGHT"(',$sql))->fetchAll(PDO::FETCH_ASSOC));
+	$compare = static fn ($rows) => array_map(static fn ($row) => [
+		(int)$row['seq'], $row['logtime'], $row['message'], $row['program'], (int)$row['priority_id'], (int)$row['facility_id'], (int)($row['occurrence_count'] ?? 1)
+	],$rows);
+
+	foreach ([false, true] as $grouped) {
+		$GLOBALS['request'] = ['host'=> '1,2', 'page'=>1, 'removal'=>'-1', 'grouping'=>(int)$grouped,
+			'date1'                     => gmdate('Y-m-d H:i:s',100), 'date2'=>gmdate('Y-m-d H:i:s',199), 'eprogram'=>'-1', 'efacility'=>'-1'];
+		$where              = '';
+		$expected           = $viewer($where,100,'syslog');
+		$GLOBALS['request'] = [];
+		$actual             = SyslogMessageApi::search($this->caller,$this->filter + ['grouped'=>$grouped]);
+		expect($expected)->toHaveCount($grouped ? 2 : 3)->and($compare($actual['rows']))->toBe($compare($expected));
+	}
 });
