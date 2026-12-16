@@ -1486,6 +1486,9 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 
 	$sql_where = api_plugin_hook_function('syslog_sqlwhere', $sql_where);
 
+	$main_source    = syslog_message_source(false);
+	$removed_source = syslog_message_source(true);
+
 	$grouping_enabled = syslog_validate_view_sort($tab);
 	$sql_order = get_order_string();
 
@@ -1520,9 +1523,7 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 					MAX(syslog.logtime) AS logtime, MIN(syslog.seq) AS seq,
 					MAX($breach_sql) AS threshold_breached,
 					$latest_seq_sql AS latest_seq
-					FROM `$syslogdb_default`.`syslog`
-					LEFT JOIN `$syslogdb_default`.`syslog_programs`
-					ON syslog.program_id=syslog_programs.program_id
+					$main_source
 					$sql_where
 					$message_group_key
 					$sql_order
@@ -1537,9 +1538,7 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 						MAX(syslog.logtime) AS logtime, MIN(syslog.seq) AS seq,
 						MAX($breach_sql) AS threshold_breached,
 						$latest_seq_sql AS latest_seq
-						FROM `$syslogdb_default`.`syslog` AS syslog
-						LEFT JOIN `$syslogdb_default`.`syslog_programs`
-						ON syslog.program_id=syslog_programs.program_id
+						$main_source
 						$sql_where
 						$message_group_key
 					) UNION (
@@ -1549,9 +1548,7 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 						MAX(syslog.logtime) AS logtime, MIN(syslog.seq) AS seq,
 						MAX($breach_sql) AS threshold_breached,
 						$latest_seq_sql AS latest_seq
-						FROM `$syslogdb_default`.`syslog_removed` AS syslog
-						LEFT JOIN `$syslogdb_default`.`syslog_programs`
-						ON syslog.program_id=syslog_programs.program_id
+						$removed_source
 						$sql_where
 						$message_group_key
 					)
@@ -1565,9 +1562,7 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 					MAX(syslog.logtime) AS logtime, MIN(syslog.seq) AS seq,
 					MAX($breach_sql) AS threshold_breached,
 					$latest_seq_sql AS latest_seq
-					FROM `$syslogdb_default`.`syslog_removed` AS syslog
-					LEFT JOIN `$syslogdb_default`.`syslog_programs` AS syslog_programs
-					ON syslog.program_id = syslog_programs.program_id
+					$removed_source
 					$sql_where
 					$message_group_key
 					$sql_order
@@ -1577,9 +1572,7 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 			// Original non-grouped queries
 			if (get_request_var('removal') == '-1') {
 				$query_sql = "SELECT $message_columns, `syslog_programs`.`program`, 'main' AS mtype
-					FROM `$syslogdb_default`.`syslog`
-					LEFT JOIN `$syslogdb_default`.`syslog_programs`
-					ON syslog.program_id = syslog_programs.program_id
+					$main_source
 					$sql_where
 					$sql_order
 					$sql_limit";
@@ -1587,17 +1580,13 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 				$branch_limit = isset_request_var('export') ? 10000 : (int) $rows * get_request_var('page') + (syslog_row_count_disabled() ? 1 : 0);
 				$query_sql    = "SELECT * FROM (
 						SELECT $message_columns, `syslog_programs`.`program`, 'main' AS mtype
-						FROM `$syslogdb_default`.`syslog` AS syslog
-						LEFT JOIN `$syslogdb_default`.`syslog_programs`
-						ON syslog.program_id=syslog_programs.program_id
+						$main_source
 						$sql_where
 						$sql_order
 						LIMIT $branch_limit
 					) AS main_rows UNION ALL SELECT * FROM (
 						SELECT $message_columns, `syslog_programs`.`program`, 'remove' AS mtype
-						FROM `$syslogdb_default`.`syslog_removed` AS syslog
-						LEFT JOIN `$syslogdb_default`.`syslog_programs`
-						ON syslog.program_id = syslog_programs.program_id
+						$removed_source
 						$sql_where
 						$sql_order
 						LIMIT $branch_limit
@@ -1606,9 +1595,7 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 					$sql_limit";
 			} else {
 				$query_sql = "SELECT $message_columns, `syslog_programs`.`program`, 'remove' AS mtype
-					FROM `$syslogdb_default`.`syslog_removed` AS syslog
-					LEFT JOIN `$syslogdb_default`.`syslog_programs` AS syslog_programs
-					ON syslog.program_id = syslog_programs.program_id
+					$removed_source
 					$sql_where
 					$sql_order
 					$sql_limit";

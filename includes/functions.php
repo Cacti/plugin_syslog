@@ -7132,6 +7132,29 @@ function syslog_threshold_evaluate(array &$alert, int $batch_count, string $host
 	return $count;
 }
 
+/**
+ * The stored messages and their program names, for the Syslog tab and SyslogMessage.
+ *
+ * @param bool $removed Read the removed messages instead of the kept ones
+ * @param bool $hosts   Join the sender names as well, leaving out messages without one
+ *
+ * @return string FROM and JOIN clauses, with the messages aliased as syslog
+ */
+function syslog_message_source(bool $removed, bool $hosts = false): string {
+	global $syslogdb_default;
+
+	$table = $removed ? 'syslog_removed' : 'syslog';
+	$from  = "FROM `$syslogdb_default`.`$table` AS syslog
+		LEFT JOIN `$syslogdb_default`.`syslog_programs` AS syslog_programs
+		ON syslog.program_id = syslog_programs.program_id";
+
+	if ($hosts) {
+		$from .= " INNER JOIN `$syslogdb_default`.`syslog_hosts` AS h ON h.host_id = syslog.host_id";
+	}
+
+	return $from;
+}
+
 /** Indexed active-state lookup; NULL identities from older history display No. */
 function syslog_message_breach_sql(): string {
 	global $syslogdb_default;

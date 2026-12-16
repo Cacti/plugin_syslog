@@ -260,6 +260,9 @@ $unmeasured_allowlist = [
 	// Cacti, so it cannot be loaded into the isolated unit process; like the
 	// other CLI entry points it is intentionally absent from Clover.
 	'cli/upgrade_partitioning.php',
+	// Runs at the top level; tests/Unit/SyslogMessageTest.php runs it in a
+	// separate process with stand-ins for Cacti.
+	'cli/search_messages.php',
 	// Setup modules are loaded by Cacti hook paths rather than directly by the
 	// isolated Pest bootstrap. Their behavior is covered by targeted tests, but
 	// they are intentionally absent from Clover's source list.
