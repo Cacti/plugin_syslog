@@ -241,25 +241,40 @@ try {
 		'Deferred overflow remains intact and writable');
 
 	$options = ['syslog_retention' => '7'];
+	$pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, true);
 	$cutoff = (intdiv(time(), 86400) - 6) * 86400;
 	foreach (['UNIX_TIMESTAMP', 'TO_DAYS'] as $expression) {
 		foreach ([false, true] as $spans_cutoff) {
 			$pdo->exec('DROP TABLE syslog_removed');
 			$pdo->exec("SET time_zone = '+00:00'");
 			$epochs = [$cutoff - 2 * 86400, $cutoff - ($spans_cutoff ? 86400 : 0), $cutoff + 86400, $cutoff + 10 * 86400];
-			$boundaries = [];
-			foreach ($epochs as $epoch) {
-				$boundaries[] = $expression === 'TO_DAYS'
-					? (int)syslog_db_fetch_cell_prepared('SELECT TO_DAYS(?)', [gmdate('Y-m-d', $epoch)]) : $epoch;
+			// Partition bounds must be integer literals. PDO MySQL emulates the placeholders
+			// before sending the DDL, so neither the column type nor the function is dynamic.
+			if ($expression === 'TO_DAYS') {
+				$create = $pdo->prepare('CREATE TABLE syslog_removed (id INT, logtime DATETIME NOT NULL, PRIMARY KEY(id,logtime))
+					ENGINE=InnoDB PARTITION BY RANGE (TO_DAYS(logtime)) (
+					PARTITION misleading_label VALUES LESS THAN (?),
+					PARTITION expires VALUES LESS THAN (?),
+					PARTITION spans VALUES LESS THAN (?),
+					PARTITION future VALUES LESS THAN (?),
+					PARTITION dMaxValue VALUES LESS THAN MAXVALUE)');
+			} else {
+				$create = $pdo->prepare('CREATE TABLE syslog_removed (id INT, logtime TIMESTAMP NOT NULL, PRIMARY KEY(id,logtime))
+					ENGINE=InnoDB PARTITION BY RANGE (UNIX_TIMESTAMP(logtime)) (
+					PARTITION misleading_label VALUES LESS THAN (?),
+					PARTITION expires VALUES LESS THAN (?),
+					PARTITION spans VALUES LESS THAN (?),
+					PARTITION future VALUES LESS THAN (?),
+					PARTITION dMaxValue VALUES LESS THAN MAXVALUE)');
 			}
-			$type = $expression === 'TO_DAYS' ? 'DATETIME' : 'TIMESTAMP';
-			$pdo->exec("CREATE TABLE syslog_removed (id INT, logtime $type NOT NULL, PRIMARY KEY(id,logtime))
-				ENGINE=InnoDB PARTITION BY RANGE ($expression(logtime)) (
-				PARTITION misleading_label VALUES LESS THAN ($boundaries[0]),
-				PARTITION expires VALUES LESS THAN ($boundaries[1]),
-				PARTITION spans VALUES LESS THAN ($boundaries[2]),
-				PARTITION future VALUES LESS THAN ($boundaries[3]),
-				PARTITION dMaxValue VALUES LESS THAN MAXVALUE)");
+
+			foreach ($epochs as $position => $epoch) {
+				$boundary = $expression === 'TO_DAYS'
+					? (int)syslog_db_fetch_cell_prepared('SELECT TO_DAYS(?)', [gmdate('Y-m-d', $epoch)]) : $epoch;
+				$create->bindValue($position + 1, $boundary, PDO::PARAM_INT);
+			}
+			$create->execute();
+
 			foreach ([-3 * 86400, -129600, -3600, 0, 3 * 86400] as $index => $offset) {
 				syslog_db_execute_prepared('INSERT INTO syslog_removed VALUES (?,?)',
 					[$index + 1, gmdate('Y-m-d H:i:s', $cutoff + $offset)]);
