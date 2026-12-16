@@ -65,11 +65,24 @@ it('limits alert detail rows to the configured maximum', function (int $method) 
 		return 1;
 	});
 
+	$texts = [];
+	test_override('mailer', function (...$args) use (&$texts) {
+		$texts[] = $args[7];
+
+		return '';
+	});
+
 	$rule = ['method' => $method] + row_limit_rule(35, 'error');
 
 	$rule['num'] = 2;
+	$rule['email'] = 'sms@5550100';
 
 	expect(syslog_process_alert($rule, 'SELECT * FROM syslog_incoming', [], $method === 1 ? 4 : 0))->toBe(1);
+
+	if ($method === 1) {
+		expect($texts)->toHaveCount(1)
+			->and($texts[0])->toContain('Count:4')->toContain('tab=current&id=1');
+	}
 
 	expect($saved[0]['html'])->toContain('hosta')
 		->toContain('hostb')

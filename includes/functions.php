@@ -2841,12 +2841,13 @@ function syslog_traditional_manage() {
 	 */
 
 	// determine the oldest date to retain
-	if (read_config_option('syslog_retention') > 0) {
-		$retention = gmdate('Y-m-d', time() - (86400 * (int) read_config_option('syslog_retention')));
-	} else {
-		$retention = gmdate('Y-m-d', time() - (30 * 86400));
-		set_config_option('syslog_retention', '30');
+	$days = (int) read_config_option('syslog_retention');
+
+	if ($days <= 0) {
+		return 0;
 	}
+
+	$retention = gmdate('Y-m-d', time() - (86400 * $days));
 
 	// delete from the main syslog table first
 	syslog_db_execute_prepared("DELETE FROM `$syslogdb_default`.`syslog` WHERE logtime < ?", [$retention]);
@@ -4331,7 +4332,7 @@ function syslog_partition_report_state($table) {
 		return false;
 	}
 
-	if (preg_match('/^[a-zA-Z0-9_]+$/', $syslogdb_default) !== 1) {
+	if (preg_match('/^[a-zA-Z0-9_$-]{1,64}$/D', $syslogdb_default) !== 1) {
 		cacti_log('SYSLOG ERROR: Invalid database name; partition state check aborted', false, 'SYSLOG');
 
 		return false;
@@ -4451,7 +4452,7 @@ function syslog_partition_create($table, $time = null, &$reason = null, $granula
 		return false;
 	}
 
-	if (preg_match('/^[a-zA-Z0-9_]+$/', $syslogdb_default) !== 1) {
+	if (preg_match('/^[a-zA-Z0-9_$-]{1,64}$/D', $syslogdb_default) !== 1) {
 		cacti_log('SYSLOG ERROR: Invalid database name; partition create aborted', false, 'SYSLOG');
 
 		return false;
@@ -4690,7 +4691,7 @@ function syslog_partition_remove($table) {
 		return 0;
 	}
 
-	if (preg_match('/^[a-zA-Z0-9_]+$/', $syslogdb_default) !== 1) {
+	if (preg_match('/^[a-zA-Z0-9_$-]{1,64}$/D', $syslogdb_default) !== 1) {
 		cacti_log('SYSLOG ERROR: Invalid database name; partition remove aborted', false, 'SYSLOG');
 
 		return 0;
@@ -6303,7 +6304,6 @@ function syslog_alarm_host_names(array $hosts): string {
  */
 function syslog_log_alert($alert_id, $alert_name, $severity, array $msg, int $count = 1, $html = '', $hosts = []) {
 	global $config, $severities;
-	global $syslogdb_default;
 
 	if ($count <= 1) {
 		$save['seq']         = '';
@@ -6318,7 +6318,7 @@ function syslog_log_alert($alert_id, $alert_name, $severity, array $msg, int $co
 		$save['html']        = $html;
 
 		$id = 0;
-		$id = syslog_sql_save($save, "`$syslogdb_default`.`syslog_logs`", 'seq');
+		$id = syslog_sql_save($save, 'syslog_logs', 'seq');
 
 		$save['seq']        = $id;
 		$save['alert_name'] = $alert_name;
@@ -6346,7 +6346,7 @@ function syslog_log_alert($alert_id, $alert_name, $severity, array $msg, int $co
 		$save['html']        = $html;
 
 		$id = 0;
-		$id = syslog_sql_save($save, "`$syslogdb_default`.`syslog_logs`", 'seq');
+		$id = syslog_sql_save($save, 'syslog_logs', 'seq');
 
 		$save['seq']         = $id;
 		$save['alert_name']  = $alert_name;
@@ -6419,6 +6419,19 @@ function syslog_manage_items($from_table, $to_table) {
 				$where = "host_id in
 					(SELECT distinct host_id FROM `$syslogdb_default`.`syslog_hosts`
 					WHERE host = ?)";
+			} elseif ($remove['type'] === 'program') {
+				$where = "program_id IN
+					(SELECT program_id FROM `$syslogdb_default`.`syslog_programs`
+					WHERE program = ?)";
+			} elseif ($remove['type'] === 'filter') {
+				$compiled = syslog_get_removal_rule_sql($remove, 'syslog');
+
+				if (!$compiled) {
+					continue;
+				}
+
+				$where  = substr($compiled['sql'], strlen('WHERE '));
+				$params = $compiled['params'];
 			} elseif ($remove['type'] == 'messageb') {
 				$where  = 'message LIKE ?';
 				$params = [$remove['message'] . '%'];
@@ -6472,8 +6485,8 @@ function syslog_manage_items($from_table, $to_table) {
 							}
 
 							if (!syslog_db_execute("INSERT INTO `$syslogdb_default`.`$to_table`
-								(facility_id, priority_id, host_id, logtime, message, message_digest, threshold_breached, replication_source_poller_id, replication_source_event_id)
-								(SELECT facility_id, priority_id, host_id, logtime, message, MD5(message), threshold_breached, replication_source_poller_id, replication_source_event_id
+								(facility_id, priority_id, host_id, program_id, logtime, message, message_digest, threshold_breached, replication_source_poller_id, replication_source_event_id)
+								(SELECT facility_id, priority_id, host_id, program_id, logtime, message, MD5(message), threshold_breached, replication_source_poller_id, replication_source_event_id
 								FROM `$syslogdb_default`.`$from_table`
 								WHERE seq IN (" . $all_seq . '))')) {
 								syslog_db_execute('ROLLBACK');
@@ -7808,20 +7821,12 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 				}
 			} elseif ($alert['method'] == 1) {
 				if ($send) {
-					/**
-					 * Send the Email notification
-					 */
-					/**
-					 * The SMS text is only known after the alert is logged,
-					 * so a threshold alert emails out only when a recipient
-					 * is configured.
-					 */
+					$sequence = syslog_log_alert($alert['id'], $alert['name'], $alert['severity'], $at[0], (int) $count, $message, $hostlist);
+					$smsalert = __('Sev:', 'syslog') . $severities[$alert['severity']] . __(', Count:', 'syslog') . (int) $count . __(', URL:', 'syslog') . read_config_option('base_url', true) . '/plugins/syslog/syslog.php?tab=current&id=' . $sequence;
+
 					if (!syslog_alarmmanager_forward($alert, $at, (int) $count) && $alert['email'] != '') {
 						syslog_sendemail(trim($alert['email']), $from, __esc('Event Alert - %s', $alert['name'], 'syslog'), $message, $smsalert);
 					}
-
-					$sequence = syslog_log_alert($alert['id'], $alert['name'], $alert['severity'], $at[0], (int) $count, $message, $hostlist);
-					$smsalert = __('Sev:', 'syslog') . $severities[$alert['severity']] . __(', Count:', 'syslog') . (int) $count . __(', URL:', 'syslog') . read_config_option('base_url', true) . '/plugins/syslog/syslog.php?tab=current&id=' . $sequence;
 
 					alert_setup_environment($alert, $results, $hostlist, $hostname);
 
@@ -8443,7 +8448,7 @@ function syslog_backfill_message_digest(int $rows_per_run = 50000): int {
 	return $remaining;
 }
 
-function syslog_update_reference_tables($max_seq) {
+function syslog_update_reference_tables($max_seq): bool {
 	syslog_debug('-------------------------------------------------------------------------------------');
 	syslog_debug('Updating Reference Tables from New Syslog Records');
 
@@ -8451,7 +8456,7 @@ function syslog_update_reference_tables($max_seq) {
 	syslog_resolve_incoming_hosts($max_seq);
 
 	// Upsert the normalized reference values
-	syslog_normalize_reference_tables($max_seq);
+	return syslog_normalize_reference_tables($max_seq);
 }
 
 /**
@@ -8576,6 +8581,13 @@ function syslog_resolve_incoming_hosts($max_seq, $seq_start = 0, $seq_end = 0, $
 
 		// If not resolved via DNS or found in Cacti, prefix the hostname
 		if (!$resolved) {
+			// A failed reference write leaves the resolved batch for retry.
+			// Always try real hostnames first, including those with this prefix.
+			if ($host['host'] === 'unknown' || str_starts_with($host['host'], 'unresolved-')
+				|| db_fetch_row_prepared('SELECT id FROM host WHERE description = ? LIMIT 1', [$host['host']])) {
+				continue;
+			}
+
 			$unresolved_host = syslog_unresolved_host_name($host['host']);
 
 			// Warn once: the host list keeps the name while the host sends, and drops it with retention.
@@ -8605,14 +8617,21 @@ function syslog_resolve_incoming_hosts($max_seq, $seq_start = 0, $seq_end = 0, $
  *
  * @param int $max_seq The max_seq for syslog_incoming messages to process
  *
- * @return void
+ * @return bool
  */
-function syslog_normalize_reference_tables($max_seq) {
+function syslog_normalize_reference_tables($max_seq): bool {
 	global $syslogdb_default;
 
 	// Include rows kept for a transfer retry, whose references the transfer joins on.
+	if (!syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_incoming`
+		SET host = COALESCE(host, 'unknown'), program = COALESCE(program, 'unknown')
+		WHERE `status` IN (1, 2) AND `seq` <= ?
+		AND (host IS NULL OR program IS NULL)",
+		[$max_seq])) {
+		return false;
+	}
 
-	syslog_db_execute_prepared("INSERT INTO `$syslogdb_default`.`syslog_programs`
+	if (!syslog_db_execute_prepared("INSERT INTO `$syslogdb_default`.`syslog_programs`
 		(program, last_updated)
 		SELECT DISTINCT program, NOW()
 		FROM `$syslogdb_default`.`syslog_incoming`
@@ -8621,9 +8640,11 @@ function syslog_normalize_reference_tables($max_seq) {
 		ON DUPLICATE KEY UPDATE
 			program = VALUES(program),
 			last_updated = VALUES(last_updated)",
-		[$max_seq]);
+		[$max_seq])) {
+		return false;
+	}
 
-	syslog_db_execute_prepared("INSERT INTO `$syslogdb_default`.`syslog_hosts`
+	if (!syslog_db_execute_prepared("INSERT INTO `$syslogdb_default`.`syslog_hosts`
 		(host, last_updated)
 		SELECT DISTINCT host, NOW() AS last_updated
 		FROM `$syslogdb_default`.`syslog_incoming`
@@ -8632,9 +8653,11 @@ function syslog_normalize_reference_tables($max_seq) {
 		ON DUPLICATE KEY UPDATE
 			host = VALUES(host),
 			last_updated = NOW()",
-		[$max_seq]);
+		[$max_seq])) {
+		return false;
+	}
 
-	syslog_db_execute_prepared("INSERT INTO `$syslogdb_default`.`syslog_host_facilities`
+	if (!syslog_db_execute_prepared("INSERT INTO `$syslogdb_default`.`syslog_host_facilities`
 		(host_id, facility_id)
 		SELECT host_id, facility_id
 		FROM (
@@ -8642,6 +8665,7 @@ function syslog_normalize_reference_tables($max_seq) {
 				SELECT DISTINCT host, facility_id
 				FROM `$syslogdb_default`.`syslog_incoming`
 				WHERE `status` IN (1, 2)
+				AND facility_id IS NOT NULL
 				AND `seq` <= ?
 			) AS s
 			INNER JOIN `$syslogdb_default`.`syslog_hosts` AS sh
@@ -8650,7 +8674,11 @@ function syslog_normalize_reference_tables($max_seq) {
 		ON DUPLICATE KEY UPDATE
 			host_id = VALUES(host_id),
 			last_updated = NOW()",
-		[$max_seq]);
+		[$max_seq])) {
+		return false;
+	}
+
+	return true;
 }
 
 /**
@@ -9076,8 +9104,14 @@ function syslog_replication_recovery_acquire(string $token): bool {
 function syslog_replication_recovery_heartbeat(string $token): bool {
 	global $syslogdb_default;
 
-	return syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_replication_recovery`
-		SET heartbeat_at = ? WHERE name = 'recovery' AND owner_token = ?", [time(), $token]);
+	if (!syslog_db_execute_prepared("UPDATE `$syslogdb_default`.`syslog_replication_recovery`
+		SET heartbeat_at = ? WHERE name = 'recovery' AND owner_token = ?", [time(), $token])) {
+		return false;
+	}
+
+	$owner = syslog_db_fetch_cell("SELECT owner_token FROM `$syslogdb_default`.`syslog_replication_recovery` WHERE name = 'recovery'", '', false);
+
+	return hash_equals($token, (string) $owner);
 }
 
 /** Release only this worker's lease. Crashes are recovered through expiry. */
@@ -9129,6 +9163,10 @@ function syslog_replication_recovery_run(): int {
 				break;
 			}
 
+			if (!syslog_replication_recovery_heartbeat($token)) {
+				break;
+			}
+
 			// A batch larger than the remaining budget would overshoot the per-run maximum.
 			$delivered = syslog_replication_deliver_online($records_budget - $accepted);
 
@@ -9138,7 +9176,6 @@ function syslog_replication_recovery_run(): int {
 				break;
 			}
 			$accepted += $delivered;
-			syslog_replication_recovery_heartbeat($token);
 
 			if ($batch_delay_us > 0) {
 				usleep($batch_delay_us);
@@ -9226,6 +9263,10 @@ function syslog_replication_accept_central(array $event, $central, string $datab
 		[(int) $event['source_poller_id'], (string) $event['delivery_batch_id']], true, $central)) {
 		return false;
 	}
+
+	// A queued event may predate normalization on the remote collector.
+	$event['host']    ??= 'unknown';
+	$event['program'] ??= 'unknown';
 
 	if (!db_execute_prepared("INSERT INTO `$database`.`syslog_programs` (program, last_updated)
 		VALUES (?, NOW()) ON DUPLICATE KEY UPDATE last_updated = VALUES(last_updated)", [$event['program']], true, $central)
@@ -9630,10 +9671,11 @@ function syslog_postprocess_tables() {
 	 * in UTC so it agrees with the UTC partition boundaries and cannot drift
 	 * with the server timezone or DST transitions.
 	 */
-	$delete_date = gmdate('Y-m-d H:i:s', time() - ((int) read_config_option('syslog_retention') * 86400));
+	$alert_days = (int) read_config_option('syslog_alert_retention');
+	$days       = (int) read_config_option('syslog_retention');
 
-	// remove alert log messages
-	if (read_config_option('syslog_alert_retention') > 0) {
+	if ($alert_days > 0) {
+		$delete_date = gmdate('Y-m-d H:i:s', time() - $alert_days * 86400);
 		api_plugin_hook_function('syslog_delete_hostsalarm', $delete_date);
 
 		syslog_db_execute_prepared("DELETE FROM `$syslogdb_default`.`syslog_logs`
@@ -9641,6 +9683,10 @@ function syslog_postprocess_tables() {
 			[$delete_date]);
 
 		syslog_debug(sprintf('Deleted %5s - Syslog alarm log Record(s)', db_affected_rows($syslog_cnn)));
+	}
+
+	if ($days > 0) {
+		$delete_date = gmdate('Y-m-d H:i:s', time() - $days * 86400);
 
 		syslog_db_execute_prepared("DELETE FROM `$syslogdb_default`.`syslog_hosts`
 			WHERE last_updated < ?",

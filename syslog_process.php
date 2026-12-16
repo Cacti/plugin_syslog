@@ -369,16 +369,22 @@ if ($parallel && $max_seq > 0) {
 	$phase_start = time();
 	$phase_micro = microtime(true);
 
-	syslog_normalize_reference_tables($max_seq);
+	$references_ready = syslog_normalize_reference_tables($max_seq);
 
 	syslog_status_record_phase('references', $phase_start, time(), microtime(true) - $phase_micro, $incoming);
 } else {
 	$phase_start = time();
 	$phase_micro = microtime(true);
 
-	syslog_update_reference_tables($max_seq);
+	$references_ready = syslog_update_reference_tables($max_seq);
 
 	syslog_status_record_phase('references', $phase_start, time(), microtime(true) - $phase_micro, $incoming);
+}
+
+if (!$references_ready) {
+	cacti_log('SYSLOG ERROR: Reference preparation failed. Retaining incoming messages for retry.', false, 'SYSLOG');
+	syslog_master_release((int) $config['poller_id']);
+	exit(1);
 }
 
 /**
@@ -507,7 +513,17 @@ $replication_state = syslog_replication_record_state();
 if ($replication_state === 'recovery') {
 	syslog_replication_start_recovery_worker();
 } elseif ($replication_state === 'online') {
-	$sent_to_main = syslog_replication_deliver_online();
+	// Recovery can still own a batch while the collector transitions online.
+	$sent_to_main = 0;
+	$token        = bin2hex(random_bytes(16));
+
+	if (syslog_replication_recovery_acquire($token)) {
+		try {
+			$sent_to_main = syslog_replication_deliver_online();
+		} finally {
+			syslog_replication_recovery_release($token);
+		}
+	}
 
 	if ($sent_to_main > 0) {
 		cacti_log('SYSLOG STATS: Sent ' . $sent_to_main . ' records to the Main Collector', false, 'SYSLOG');

@@ -405,6 +405,7 @@ try {
 
 	$resolved = syslog_resolve_incoming_hosts($max, 0, 0, 60);
 	check((int) scalar("SELECT COUNT(*) FROM syslog_incoming WHERE host = 'localhost'") === 1 && $resolved >= 1, 'A name that resolves through DNS keeps its name');
+	check((int) scalar("SELECT COUNT(*) FROM syslog_incoming WHERE host = 'Known Device'") === 1, 'A retry preserves the previously resolved device description');
 	$prefixed  = (int) scalar("SELECT COUNT(*) FROM syslog_incoming WHERE host LIKE 'unresolved-unresolvable-%'");
 	$untouched = (int) scalar("SELECT COUNT(*) FROM syslog_incoming WHERE host LIKE 'unresolvable-%'");
 	check($prefixed + $untouched === 40 && $prefixed > 0, "A generous budget looks names up and marks the failures: $prefixed marked, $untouched left");

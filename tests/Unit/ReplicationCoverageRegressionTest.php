@@ -417,7 +417,8 @@ it('covers recovery worker poison retention and budget exhaustion', function () 
 	});
 	test_override('db_execute_prepared', fn () => true);
 	test_override('db_affected_rows', fn () => 1);
-	test_override('syslog_db_execute_prepared', function ($statement, $params) use (&$lease_token, &$recovery_updates) {
+	$heartbeat_ok = false;
+	test_override('syslog_db_execute_prepared', function ($statement, $params) use (&$lease_token, &$recovery_updates, &$heartbeat_ok) {
 		if (str_starts_with($statement, 'INSERT INTO `cacti`.`syslog_replication_recovery`')) {
 			$lease_token = (string) $params[0];
 			return true;
@@ -425,6 +426,8 @@ it('covers recovery worker poison retention and budget exhaustion', function () 
 
 		if (str_starts_with($statement, 'UPDATE `cacti`.`syslog_replication_recovery`')) {
 			$recovery_updates++;
+
+			return $heartbeat_ok;
 		}
 
 		return true;
@@ -432,6 +435,13 @@ it('covers recovery worker poison retention and budget exhaustion', function () 
 
 	syslog_load_plugin_source('includes/functions.php');
 
+	// Never send a batch if refreshing the lease fails.
+	expect(syslog_replication_recovery_run())->toBe(0)
+		->and($recovery_updates)->toBe(1)
+		->and(implode("\n", $logs))->not->toContain('retained the oldest unaccepted batch');
+
+	$heartbeat_ok = true;
+	$logs = [];
 	$GLOBALS['__poison_mode'] = true;
 	expect(syslog_replication_recovery_run())->toBe(0)
 		->and(implode("\n", $logs))->toContain('retained the oldest unaccepted batch');
