@@ -61,7 +61,9 @@ function syslog_api_authorize(array $context, string $realm): int {
 	$user = syslog_api_user($context);
 	$id   = (int) db_fetch_cell_prepared('SELECT id FROM plugin_realms WHERE plugin = ? AND display = ?', ['syslog', $realm]);
 
-	if ($id < 1 || !(int) read_config_option('auth_method') || !is_realm_allowed($id + 100, $user)) {
+	// Cacti keeps a disabled account's realms, so the realm alone still accepts it.
+	if ($id < 1 || !(int) read_config_option('auth_method') || !is_realm_allowed($id + 100, $user)
+		|| !db_fetch_cell_prepared("SELECT id FROM user_auth WHERE id = ? AND enabled = 'on'", [$user])) {
 		throw new RuntimeException('FORBIDDEN');
 	}
 

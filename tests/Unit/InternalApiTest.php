@@ -98,8 +98,8 @@ beforeEach(function () {
 	};
 	test_override('db_fetch_assoc_prepared', static fn ($sql, $params) => str_contains($sql, 'FROM host AS h') ? $read($sql, $params) : []);
 	test_override('syslog_db_fetch_assoc_prepared', $read);
-	test_override('db_fetch_cell_prepared', static fn ($sql, $params) => str_contains($sql,'plugin_notification_lists') ? 8 : ['Syslog User' => 1, 'Rule Viewer' => 2,
-		'Rule Administrator'                                                                                                                    => 3, 'Syslog Administration' => 4][$params[1] ?? ''] ?? 0);
+	test_override('db_fetch_cell_prepared', fn ($sql, $params) => str_contains($sql,'user_auth') ? ($this->disabled ?? false ? '' : $params[0]) : (str_contains($sql,'plugin_notification_lists') ? 8 : ['Syslog User' => 1, 'Rule Viewer' => 2,
+		'Rule Administrator'                                                                                                                    => 3, 'Syslog Administration' => 4][$params[1] ?? ''] ?? 0));
 	test_override('is_realm_allowed', static fn ($realm, $actor) => $actor === 25 && in_array($realm, [101, 102, 103, 104], true));
 	test_override('read_config_option', static fn ($name) => $name === 'auth_method' ? 1 : '');
 });
@@ -107,6 +107,11 @@ beforeEach(function () {
 afterEach(function () {
 	unset($GLOBALS['syslog_cnn'], $GLOBALS['syslogdb_default'], $GLOBALS['syslog_incoming_config']);
 	syslog_test_reset_globals();
+});
+
+it('refuses an account that is disabled in Cacti', function () {
+	$this->disabled = true;
+	expect(fn () => SyslogMessageApi::count($this->caller, $this->filter))->toThrow(RuntimeException::class, 'FORBIDDEN');
 });
 
 it('paginates the same device across names, equal timestamps and a later insert', function () {
