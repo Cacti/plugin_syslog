@@ -62,13 +62,37 @@ beforeEach(function () {
 		$setup = plugin_test_read_source('setup.php');
 		$schema = plugin_test_read_function_source('syslog_setup_table_new');
 
+		$fixture = '<?php namespace ' . __NAMESPACE__ . ";\n";
+
 		foreach (['syslog_check_upgrade', 'plugin_syslog_install', 'syslog_execute_update', 'syslog_setup_table_new'] as $name) {
 			$source = $name === 'syslog_setup_table_new' ? $schema : $setup;
 			preg_match('/^function ' . $name . '\(.*?^}/ms', $source, $match);
 			// The bootstrap already declares Cacti's poller functions.
 			$body = str_replace("include_once(\$config['base_path'] . '/lib/poller.php');", '', $match[0]);
 			$body = str_replace(['__DIR__', 'SYSLOG_CONFIG'], [var_export(dirname(__DIR__, 2), true), 'SYSLOG_TEST_INSTALL_CONFIG'], $body);
-			eval('namespace ' . __NAMESPACE__ . '; ' . $body);
+			$fixture .= $body . "\n";
+		}
+
+		// Load the four local functions together so they share the fixture doubles.
+		$directory = sys_get_temp_dir() . '/syslog-upgrade-' . bin2hex(random_bytes(12));
+		$path = $directory . '/upgrade.php';
+
+		if (!mkdir($directory, 0700)) {
+			throw new \RuntimeException('Unable to create the upgrade fixture directory');
+		}
+
+		try {
+			if (file_put_contents($path, $fixture) !== strlen($fixture)) {
+				throw new \RuntimeException('Unable to write the upgrade fixture');
+			}
+
+			require $path;
+		} finally {
+			if (is_file($path)) {
+				unlink($path);
+			}
+
+			rmdir($directory);
 		}
 	}
 });
