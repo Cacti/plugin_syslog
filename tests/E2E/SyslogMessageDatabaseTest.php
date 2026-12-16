@@ -132,7 +132,8 @@ it('groups repeated messages but not ones that differ in case', function (bool $
 		// The first copy was stored before the column existed, so its digest is still empty.
 		$this->db->exec('INSERT INTO syslog_removed SELECT * FROM syslog');
 		$this->db->exec("ALTER TABLE syslog_removed ADD message_digest CHAR(32) NOT NULL DEFAULT ''");
-		$this->db->exec('UPDATE syslog_removed SET message_digest = MD5(message) WHERE seq <> 1');
+		// Keep logtime: older MariaDB servers set the first TIMESTAMP column on every update.
+		$this->db->exec('UPDATE syslog_removed SET message_digest = MD5(message), logtime = logtime WHERE seq <> 1');
 		test_override('syslog_db_table_exists', static fn () => true);
 		test_override('syslog_db_column_exists', static fn () => true);
 	}

@@ -200,6 +200,14 @@ it('tells a failed read from no messages', function () {
 
 it('finds the messages the Syslog tab shows for the same filters', function (bool $grouped, bool $removed) {
 	$viewer = syslog_test_extract_function('syslog.php', 'get_syslog_messages');
+
+	// The viewer calls this helper by name. Another test may already have loaded it from syslog.php.
+	if (!function_exists('syslog_validate_view_sort')) {
+		function syslog_validate_view_sort(string $tab): bool {
+			return (syslog_test_extract_function('syslog.php', 'syslog_validate_view_sort'))($tab);
+		}
+	}
+
 	$db     = $this->db;
 	($this->sqliteFunction)('UNIX_TIMESTAMP', static fn () => time(), 0);
 	($this->sqliteFunction)('DATE_FORMAT', static fn ($date, $format) => gmdate('YmdHis', strtotime($date . ' UTC')) . '000000', 2);
