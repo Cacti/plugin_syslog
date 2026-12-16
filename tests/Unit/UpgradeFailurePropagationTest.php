@@ -156,6 +156,16 @@ it('stops an upgrade at a failed migration without recording or replicating the 
 	}
 })->with(['web' => [true], 'CLI deferred version' => [false]]);
 
+it('stops the poller before accepting messages if the replication storage check fails', function () {
+	$source = plugin_test_read_source('syslog_process.php');
+	$guard = strpos($source, '!syslog_ensure_replication_storage_engine()');
+	$processing = strpos($source, 'syslog_resolve_incoming_hosts(');
+	expect($guard)->not->toBeFalse()
+		->and($processing)->not->toBeFalse()
+		->and($guard)->toBeLessThan($processing)
+		->and(substr($source, $guard, strpos($source, '}', $guard) - $guard))->toContain('syslog_master_release(', 'exit(1)');
+});
+
 it('requires a successful engine check before a remote can process messages', function ($engine, bool $alter, bool $ready, int $writes) {
 	$GLOBALS['config']['poller_id'] = 2;
 	$calls = [];
