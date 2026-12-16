@@ -23,12 +23,19 @@
 */
 
 require_once __DIR__ . '/functions.php';
+require_once __DIR__ . '/api/Storage.php';
+require_once __DIR__ . '/api/Definitions.php';
+require_once __DIR__ . '/api/Activity.php';
 require_once __DIR__ . '/api/Messages.php';
 require_once __DIR__ . '/api/Collector.php';
 
 /** @return array{version: int, operations: list<string>} */
 function syslog_api_capabilities(): array {
-	return ['version' => 1, 'operations' => ['messages.search', 'messages.count', 'messages.aggregate', 'rules.preview', 'collector.health']];
+	return ['version' => 1, 'operations' => ['messages.search', 'messages.count', 'messages.aggregate', 'rules.preview', 'collector.health',
+		'messages.get', 'devices.resolve', 'devices.programs', 'alerts.active', 'alerts.messages', 'alerts.observe', 'alerts.history',
+		'rules.validate', 'rules.create', 'rules.update', 'rules.disable', 'reports.save', 'reports.get', 'reports.schedule', 'reports.generate',
+		'reports.validate', 'reports.preview', 'ingestion.submit', 'retention.get', 'replication.get', 'searches.list', 'searches.save', 'searches.delete',
+		'collector.observe', 'collector.sample']];
 }
 
 /**
@@ -98,22 +105,20 @@ function syslog_api_rows(string $sql, array $params): array {
  * @param  array<string, mixed>        $context
  * @return array{0: string, 1: string}
  */
-function syslog_api_device(array $context, int $device): array {
+function syslog_api_device(array $context, int $device, bool $distinguish = false): array {
 	$user = syslog_api_authorize($context, 'Syslog User');
 
 	if ($device < 1 || !is_device_allowed($device, $user)) {
 		throw new RuntimeException('NOT_FOUND');
 	}
 
-	$rows = db_fetch_assoc_prepared('SELECT h.hostname, h.description, h.poller_id
-		FROM host AS h
-		WHERE h.id = ? AND NOT EXISTS (
+	$rows = db_fetch_assoc_prepared('SELECT h.hostname, h.description, h.poller_id, EXISTS (
 			SELECT 1 FROM host AS other
 			WHERE other.id <> h.id AND (
 				other.hostname IN (h.hostname, h.description)
 				OR other.description IN (h.hostname, h.description)
 			)
-		)', [$device]);
+		) AS ambiguous FROM host AS h WHERE h.id = ?', [$device]);
 
 	if (!is_array($rows)) {
 		throw new RuntimeException('UNAVAILABLE');
@@ -121,6 +126,10 @@ function syslog_api_device(array $context, int $device): array {
 
 	if (!$rows || (isset($context['poller_id']) && (int) $rows[0]['poller_id'] !== $context['poller_id'])) {
 		throw new RuntimeException('NOT_FOUND');
+	}
+
+	if (!empty($rows[0]['ambiguous'])) {
+		throw new RuntimeException($distinguish ? 'AMBIGUOUS_DEVICE' : 'NOT_FOUND');
 	}
 
 	$names = [$rows[0]['hostname'], $rows[0]['description']];

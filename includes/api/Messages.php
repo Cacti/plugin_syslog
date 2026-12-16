@@ -23,6 +23,27 @@
 */
 
 final class SyslogMessageApi {
+	/**
+	 * @param  array<string,mixed> $context
+	 * @param  array<string,mixed> $filter
+	 * @return array<string,mixed>
+	 */
+	public static function get(array $context,array $filter,string $sequence): array {
+		if (!ctype_digit($sequence) || strlen($sequence) > 20) {
+			throw new InvalidArgumentException('INVALID_ARGUMENT');
+		}
+
+		[$from,$params] = self::scope($context,$filter);
+		$matches        = syslog_api_rows("SELECT m.seq,m.logtime,m.message,h.host,p.program,m.priority_id,m.facility_id
+			$from AND m.seq=? LIMIT 2",[...$params, $sequence]);
+
+		if (count($matches) !== 1) {
+			throw new RuntimeException('NOT_FOUND');
+		}
+
+		return $matches[0];
+	}
+
 	private const LEVELS = [
 		'emergency' => 0, 'alert' => 1, 'critical' => 2, 'error' => 3, 'warning' => 4,
 		'notice'    => 5, 'info' => 6, 'debug' => 7, 'other' => 8

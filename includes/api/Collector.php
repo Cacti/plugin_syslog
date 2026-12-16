@@ -36,6 +36,8 @@ function syslog_api_column(string $key, string $default): string {
 }
 
 final class SyslogRuleApi {
+	use SyslogRuleChanges;
+
 	/**
 	 * Preview a structured alert or removal filter for one authorized device.
 	 *
@@ -100,6 +102,8 @@ final class SyslogRuleApi {
 }
 
 final class SyslogCollectorApi {
+	use SyslogCollectorMetrics;
+
 	/**
 	 * @param  array<string, mixed> $context
 	 * @return array<string, mixed>
@@ -119,14 +123,15 @@ final class SyslogCollectorApi {
 			$rows  = syslog_api_rows("SELECT COUNT(*) AS pending,
 				UNIX_TIMESTAMP(MIN($field)) AS oldest,
 				(SELECT `value` FROM $db.syslog_status WHERE name = ?) AS last_end,
-				(SELECT `value` FROM $db.syslog_status WHERE name = ?) AS processed
-				FROM $db.syslog_incoming", ['last_end_time', 'last_record_count']);
+				(SELECT `value` FROM $db.syslog_status WHERE name = ?) AS processed,
+				(SELECT `value` FROM $db.syslog_status WHERE name = ?) AS started
+				FROM $db.syslog_incoming", ['last_end_time', 'last_record_count', 'last_start_time']);
 
 			if (!$rows) {
 				throw new RuntimeException('UNAVAILABLE');
 			}
 		} catch (RuntimeException $error) {
-			return ['poller_id' => $poller, 'status' => 'unavailable', 'pending' => null,
+			return ['poller_id' => $poller, 'status' => 'unavailable', 'pending' => null, 'messages_per_second'=>null,
 				'oldest_seconds'   => null, 'last_end' => null, 'processed' => null];
 		}
 
@@ -137,7 +142,9 @@ final class SyslogCollectorApi {
 		$stale  = (int) read_config_option('syslog_stale_threshold') ?: SYSLOG_COLLECTOR_STALE_SECONDS;
 		$status = !$end ? 'unknown' : (($now - $end > $stale || $age > $stale) ? 'delayed' : 'current');
 
-		return ['poller_id' => $poller, 'status' => $status, 'pending' => (int) $row['pending'],
+		return ['poller_id'   => $poller, 'status' => $status, 'pending' => (int) $row['pending'],
+			'messages_per_second'=> !empty($row['started']) && $end > (int)$row['started'] && $row['processed'] !== null
+				? (int)$row['processed'] / ($end - (int)$row['started']) : null,
 			'oldest_seconds'   => $age, 'last_end' => $end ?: null,
 			'processed'        => $row['processed'] === null ? null : (int) $row['processed']];
 	}
