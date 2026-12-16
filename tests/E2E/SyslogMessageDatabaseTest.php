@@ -87,7 +87,7 @@ function syslog_message_test_database(object $test, bool $shared): void {
 
 		return $statement && $statement->execute($params) ? $statement->fetchAll() : false;
 	};
-	test_override('db_fetch_assoc_prepared', fn ($sql, $params) => $read($test->core, $sql, $params));
+	test_override('db_fetch_assoc_prepared', fn ($sql, $params = []) => str_contains($sql, 'plugin_realms') ? [['id' => 1]] : $read($test->core, $sql, $params));
 	test_override('syslog_db_fetch_assoc_prepared', fn ($sql, $params) => $read($test->db, $sql, $params));
 	test_override('db_fetch_cell_prepared', static fn () => 1);
 	test_override('is_realm_allowed', static fn ($realm, $user) => $user === 25);
@@ -125,20 +125,61 @@ it('searches and counts stored messages across a partition boundary', function (
 		->and(SyslogMessage::count(...[...$this->request, ['removed' => true]])->count)->toBe(0);
 })->with(['shared connection' => true, 'separate connections' => false]);
 
-it('groups repeated messages but not ones that differ in case', function () {
+it('groups repeated messages but not ones that differ in case', function (bool $digest) {
 	syslog_message_test_database($this, false);
+
+	if ($digest) {
+		// The first copy was stored before the column existed, so its digest is still empty.
+		$this->db->exec('INSERT INTO syslog_removed SELECT * FROM syslog');
+		$this->db->exec("ALTER TABLE syslog_removed ADD message_digest CHAR(32) NOT NULL DEFAULT ''");
+		$this->db->exec('UPDATE syslog_removed SET message_digest = MD5(message) WHERE seq <> 1');
+		test_override('syslog_db_table_exists', static fn () => true);
+		test_override('syslog_db_column_exists', static fn () => true);
+	}
+
+	$read = $GLOBALS['__test_overrides']['syslog_db_fetch_assoc_prepared'];
+	test_override('syslog_db_fetch_assoc_prepared', function ($sql, $params) use ($read, $digest) {
+		expect(str_contains($sql, 'syslog.message_digest'))->toBe($digest);
+
+		return $read($sql, $params);
+	});
 	$seen   = [];
 	$cursor = null;
 
 	do {
-		$page = SyslogMessage::search(...[...$this->request, ['grouped' => true, 'limit' => 1, 'cursor' => $cursor]]);
+		// The kept messages have no digest column here and the removed ones do. Syslog remembers it per table.
+		$page = SyslogMessage::search(...[...$this->request, ['grouped' => true, 'removed' => $digest, 'limit' => 1, 'cursor' => $cursor]]);
 		expect($page->error)->toBeNull();
 		$seen[] = [$page->messages[0]['message'], $page->messages[0]['occurrence_count'], $page->messages[0]['seq']];
 		$cursor = $page->next_cursor;
 	} while ($cursor !== null);
 
 	expect($seen)->toBe([['other', 1, '18446744073709551614'], ['same', 2, '1'], ['SAME', 1, '6']]);
-});
+})->with(['hashed by the query' => false, 'stored digest' => true]);
+
+it('keeps the window and the pages right when clocks go back', function (bool $grouped) {
+	syslog_message_test_database($this, false);
+	$this->db->exec('DELETE FROM syslog');
+	// 01:50 EDT, 01:10 EST and 01:20 EST: the first is the oldest, though its local time is the latest.
+	$this->db->exec("INSERT INTO syslog VALUES
+		(21, '2026-11-01 05:40:00', 1, 1, 1, 3, 'before'), (22, '2026-11-01 05:50:00', 1, 1, 1, 3, 'first'),
+		(23, '2026-11-01 06:10:00', 1, 1, 1, 3, 'second'), (24, '2026-11-01 06:14:00', 1, 1, 1, 3, 'third'),
+		(25, '2026-11-01 06:15:00', 1, 1, 1, 3, 'after')");
+	expect($this->db->exec("SET time_zone = 'America/New_York'"))->not->toBeFalse();
+	$window = [25, 42, strtotime('2026-11-01 05:45:00 UTC'), strtotime('2026-11-01 06:15:00 UTC')];
+	$seen   = [];
+	$cursor = null;
+
+	do {
+		$page = SyslogMessage::search(...[...$window, ['grouped' => $grouped, 'limit' => 1, 'cursor' => $cursor]]);
+		expect($page->error)->toBeNull()->and($page->messages)->toHaveCount(1);
+		$seen[$page->messages[0]['message']] = substr($page->messages[0]['logtime'], 11, 5);
+		$cursor                              = $page->next_cursor;
+	} while ($cursor !== null);
+
+	expect($seen)->toBe(['third' => '01:14', 'second' => '01:10', 'first' => '01:50'])
+		->and(SyslogMessage::count(...$window)->count)->toBe(3);
+})->with(['separate' => false, 'grouped' => true]);
 
 it('reports a missing table instead of no messages', function () {
 	syslog_message_test_database($this, false);

@@ -39,6 +39,7 @@ beforeEach(function () {
 	$this->sqliteFunction        = $db instanceof Pdo\Sqlite ? $db->createFunction(...) : $db->sqliteCreateFunction(...);
 	($this->sqliteFunction)('MD5', 'md5');
 	($this->sqliteFunction)('FROM_UNIXTIME', static fn ($t) => gmdate('Y-m-d H:i:s', (int) $t));
+	($this->sqliteFunction)('UNIX_TIMESTAMP', static fn ($time) => strtotime($time . ' UTC'), 1);
 	$db->exec("CREATE TABLE host (id INT, hostname TEXT, description TEXT);
 		INSERT INTO host VALUES (42, 'edge', 'Edge Router'), (43, 'db', 'Database');
 		ATTACH DATABASE ':memory:' AS `log-store`;
@@ -69,9 +70,10 @@ beforeEach(function () {
 	};
 
 	$this->account = '25';
-	test_override('db_fetch_assoc_prepared', static fn ($sql, $params) => str_contains($sql, 'FROM host AS h') ? $read($sql, $params) : []);
+	$this->realms  = [['id' => '1']];
+	test_override('db_fetch_assoc_prepared', fn ($sql, $params) => str_contains($sql, 'FROM host AS h') ? $read($sql, $params) : $this->realms);
 	test_override('syslog_db_fetch_assoc_prepared', $read);
-	test_override('db_fetch_cell_prepared', fn ($sql) => str_contains($sql, 'user_auth') ? $this->account : '1');
+	test_override('db_fetch_cell_prepared', fn () => $this->account);
 	test_override('is_realm_allowed', static fn ($realm, $user) => $realm === 101 && $user === 25);
 	test_override('read_config_option', static fn ($name) => $name === 'auth_method' ? '1' : '');
 
@@ -133,12 +135,17 @@ it('refuses an account without access before reading any message', function (Clo
 		$this->account = '';
 	}, 25],
 	'plugin not installed' => [function () {
-		test_override('db_fetch_cell_prepared', static fn () => '');
+		$this->realms = [];
 	}, 25],
 	'authentication off' => [function () {
 		test_override('read_config_option', static fn () => '0');
 	}, 25]
 ]);
+
+it('accepts a grant on any realm that lists the Syslog page', function () {
+	$this->realms = [['id' => '9'], ['id' => '1']];
+	expect(($this->count)()->count)->toBe(3)->and(($this->count)([], 26)->error)->toBe('access_denied');
+});
 
 it('never widens a search past the one device', function (string $change, int $device, string $error) {
 	$this->db->exec($change);
@@ -155,7 +162,7 @@ it('never widens a search past the one device', function (string $change, int $d
 ]);
 
 it('rejects a request it cannot answer as asked', function () {
-	foreach ([['limit' => 0], ['limit' => 501], ['limit' => '5'], ['grouped' => 1], ['cursor' => 'x'], ['cursor' => []], ['cursor' => '1@2026-01-01']] as $filter) {
+	foreach ([['limit' => 0], ['limit' => 501], ['limit' => '5'], ['grouped' => 1], ['cursor' => 'x'], ['cursor' => []], ['cursor' => '1@2026-01-01 00:00:00']] as $filter) {
 		expect(($this->search)($filter)->error)->toBe('invalid_request')
 			->and(($this->count)($filter)->error)->toBe('invalid_request');
 	}
@@ -183,8 +190,12 @@ it('tells a failed read from no messages', function () {
 	$GLOBALS['syslog_cnn'] = null;
 	expect(($this->search)()->error)->toBe('read_failed');
 
-	test_override('db_fetch_assoc_prepared', static fn () => false);
+	test_override('db_fetch_assoc_prepared', fn ($sql) => str_contains($sql, 'FROM host AS h') ? false : $this->realms);
 	expect(($this->count)()->error)->toBe('read_failed');
+
+	// Without its realms, nobody can be shown to have access.
+	test_override('db_fetch_assoc_prepared', static fn () => false);
+	expect(($this->count)()->error)->toBe('access_denied');
 });
 
 it('finds the messages the Syslog tab shows for the same filters', function (bool $grouped, bool $removed) {
@@ -291,6 +302,7 @@ describe('the search_messages.php command', function () {
 		'bare word'       => [['--user-id=25', '--device-id=42', 'error'], 'error'],
 		'no device'       => [['--user-id=25'], '--device-id are required'],
 		'not a number'    => [['--user-id=25', '--device-id=edge'], '--device-id needs a whole number'],
+		'moving window'   => [['--user-id=25', '--device-id=42', '--since=100', '--cursor=3@110'], '--cursor needs the --since and --until'],
 		'paged count'     => [['--user-id=25', '--device-id=42', '--count', '--limit=5'], '--count takes no']
 	]);
 

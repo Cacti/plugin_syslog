@@ -52,6 +52,18 @@ final class SyslogMessage {
 	/** The most rows one search returns. */
 	public const MAX_LIMIT = 500;
 
+	/** FROM_UNIXTIME() returns NULL past 2038 on older servers, which would look like no messages. */
+	private const MAX_TIME = 2147483647;
+
+	/** Local times repeat when clocks go back. This many seconds is more than any such change. */
+	private const CLOCK_MARGIN = 10800;
+
+	/** The Unix time of a message. Unlike logtime, it never names two moments. */
+	private const EPOCH = 'UNIX_TIMESTAMP(syslog.logtime)';
+
+	/** A Unix time to compare with EPOCH. */
+	private const TIME_VALUE = 'CAST(? AS DECIMAL(17, 6))';
+
 	/**
 	 * List messages, newest first.
 	 *
@@ -70,6 +82,7 @@ final class SyslogMessage {
 	 */
 	public static function search(int $user_id, int $device_id, int $since, int $until, array $filter = []): SyslogMessageSearchResult {
 		$limit   = $filter['limit'] ?? 100;
+		$removed = $filter['removed'] ?? false;
 		$grouped = $filter['grouped'] ?? false;
 		$cursor  = $filter['cursor'] ?? null;
 		unset($filter['limit'], $filter['grouped'], $filter['cursor']);
@@ -79,7 +92,7 @@ final class SyslogMessage {
 		}
 
 		if ($cursor !== null && (!is_string($cursor)
-			|| !preg_match('/^(\d{1,20})@(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d{1,6})?)$/D', $cursor, $position))) {
+			|| !preg_match('/^(\d{1,20})@(\d{1,10}(?:\.\d{1,6})?)$/D', $cursor, $position))) {
 			return new SyslogMessageSearchResult([], null, 'invalid_request');
 		}
 
@@ -91,24 +104,43 @@ final class SyslogMessage {
 
 		[$from, $params] = $scope;
 
-		$fields = 'h.host, syslog_programs.program, syslog.facility_id, syslog.priority_id, syslog.message';
-		$time   = $grouped ? 'MAX(syslog.logtime)' : 'syslog.logtime';
-		$seq    = $grouped ? 'MIN(syslog.seq)' : 'syslog.seq';
-		$count  = $grouped ? 'COUNT(*)' : '1';
-		$sql    = "SELECT $fields, $time AS logtime, $seq AS seq, $count AS occurrence_count $from";
+		$epoch = self::EPOCH;
+		$value = self::TIME_VALUE;
 
 		if ($grouped) {
-			// The digest keeps messages apart that the column's collation treats as equal.
-			$sql .= " GROUP BY syslog.host_id, syslog.program_id, MD5(syslog.message), $fields";
+			// A digest keeps messages apart that the column's collation treats as equal. Use the stored one
+			// where there is one, so that the database does not hash and sort the text of every message.
+			$digest = syslog_message_digest_ready($removed ? 'syslog_removed' : 'syslog')
+				? "IF(syslog.message_digest = '', MD5(syslog.message), syslog.message_digest)"
+				: 'MD5(syslog.message)';
+			$epoch = "MAX($epoch)";
+			$seq   = 'MIN(syslog.seq)';
+			$order = 'epoch';
+			$sql   = "SELECT MIN(h.host) AS host, MIN(syslog_programs.program) AS program, syslog.facility_id, syslog.priority_id,
+				MIN(syslog.message) AS message, FROM_UNIXTIME($epoch) AS logtime, $epoch AS epoch, $seq AS seq, COUNT(*) AS occurrence_count
+				$from
+				GROUP BY syslog.host_id, syslog.program_id, $digest, syslog.facility_id, syslog.priority_id";
+		} else {
+			$seq   = 'syslog.seq';
+			$order = 'syslog.logtime';
+			$sql   = "SELECT h.host, syslog_programs.program, syslog.facility_id, syslog.priority_id,
+				syslog.message, syslog.logtime, $epoch AS epoch, $seq AS seq, 1 AS occurrence_count
+				$from";
 		}
 
 		if (isset($position)) {
-			$sql .= ($grouped ? ' HAVING ' : ' AND ') . "($time < ? OR ($time = ? AND $seq < CAST(? AS UNSIGNED)))";
+			$sql .= ($grouped ? ' HAVING ' : ' AND ') . "($epoch < $value OR ($epoch = $value AND $seq < CAST(? AS UNSIGNED)))";
 			array_push($params, $position[2], $position[2], $position[1]);
+
+			if (!$grouped) {
+				// Start at the cursor in the index instead of reading the earlier pages again.
+				$sql .= ' AND syslog.logtime <= FROM_UNIXTIME(?)';
+				$params[] = min(self::MAX_TIME, (int) $position[2] + self::CLOCK_MARGIN);
+			}
 		}
 
 		// One extra row tells whether there is another page.
-		$rows = syslog_db_fetch_assoc_prepared("$sql ORDER BY logtime DESC, seq DESC LIMIT " . ($limit + 1), $params);
+		$rows = syslog_db_fetch_assoc_prepared("$sql ORDER BY $order DESC, seq DESC LIMIT " . ($limit + 1), $params);
 
 		if (!is_array($rows)) {
 			return new SyslogMessageSearchResult([], null, 'read_failed');
@@ -131,9 +163,7 @@ final class SyslogMessage {
 			];
 		}
 
-		$last = end($messages);
-
-		return new SyslogMessageSearchResult($messages, $more && $last ? $last['seq'] . '@' . $last['logtime'] : null);
+		return new SyslogMessageSearchResult($messages, $more ? $rows[$limit - 1]['seq'] . '@' . $rows[$limit - 1]['epoch'] : null);
 	}
 
 	/**
@@ -172,8 +202,7 @@ final class SyslogMessage {
 	private static function scope(int $user_id, int $device_id, int $since, int $until, array $filter): array|string {
 		global $syslog_cnn;
 
-		// FROM_UNIXTIME() returns NULL past 2038 on older servers, which would look like no messages.
-		if ($user_id < 1 || $device_id < 1 || $since < 0 || $since >= $until || $until > 2147483647
+		if ($user_id < 1 || $device_id < 1 || $since < 0 || $since >= $until || $until > self::MAX_TIME
 			|| array_diff_key($filter, ['severity' => 1, 'program' => 1, 'facility_id' => 1, 'removed' => 1])) {
 			return 'invalid_request';
 		}
@@ -235,10 +264,14 @@ final class SyslogMessage {
 			return 'read_failed';
 		}
 
+		// The exact test is on the Unix time, because local times repeat when clocks go back. The wider
+		// test on the column itself is what lets the database use its index and skip partitions.
 		return [
 			syslog_message_source($removed, true) . '
-			WHERE h.host IN (?, ?) AND syslog.logtime >= FROM_UNIXTIME(?) AND syslog.logtime < FROM_UNIXTIME(?)' . $where,
-			[...$names, $since, $until, ...$values]
+			WHERE h.host IN (?, ?)
+			AND syslog.logtime >= FROM_UNIXTIME(?) AND syslog.logtime <= FROM_UNIXTIME(?)
+			AND ' . self::EPOCH . ' >= ' . self::TIME_VALUE . ' AND ' . self::EPOCH . ' < ' . self::TIME_VALUE . $where,
+			[...$names, max(0, $since - self::CLOCK_MARGIN), min(self::MAX_TIME, $until + self::CLOCK_MARGIN), $since, $until, ...$values]
 		];
 	}
 
@@ -248,11 +281,21 @@ final class SyslogMessage {
 			return false;
 		}
 
-		$realm = (int) db_fetch_cell_prepared("SELECT id FROM plugin_realms WHERE plugin = 'syslog' AND FIND_IN_SET('syslog.php', file)");
-
 		// Cacti keeps a disabled account's realms, so check the account too.
-		return $realm > 0 && is_realm_allowed($realm + 100, $user_id)
-			&& db_fetch_cell_prepared("SELECT id FROM user_auth WHERE id = ? AND enabled = 'on'", [$user_id]);
+		if (!db_fetch_cell_prepared("SELECT id FROM user_auth WHERE id = ? AND enabled = 'on'", [$user_id])) {
+			return false;
+		}
+
+		// More than one realm can list the page, and a grant on any of them opens it.
+		$realms = db_fetch_assoc_prepared("SELECT id FROM plugin_realms WHERE plugin = 'syslog' AND FIND_IN_SET('syslog.php', file)");
+
+		foreach (is_array($realms) ? $realms : [] as $realm) {
+			if (is_realm_allowed((int) $realm['id'] + 100, $user_id)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

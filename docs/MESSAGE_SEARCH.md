@@ -16,6 +16,9 @@ reads the messages that removal rules moved away. Run it with `--help` for every
 option. On an error it prints the code and the reason to standard error and
 exits with status 1.
 
+To read the next page, pass `--cursor` with the `next_cursor` of the last one.
+Give every page the same `--since`, `--until` and other options.
+
 `--user-id` is the Cacti user whose permissions apply. The command finds only
 what that user could see.
 
@@ -76,9 +79,10 @@ Both methods accept these filters. An unknown filter is an error.
 
 Each message has `seq`, `logtime`, `host`, `program`, `facility_id`,
 `priority_id`, `message` and `occurrence_count`. `logtime` is in the time zone of
-the Syslog database connection. The text is as the device sent it, so escape it
-for the place you show it. Messages that arrive late can fall on a page you have
-already read; search the window again to include them.
+the Syslog database connection, so an hour repeats when its clocks go back. The
+order and the pages are by the actual time. The text is as the device sent it, so
+escape it for the place you show it. Messages that arrive late can fall on a page
+you have already read; search the window again to include them.
 
 ## Permissions
 

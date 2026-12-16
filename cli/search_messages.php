@@ -74,6 +74,12 @@ if (!isset($numbers['user-id'], $numbers['device-id'])) {
 	exit(1);
 }
 
+// The default window moves with the clock, so a later page of it would miss messages.
+if (isset($options['cursor']) && !isset($options['since'], $options['until'])) {
+	fwrite(STDERR, 'ERROR: --cursor needs the --since and --until of the first page.' . PHP_EOL);
+	exit(1);
+}
+
 $filter = ['removed' => isset($options['removed'])];
 
 if (isset($options['severity'])) {
@@ -164,7 +170,8 @@ function syslog_search_display_help(): void {
 	print '    --removed     - Read the removed messages instead.' . PHP_EOL;
 	print '    --grouped     - Show a repeated message once, with the number of occurrences.' . PHP_EOL;
 	print '    --limit       - Messages to print, from 1 to 500. Defaults to 100.' . PHP_EOL;
-	print '    --cursor      - The next_cursor of the previous page, with the same other options.' . PHP_EOL;
+	print '    --cursor      - The next_cursor of the previous page. Needs --since and --until,' . PHP_EOL;
+	print '                    and the same other options.' . PHP_EOL;
 	print '    --count       - Print only how many messages match.' . PHP_EOL;
 	print '    --version     - Display version information.' . PHP_EOL;
 	print '    --help        - Display this help.' . PHP_EOL . PHP_EOL;
