@@ -8584,7 +8584,7 @@ function syslog_resolve_incoming_hosts($max_seq, $seq_start = 0, $seq_end = 0, $
 			// A failed reference write leaves the resolved batch for retry.
 			// Always try real hostnames first, including those with this prefix.
 			if ($host['host'] === 'unknown' || str_starts_with($host['host'], 'unresolved-')
-				|| db_fetch_cell_prepared('SELECT 1 FROM host WHERE description = ? LIMIT 1', [$host['host']])) {
+				|| db_fetch_row_prepared('SELECT id FROM host WHERE description = ? LIMIT 1', [$host['host']])) {
 				continue;
 			}
 

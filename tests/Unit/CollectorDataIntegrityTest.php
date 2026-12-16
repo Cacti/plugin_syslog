@@ -120,7 +120,8 @@ it('archives missing references once and retains the program on historical moves
 		['join' => 'AND', 'negative' => false, 'field' => 'message', 'operator' => 'contains', 'value' => 'move']
 	]]);
 	$rule = ['name' => 'Move', 'type' => $type, 'method' => 'trans', 'message' => $type === 'filter' ? $filter : 'worker'];
-	test_override('syslog_db_fetch_assoc', static fn($sql) => str_contains($sql, 'syslog_remove') ? [$rule] : []);
+	$invalid = ['name' => 'Invalid', 'type' => 'filter', 'method' => 'trans', 'message' => '{'];
+	test_override('syslog_db_fetch_assoc', static fn($sql) => str_contains($sql, 'syslog_remove') ? [$invalid, $rule] : []);
 
 	expect(syslog_manage_items('syslog', 'syslog_removed')['xferred'])->toBe(1)
 		->and($db->query('SELECT program FROM syslog_removed JOIN syslog_programs USING(program_id)')->fetchColumn())->toBe('worker')
@@ -148,6 +149,19 @@ it('prevents online delivery from acquiring a live recovery lease', function () 
 		unset($GLOBALS['remote_db_cnn_id']);
 	}
 });
+
+it('stops reference updates at the first failed write', function (int $failure) {
+	$writes = 0;
+	test_override('read_config_option', static fn() => '');
+	test_override('syslog_db_execute_prepared', static function ($sql, $params) use (&$writes, $failure) {
+		expect($params)->toBe([17]);
+
+		return ++$writes !== $failure;
+	});
+
+	expect(syslog_update_reference_tables(17))->toBeFalse()
+		->and($writes)->toBe($failure);
+})->with([1, 2, 3, 4]);
 
 it('stops the cycle on a failed reference write and keeps normalized names stable on retry', function () {
 	test_override('syslog_db_execute_prepared', static fn() => false);
