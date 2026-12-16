@@ -1,6 +1,6 @@
 <?php
 
-it('expires partitions by UTC upper boundary regardless of names, gaps or timezone', function ($expression, $straddles) {
+it('expires partitions by UTC upper boundary regardless of names, gaps or timezone', function ($expression, int $offset_days) {
 	syslog_load_plugin_source('includes/functions.php');
 	$GLOBALS['syslogdb_default'] = 'syslog_test';
 	$original_timezone = date_default_timezone_get();
@@ -10,7 +10,7 @@ it('expires partitions by UTC upper boundary regardless of names, gaps or timezo
 	$unit = $day_mode ? 1 : 86400;
 	$rows = [
 		['PARTITION_NAME' => 'misleading_future_label', 'PARTITION_DESCRIPTION' => (string) ($expiry - 5 * $unit)],
-		['PARTITION_NAME' => 'expires_at_cutoff', 'PARTITION_DESCRIPTION' => (string) ($straddles ? $expiry + $unit : $expiry)],
+		['PARTITION_NAME' => 'near_cutoff', 'PARTITION_DESCRIPTION' => (string) ($expiry + $offset_days * $unit)],
 		['PARTITION_NAME' => 'spans_cutoff', 'PARTITION_DESCRIPTION' => (string) ($expiry + 2 * $unit)],
 		['PARTITION_NAME' => 'future', 'PARTITION_DESCRIPTION' => (string) ($expiry + 10 * $unit)],
 		['PARTITION_NAME' => 'dMaxValue', 'PARTITION_DESCRIPTION' => 'MAXVALUE'],
@@ -42,14 +42,14 @@ it('expires partitions by UTC upper boundary regardless of names, gaps or timezo
 
 				return true;
 			});
-			expect(syslog_partition_remove('syslog'))->toBe($straddles ? 1 : 2);
-			expect($dropped)->toBe($straddles ? ['misleading_future_label']
-				: ['misleading_future_label', 'expires_at_cutoff']);
+			expect(syslog_partition_remove('syslog'))->toBe($offset_days > 0 ? 1 : 2);
+			expect($dropped)->toBe($offset_days > 0 ? ['misleading_future_label']
+				: ['misleading_future_label', 'near_cutoff']);
 		}
 	} finally { date_default_timezone_set($original_timezone); }
 })->with([
-	['UNIX_TIMESTAMP(`logtime`)', false], ['UNIX_TIMESTAMP(`logtime`)', true],
-	['TO_DAYS(`logtime`)', false], ['TO_DAYS(`logtime`)', true],
+	['UNIX_TIMESTAMP(`logtime`)', -1], ['UNIX_TIMESTAMP(`logtime`)', 0], ['UNIX_TIMESTAMP(`logtime`)', 1],
+	['TO_DAYS(`logtime`)', -1], ['TO_DAYS(`logtime`)', 0], ['TO_DAYS(`logtime`)', 1],
 ]);
 
 it('preserves indefinite retention and stops safely on invalid metadata or failed drops', function ($case) {

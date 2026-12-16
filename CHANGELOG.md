@@ -6,6 +6,7 @@
 
 --- develop ---
 
+* issue: Use fixed partition definitions and bind integer boundaries in the incoming message retention tests
 * issue#590: Verify populated upgrades and recovery after an interrupted transfer
 * issue#589: Honor the Re-Alert Cycle for System rules when an alarm records a device name or several devices match
 * issue#586: Run authenticated browser workflows on Cacti 1.2.x and develop
