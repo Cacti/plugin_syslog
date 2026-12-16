@@ -195,6 +195,7 @@ if ($current_tab === 'breached' && !syslog_thresholds_enabled()) {
 
 if (get_request_var('action') == 'save') {
 	save_settings();
+	syslog_request_validation($current_tab, true);
 	exit;
 }
 
@@ -1269,7 +1270,13 @@ function set_shift_span($shift_span, string $session_prefix): void {
 			$direction = '+';
 		}
 
-		$timeshift = $graph_timeshifts[get_request_var('predefined_timeshift')];
+		$index = filter_var(get_request_var('predefined_timeshift'), FILTER_VALIDATE_INT);
+
+		if ($index === false || !isset($graph_timeshifts[$index])) {
+			return;
+		}
+
+		$timeshift = $graph_timeshifts[$index];
 
 		// Calculate the new date1 and date2
 		shift_time($span, $direction, $timeshift);
@@ -1482,10 +1489,7 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 	$main_source    = syslog_message_source(false);
 	$removed_source = syslog_message_source(true);
 
-	syslog_validate_sort($tab == 'syslog' ?
-		['logtime', 'host_id', 'program', 'message', 'facility_id', 'priority_id', 'threshold_breached', 'occurrence_count'] :
-		['logtime', 'host', 'severity', 'name', 'logmsg', 'count', 'facility_id', 'priority_id'], 'logtime', 'DESC');
-
+	$grouping_enabled = syslog_validate_view_sort($tab);
 	$sql_order = get_order_string();
 
 	if (!isset_request_var('export')) {
@@ -1497,9 +1501,6 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 	}
 
 	if ($tab == 'syslog') {
-		// Check if grouping is enabled
-		$grouping_enabled = isset_request_var('grouping') && get_request_var('grouping') == '1';
-
 		if ($grouping_enabled) {
 			// Group by a stored 32 byte digest of the message instead of the
 			// full TEXT column; the temporary tables used for grouping shrink
@@ -1619,6 +1620,21 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 	// print $query_sql;
 
 	return syslog_db_fetch_assoc($query_sql) ?: [];
+}
+
+/** Validate the sort against the columns selected for the current view. */
+function syslog_validate_view_sort(string $tab): bool {
+	$grouping_enabled = $tab === 'syslog' && isset_request_var('grouping') && get_request_var('grouping') == '1';
+	$columns          = ['logtime', 'host_id', 'program', 'message', 'facility_id', 'priority_id', 'threshold_breached'];
+
+	if ($grouping_enabled) {
+		$columns[] = 'occurrence_count';
+	}
+
+	syslog_validate_sort($tab == 'syslog' ? $columns :
+		['logtime', 'host', 'severity', 'name', 'logmsg', 'count', 'facility_id', 'priority_id'], 'logtime', 'DESC');
+
+	return $grouping_enabled;
 }
 
 /**
@@ -1938,7 +1954,7 @@ function syslog_messages(string $tab = 'syslog'): void {
 	$sql_where = '';
 
 	if (get_request_var('rows') == -1) {
-		$rows = read_config_option('num_rows_table');
+		$rows = max(1, (int) read_config_option('num_rows_table'));
 	} elseif (get_request_var('rows') == -2) {
 		$rows = 999999;
 	} else {
@@ -2251,7 +2267,11 @@ function syslog_messages(string $tab = 'syslog'): void {
  * @return void
  */
 function save_settings(): void {
-	global $current_tab;
+	global $current_tab, $page_refresh_interval, $graph_timespans, $graph_timeshifts;
+
+	if ($current_tab === 'breached') {
+		return;
+	}
 
 	$variables = [
 		'rows',
@@ -2263,16 +2283,28 @@ function save_settings(): void {
 		'predefined_timeshift',
 	];
 
-	foreach ($variables as $v) {
-		if (isset_request_var($v)) {
-			// Accommodate predefined
-			if (strpos($v, 'predefined') !== false) {
-				$v = str_replace('predefined_', 'default_', $v);
-				set_user_setting($v, get_request_var($v));
-			} else {
-				set_user_setting('syslog_' . $v, get_request_var($v));
-			}
+	// Validate only the submitted defaults. Normal viewer validation fills
+	// omitted fields and changes the timespan when applying a time shift.
+	$submitted = array_filter($current_tab === 'dashboard' ? ['refresh'] : $variables, 'isset_request_var');
+	if (in_array('rows', $submitted, true)) {
+		syslog_clamp_paging();
+	}
+
+	foreach ($submitted as $key) {
+		$value = filter_var(get_request_var($key), FILTER_VALIDATE_INT);
+
+		if ($value === false
+			|| ($key === 'trimval' && !isset(syslog_trim_options()[$value]))
+			|| ($key === 'grouping' && ($current_tab !== 'syslog' || !in_array($value, [0, 1], true)))
+			|| ($key === 'removal' && !in_array($value, [-1, 1, 2], true))
+			|| ($key === 'refresh' && !isset($page_refresh_interval[$value]))
+			|| ($key === 'predefined_timespan' && !isset($graph_timespans[$value]))
+			|| ($key === 'predefined_timeshift' && !isset($graph_timeshifts[$value]))) {
+			continue;
 		}
+
+		$setting = str_starts_with($key, 'predefined_') ? str_replace('predefined_', 'default_', $key) : 'syslog_' . $key;
+		set_user_setting($setting, (string) $value);
 	}
 
 	// Entry folds the retired dropdowns' stored defaults into the search;
@@ -2280,8 +2312,6 @@ function save_settings(): void {
 	foreach (['efacility', 'epriority', 'eprogram'] as $retired) {
 		set_user_setting('syslog_' . $retired, '-1');
 	}
-
-	syslog_request_validation($current_tab, true);
 }
 
 /**

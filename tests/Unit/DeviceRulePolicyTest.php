@@ -50,8 +50,8 @@ it('creates and replicates device rules for remote collectors', function () {
 	expect($schema)->toContain('CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_device_rule`');
 	expect(substr($schema, strpos($schema, 'function syslog_setup_table_new'),
 		strpos($schema, 'function syslog_ensure_table_structures') - strpos($schema, 'function syslog_setup_table_new')))
-		->toContain('syslog_create_device_rule_table();');
-	expect($setup)->not->toContain('syslog_create_device_rule_table();');
+		->toContain('!syslog_create_device_rule_table()');
+	expect($setup)->not->toContain('!syslog_create_device_rule_table()');
 	expect($processing)->toContain("['syslog_alert', 'syslog_device_rule', 'syslog_remove', 'syslog_reports']")
 		->toContain("syslog_replace_data(\$table, \$rows, \$data['rcnn_id'], \$syslog_cnn, (int) \$data['remote_poller_id'])");
 });

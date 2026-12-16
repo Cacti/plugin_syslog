@@ -88,13 +88,7 @@ function syslog_graph_buttons($graph_elements = []): void {
 	}
 
 	if (get_current_page() == 'graph_view.php') {
-		if (isset_request_var('graph_end') && strlen(get_filter_request_var('graph_end'))) {
-			$date1 = date('Y-m-d H:i:s', get_filter_request_var('graph_start'));
-			$date2 = date('Y-m-d H:i:s', get_filter_request_var('graph_end'));
-		} else {
-			$date1 = $timespan['current_value_date1'];
-			$date2 = $timespan['current_value_date2'];
-		}
+		[$date1, $date2] = syslog_graph_dates($timespan);
 	} else {
 		return;
 	}
@@ -152,4 +146,16 @@ function syslog_graph_buttons($graph_elements = []): void {
 			}
 		}
 	}
+}
+
+/** Use the current graph range unless both timestamps were supplied. */
+function syslog_graph_dates(array $timespan): array {
+	$start = filter_var(get_nfilter_request_var('graph_start'), FILTER_VALIDATE_INT);
+	$end   = filter_var(get_nfilter_request_var('graph_end'), FILTER_VALIDATE_INT);
+
+	if ($start !== false && $end !== false) {
+		return [date('Y-m-d H:i:s', $start), date('Y-m-d H:i:s', $end)];
+	}
+
+	return [$timespan['current_value_date1'], $timespan['current_value_date2']];
 }

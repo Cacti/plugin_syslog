@@ -11,9 +11,9 @@ it('adds the message digest column to archived tables on upgrade', function () {
 	$schema = plugin_test_read_source('includes/schema.php');
 
 	expect($schema)->toContain("message_digest char(32) NOT NULL default ''")
-		->toContain('function syslog_ensure_message_digest_columns(): void')
+		->toContain('function syslog_ensure_message_digest_columns(): bool')
 		->toContain("['syslog', 'syslog_removed'] as \$table")
-		->toContain('syslog_ensure_message_digest_columns();');
+		->toContain('!syslog_ensure_message_digest_columns()');
 });
 
 it('keys grouped viewer queries and counts by the digest, with a hash fallback', function () {

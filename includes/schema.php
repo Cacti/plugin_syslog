@@ -99,9 +99,9 @@ function syslog_db_update_table($table, $data, $removecolumns = false, $log = tr
  * This type-aware migration runs from Cacti's configuration hook and alters
  * only columns that do not already use TEXT.
  *
- * @return void
+ * @return bool
  */
-function syslog_ensure_message_text(): void {
+function syslog_ensure_message_text(): bool {
 	global $syslogdb_default;
 
 	$tables = [
@@ -124,10 +124,13 @@ function syslog_ensure_message_text(): void {
 			false
 		);
 
-		if (strtolower((string) $type) !== 'text') {
-			syslog_db_execute("ALTER TABLE `$syslogdb_default`.`$table` MODIFY COLUMN `message` $definition");
+		if (strtolower((string) $type) !== 'text'
+			&& !syslog_db_execute("ALTER TABLE `$syslogdb_default`.`$table` MODIFY COLUMN `message` $definition")) {
+			return false;
 		}
 	}
+
+	return true;
 }
 
 /**
@@ -140,29 +143,33 @@ function syslog_ensure_message_text(): void {
  * MD5(message) per row until the bounded backfill reaches them, so the
  * queries stay correct at every point of the migration.
  *
- * @return void
+ * @return bool
  */
-function syslog_ensure_message_digest_columns(): void {
+function syslog_ensure_message_digest_columns(): bool {
 	global $syslogdb_default;
 
 	foreach (['syslog', 'syslog_removed'] as $table) {
 		if (syslog_db_table_exists($table, false)
 			&& !syslog_db_column_exists($table, 'message_digest', false)) {
-			syslog_db_add_column($table, [
+			if (!syslog_db_add_column($table, [
 				'name'    => 'message_digest',
 				'type'    => 'char(32)',
 				'NULL'    => false,
 				'default' => '',
 				'after'   => 'message'
-			], false);
+			], false)) {
+				return false;
+			}
 		}
 	}
+
+	return true;
 }
-function syslog_ensure_replication_storage_engine(): void {
+function syslog_ensure_replication_storage_engine(): bool {
 	global $config, $syslogdb_default;
 
 	if (!isset($config['poller_id']) || (int) $config['poller_id'] <= 1 || !syslog_remote_collector_requires_innodb()) {
-		return;
+		return true;
 	}
 
 	foreach (['syslog_incoming', 'syslog', 'syslog_removed'] as $table) {
@@ -173,17 +180,24 @@ function syslog_ensure_replication_storage_engine(): void {
 			false
 		);
 
-		if (is_string($engine) && strcasecmp($engine, 'InnoDB') !== 0) {
-			syslog_db_execute("ALTER TABLE `$syslogdb_default`.`$table` ENGINE=InnoDB");
+		if (!is_string($engine) || $engine === '') {
+			return false;
+		}
+
+		if (strcasecmp($engine, 'InnoDB') !== 0
+			&& !syslog_db_execute("ALTER TABLE `$syslogdb_default`.`$table` ENGINE=InnoDB ROW_FORMAT=DYNAMIC")) {
+			return false;
 		}
 	}
+
+	return true;
 }
 
 /** Create the device-wide alert handling rules table on all Syslog collectors. */
-function syslog_create_device_rule_table(): void {
+function syslog_create_device_rule_table(): bool {
 	global $syslogdb_default;
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_device_rule` (
+	return syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_device_rule` (
 		`id` int(10) unsigned NOT NULL AUTO_INCREMENT,
 		`host` varchar(64) NOT NULL,
 		`enabled` char(2) NOT NULL DEFAULT 'on',
@@ -204,12 +218,12 @@ function syslog_create_device_rule_table(): void {
 /**
  * Create the recommendations table when it does not exist.
  *
- * @return void
+ * @return bool
  */
-function syslog_create_recommendations_table(): void {
+function syslog_create_recommendations_table(): bool {
 	global $syslogdb_default;
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_recommendations` (
+	return syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_recommendations` (
 		`id` int(10) unsigned NOT NULL AUTO_INCREMENT,
 		`vendor` varchar(64) NOT NULL DEFAULT '',
 		`identifier` varchar(190) NOT NULL DEFAULT '',
@@ -232,10 +246,10 @@ function syslog_create_recommendations_table(): void {
 }
 
 /** Create or update saved-search storage. */
-function syslog_ensure_saved_search_tables(): void {
+function syslog_ensure_saved_search_tables(): bool {
 	global $syslog_cnn;
 
-	syslog_db_update_table('syslog_saved_searches', [
+	return syslog_db_update_table('syslog_saved_searches', [
 		'type'    => 'InnoDB',
 		'columns' => [
 			['name' => 'id', 'type' => 'int(10)', 'NULL' => false, 'auto_increment' => true],
@@ -254,11 +268,11 @@ function syslog_ensure_saved_search_tables(): void {
 }
 
 /** Create or update share-grant tables. */
-function syslog_ensure_share_tables(): void {
+function syslog_ensure_share_tables(): bool {
 	global $syslog_cnn;
 
 	foreach (['syslog_dashboards_perm' => 'dashboard_id', 'syslog_saved_searches_perm' => 'search_id'] as $table => $id) {
-		syslog_db_update_table($table, [
+		if (!syslog_db_update_table($table, [
 			'type'    => 'InnoDB',
 			'columns' => [
 				['name' => $id, 'type' => 'int(10)', 'NULL' => false, 'default' => '0'],
@@ -266,15 +280,19 @@ function syslog_ensure_share_tables(): void {
 				['name' => 'item_id', 'type' => 'int(10)', 'NULL' => false, 'default' => '0']
 			],
 			'primary' => [$id, 'type', 'item_id']
-		], false, true, $syslog_cnn);
+		], false, true, $syslog_cnn)) {
+			return false;
+		}
 	}
+
+	return true;
 }
 
 /** Create or update dashboard storage. */
-function syslog_ensure_dashboard_tables(): void {
+function syslog_ensure_dashboard_tables(): bool {
 	global $syslog_cnn;
 
-	syslog_db_update_table('syslog_dashboards', [
+	if (!syslog_db_update_table('syslog_dashboards', [
 		'type'    => 'InnoDB',
 		'columns' => [
 			['name' => 'id', 'type' => 'int(10)', 'NULL' => false, 'auto_increment' => true],
@@ -287,9 +305,11 @@ function syslog_ensure_dashboard_tables(): void {
 		],
 		'primary' => ['id'],
 		'keys'    => [['name' => 'owner', 'columns' => ['user']]]
-	], false, true, $syslog_cnn);
+	], false, true, $syslog_cnn)) {
+		return false;
+	}
 
-	syslog_db_update_table('syslog_dashboard_panels', [
+	if (!syslog_db_update_table('syslog_dashboard_panels', [
 		'type'    => 'InnoDB',
 		'columns' => [
 			['name' => 'id', 'type' => 'int(10)', 'NULL' => false, 'auto_increment' => true],
@@ -311,14 +331,18 @@ function syslog_ensure_dashboard_tables(): void {
 		],
 		'primary' => ['id'],
 		'keys'    => [['name' => 'dashboard', 'columns' => ['dashboard_id']]]
-	], false, true, $syslog_cnn);
+	], false, true, $syslog_cnn)) {
+		return false;
+	}
+
+	return true;
 }
 
 /** Create or update status storage. */
-function syslog_ensure_status_table(): void {
+function syslog_ensure_status_table(): bool {
 	global $syslog_cnn;
 
-	syslog_db_update_table('syslog_status', [
+	return syslog_db_update_table('syslog_status', [
 		'type'    => 'InnoDB',
 		'columns' => [
 			['name' => 'name', 'type' => 'varchar(64)', 'NULL' => false, 'default' => ''],
@@ -336,9 +360,9 @@ function syslog_ensure_status_table(): void {
  * The portable payload uses incoming-table values rather than local
  * host/program surrogate IDs. Delivery is intentionally deferred.
  *
- * @return void
+ * @return bool
  */
-function syslog_create_replication_output_table(): void {
+function syslog_create_replication_output_table(): bool {
 	global $syslogdb_default;
 
 	// The outbox carries the original event logtime and is archived on the
@@ -346,7 +370,7 @@ function syslog_create_replication_output_table(): void {
 	// tables' precision or milliseconds would be lost and the match would fail.
 	$logtime_col = syslog_logtime_sql_type(syslog_resolve_logtime_precision());
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_replication_output` (
+	return syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_replication_output` (
 		`source_poller_id` int(10) unsigned NOT NULL COMMENT 'Originating Cacti data collector ID',
 		`source_event_id` bigint unsigned NOT NULL COMMENT 'Immutable local syslog_incoming sequence',
 		`facility_id` int(10) unsigned default NULL COMMENT 'Portable syslog facility value',
@@ -374,16 +398,16 @@ function syslog_create_replication_output_table(): void {
  * partitioning column. A small unpartitioned receipt table therefore owns
  * distributed idempotency and is committed with the archival insert.
  *
- * @return void
+ * @return bool
  */
-function syslog_create_replication_receipts_table(): void {
+function syslog_create_replication_receipts_table(): bool {
 	global $config, $syslogdb_default;
 
 	if (isset($config['poller_id']) && (int) $config['poller_id'] > 1) {
-		return;
+		return true;
 	}
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_replication_receipts` (
+	return syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_replication_receipts` (
 		`source_poller_id` int(10) unsigned NOT NULL,
 		`source_event_id` bigint unsigned NOT NULL,
 		`disposition` varchar(16) NOT NULL,
@@ -395,14 +419,14 @@ function syslog_create_replication_receipts_table(): void {
 }
 
 /** Create main-collector telemetry for the latest batch from each remote poller. */
-function syslog_create_replication_collectors_table(): void {
+function syslog_create_replication_collectors_table(): bool {
 	global $config, $syslogdb_default;
 
 	if (isset($config['poller_id']) && (int) $config['poller_id'] > 1) {
-		return;
+		return true;
 	}
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_replication_collectors` (
+	return syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_replication_collectors` (
 		`source_poller_id` int(10) unsigned NOT NULL,
 		`last_batch_id` char(32) NOT NULL,
 		`last_batch_count` int(10) unsigned NOT NULL DEFAULT '0',
@@ -414,10 +438,10 @@ function syslog_create_replication_collectors_table(): void {
 }
 
 /** Create the plugin-owned, expiring local recovery-worker lease table. */
-function syslog_create_replication_recovery_table(): void {
+function syslog_create_replication_recovery_table(): bool {
 	global $syslogdb_default;
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_replication_recovery` (
+	return syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_replication_recovery` (
 		`name` varchar(32) NOT NULL,
 		`owner_token` char(32) NOT NULL,
 		`acquired_at` int(10) unsigned NOT NULL,
@@ -545,12 +569,14 @@ function syslog_resolve_logtime_precision(string $requested = ''): string {
  *                                     or 'sec' for TIMESTAMP (the default).
  * @param string           $granularity The partitioning level, 'hour' or 'day' (the default).
  *
- * @return void
+ * @return bool
  */
-function syslog_create_partitioned_syslog_table($engine = 'InnoDB', $days = 30, $ahead_days = 3, $precision = 'sec', $granularity = 'day') {
+function syslog_create_partitioned_syslog_table($engine = 'InnoDB', $days = 30, $ahead_days = 3, $precision = 'sec', $granularity = 'day'): bool {
 	global $config, $syslogdb_default, $syslog_levels;
 
-	syslog_connect();
+	if (!syslog_connect()) {
+		return false;
+	}
 
 	$engine = syslog_validate_storage_engine($engine);
 
@@ -641,7 +667,7 @@ function syslog_create_partitioned_syslog_table($engine = 'InnoDB', $days = 30, 
 
 	$parts .= ",\nPARTITION dMaxValue VALUES LESS THAN MAXVALUE);";
 
-	syslog_db_execute($sql . $parts);
+	return syslog_db_execute($sql . $parts);
 }
 
 /**
@@ -651,12 +677,14 @@ function syslog_create_partitioned_syslog_table($engine = 'InnoDB', $days = 30, 
  *                                      request, saved settings, or the Syslog
  *                                      config file.
  *
- * @return void
+ * @return bool
  */
-function syslog_setup_table_new(array $options, bool $repair = false): void {
+function syslog_setup_table_new(array $options, bool $repair = false): bool {
 	global $config, $settings, $syslogdb_default, $syslog_levels, $syslog_cnn;
 
-	syslog_connect();
+	if (!syslog_connect()) {
+		return false;
+	}
 
 	$tables  = [];
 
@@ -689,10 +717,6 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 
 		if (empty($options['db_type'])) {
 			$options['db_type'] = 'part';
-		}
-
-		if (empty($options['days'])) {
-			$options['days'] = 30;
 		}
 	}
 
@@ -757,13 +781,15 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 		set_config_option('syslog_install_upgrade_type', empty($options['upgrade_type']) ? '' : $options['upgrade_type'], true);
 		set_config_option('syslog_install_engine',       $engine, true);
 		set_config_option('syslog_install_db_type',      empty($options['db_type']) ? '' : $options['db_type'], true);
-		set_config_option('syslog_install_days',         empty($options['days']) ? '' : $options['days'], true);
+		set_config_option('syslog_install_days',         $options['days'], true);
 		set_config_option('syslog_install_logtime_precision', $precision, true);
 		set_config_option('syslog_partition_granularity', $granularity, true);
 	}
 
 	if ($truncate) {
-		syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog`");
+		if (!syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog`")) {
+			return false;
+		}
 	}
 
 	// The syslog table is created partitioned; the helper also selects the
@@ -777,11 +803,15 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 
 	if ($plan_error !== '') {
 		cacti_log('SYSLOG ERROR: The syslog table was not created. ' . $plan_error, false, 'SYSLOG');
-	} else {
-		syslog_create_partitioned_syslog_table($engine, $options['days'], read_config_option('syslog_partition_ahead_days'), $precision, $granularity);
+
+		return false;
 	}
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_alert` (
+	if (!syslog_create_partitioned_syslog_table($engine, $options['days'], read_config_option('syslog_partition_ahead_days'), $precision, $granularity)) {
+		return false;
+	}
+
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_alert` (
 		`id` int(10) NOT NULL auto_increment,
 		`hash` varchar(32) NOT NULL default '',
 		`name` varchar(255) NOT NULL default '',
@@ -817,14 +847,20 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 		`recovery_command` varchar(255) default NULL,
 		`notes` varchar(255) default NULL,
 		PRIMARY KEY (id))
-		ENGINE=InnoDB");
-
-	if ($truncate) {
-		syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_incoming`");
-		syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_replication_output`");
+		ENGINE=InnoDB")) {
+		return false;
 	}
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_incoming` (
+	if ($truncate) {
+		if (!syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_incoming`")) {
+			return false;
+		}
+		if (!syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_replication_output`")) {
+			return false;
+		}
+	}
+
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_incoming` (
 		facility_id int(10) unsigned default NULL,
 		priority_id int(10) unsigned default NULL,
 		program varchar(40) default NULL,
@@ -838,22 +874,36 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 		INDEX program (program),
 		INDEX `status` (`status`))
 		ENGINE=InnoDB
-		ROW_FORMAT=Dynamic");
+		ROW_FORMAT=Dynamic")) {
+		return false;
+	}
 
-	syslog_create_alert_counts_table();
-	syslog_create_replication_output_table();
-	syslog_create_replication_receipts_table();
-	syslog_create_replication_collectors_table();
-	syslog_create_replication_recovery_table();
+	if (!syslog_create_alert_counts_table()) {
+		return false;
+	}
+	if (!syslog_create_replication_output_table()) {
+		return false;
+	}
+	if (!syslog_create_replication_receipts_table()) {
+		return false;
+	}
+	if (!syslog_create_replication_collectors_table()) {
+		return false;
+	}
+	if (!syslog_create_replication_recovery_table()) {
+		return false;
+	}
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_alert_suppression` (
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_alert_suppression` (
 		`alert_id` int(10) unsigned NOT NULL,
 		`scope_key` varchar(255) NOT NULL,
 		`dedup_hash` char(40) NOT NULL,
 		`last_sent` int(10) unsigned NOT NULL default '0',
 		PRIMARY KEY (`alert_id`, `scope_key`, `dedup_hash`),
 		INDEX `last_sent` (`last_sent`))
-		ENGINE=InnoDB");
+		ENGINE=InnoDB")) {
+		return false;
+	}
 
 	if (stripos($engine, 'aria') !== false) {
 		$row_format = 'ROW_FORMAT=Page';
@@ -861,7 +911,7 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 		$row_format = 'ROW_FORMAT=Dynamic';
 	}
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_remove` (
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_remove` (
 		id int(10) NOT NULL auto_increment,
 		`hash` varchar(32) NOT NULL default '',
 		name varchar(255) NOT NULL default '',
@@ -874,9 +924,11 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 		notes varchar(255) default NULL,
 		PRIMARY KEY (id))
 		ENGINE=$engine
-		$row_format");
+		$row_format")) {
+		return false;
+	}
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_reports` (
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_reports` (
 		id int(10) NOT NULL auto_increment,
 		`hash` varchar(32) NOT NULL default '',
 		name varchar(255) NOT NULL default '',
@@ -894,19 +946,27 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 		notes varchar(255) default NULL,
 		PRIMARY KEY (id))
 		ENGINE=InnoDB
-		ROW_FORMAT=Dynamic");
-	syslog_db_update_table('syslog_reports', [
+		ROW_FORMAT=Dynamic")) {
+		return false;
+	}
+	if (!syslog_db_update_table('syslog_reports', [
 		'columns' => [['name' => 'body', 'type' => 'varchar(8192)', 'NULL' => false, 'default' => '', 'after' => 'lastsent']],
 		'primary' => ['id']
-	], false, true, $syslog_cnn);
-
-	syslog_ensure_status_table();
-
-	if ($truncate) {
-		syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_hosts`");
+	], false, true, $syslog_cnn)) {
+		return false;
 	}
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_programs` (
+	if (!syslog_ensure_status_table()) {
+		return false;
+	}
+
+	if ($truncate) {
+		if (!syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_hosts`")) {
+			return false;
+		}
+	}
+
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_programs` (
 		`program_id` int(10) unsigned NOT NULL auto_increment,
 		`program` VARCHAR(40) NOT NULL,
 		`last_updated` TIMESTAMP NOT NULL default CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP,
@@ -915,9 +975,11 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 		INDEX last_updated (`last_updated`))
 		ENGINE=InnoDB
 		ROW_FORMAT=Dynamic
-		COMMENT='Contains all programs currently in the syslog table'");
+		COMMENT='Contains all programs currently in the syslog table'")) {
+		return false;
+	}
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_hosts` (
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_hosts` (
 		`host_id` int(10) unsigned NOT NULL auto_increment,
 		`host` VARCHAR(64) NOT NULL,
 		`last_updated` TIMESTAMP NOT NULL default CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP,
@@ -926,68 +988,88 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 		INDEX last_updated (`last_updated`))
 		ENGINE=InnoDB
 		ROW_FORMAT=Dynamic
-		COMMENT='Contains all hosts currently in the syslog table'");
+		COMMENT='Contains all hosts currently in the syslog table'")) {
+		return false;
+	}
 
 	$facilities_exists = syslog_db_table_exists('syslog_facilities', false);
 
 	if (!$repair) {
-		syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_facilities`");
+		if (!syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_facilities`")) {
+			return false;
+		}
 		$facilities_exists = false;
 	}
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_facilities` (
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_facilities` (
 		`facility_id` int(10) unsigned NOT NULL,
 		`facility` varchar(10) NOT NULL,
 		`last_updated` TIMESTAMP NOT NULL default CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP,
 		PRIMARY KEY  (`facility_id`),
 		INDEX last_updated (`last_updated`))
 		ENGINE=InnoDB
-		ROW_FORMAT=Dynamic");
+		ROW_FORMAT=Dynamic")) {
+		return false;
+	}
 
 	if (!$facilities_exists) {
-		syslog_db_execute("INSERT INTO `$syslogdb_default`.`syslog_facilities` (facility_id, facility) VALUES
+		if (!syslog_db_execute("INSERT INTO `$syslogdb_default`.`syslog_facilities` (facility_id, facility) VALUES
 		(0,'kern'), (1,'user'), (2,'mail'), (3,'daemon'), (4,'auth'), (5,'syslog'), (6,'lpd'), (7,'news'),
 		(8,'uucp'), (9,'crond'), (10,'authpriv'), (11,'ftpd'), (12,'ntpd'), (13,'logaudit'), (14,'logalert'),
 		(15,'crond'), (16,'local0'), (17,'local1'), (18,'local2'), (19,'local3'), (20,'local4'), (21,'local5'),
-		(22,'local6'), (23,'local7')");
+		(22,'local6'), (23,'local7')")) {
+			return false;
+		}
 	}
 
 	$priorities_exists = syslog_db_table_exists('syslog_priorities', false);
 
 	if (!$repair) {
-		syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_priorities`");
+		if (!syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_priorities`")) {
+			return false;
+		}
 		$priorities_exists = false;
 	}
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_priorities` (
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_priorities` (
 		`priority_id` int(10) unsigned NOT NULL,
 		`priority` varchar(10) NOT NULL,
 		`last_updated` TIMESTAMP NOT NULL default CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP,
 		PRIMARY KEY (`priority_id`),
 		INDEX last_updated (`last_updated`))
 		ENGINE=InnoDB
-		ROW_FORMAT=Dynamic");
-
-	if (!$priorities_exists) {
-		syslog_db_execute("INSERT INTO `$syslogdb_default`.`syslog_priorities` (priority_id, priority) VALUES
-		(0,'emerg'), (1,'alert'), (2,'crit'), (3,'err'), (4,'warning'), (5,'notice'), (6,'info'), (7,'debug'), (8,'other')");
+		ROW_FORMAT=Dynamic")) {
+		return false;
 	}
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_host_facilities` (
+	if (!$priorities_exists) {
+		if (!syslog_db_execute("INSERT INTO `$syslogdb_default`.`syslog_priorities` (priority_id, priority) VALUES
+		(0,'emerg'), (1,'alert'), (2,'crit'), (3,'err'), (4,'warning'), (5,'notice'), (6,'info'), (7,'debug'), (8,'other')")) {
+			return false;
+		}
+	}
+
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_host_facilities` (
 		`host_id` int(10) unsigned NOT NULL,
 		`facility_id` int(10) unsigned NOT NULL,
 		`last_updated` TIMESTAMP NOT NULL default CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP,
 		PRIMARY KEY  (`host_id`,`facility_id`))
 		ENGINE=InnoDB
-		ROW_FORMAT=Dynamic");
-
-	if ($truncate) {
-		syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_removed`");
+		ROW_FORMAT=Dynamic")) {
+		return false;
 	}
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_removed` LIKE `$syslogdb_default`.`syslog`");
+	if ($truncate) {
+		if (!syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_removed`")) {
+			return false;
+		}
+	}
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_logs` (
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_removed` LIKE `$syslogdb_default`.`syslog`")) {
+		return false;
+	}
+
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_logs` (
 		alert_id int(10) unsigned not null default '0',
 		logseq bigint unsigned NOT NULL,
 		logtime TIMESTAMP NOT NULL default '0000-00-00 00:00:00',
@@ -1011,13 +1093,25 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 		INDEX `priority_id` (`priority_id`),
 		INDEX `facility_id` (`facility_id`))
 		ENGINE=InnoDB
-		ROW_FORMAT=Dynamic");
+		ROW_FORMAT=Dynamic")) {
+		return false;
+	}
 
-	syslog_ensure_saved_search_tables();
-	syslog_ensure_share_tables();
-	syslog_ensure_dashboard_tables();
-	syslog_create_device_rule_table();
-	syslog_create_recommendations_table();
+	if (!syslog_ensure_saved_search_tables()) {
+		return false;
+	}
+	if (!syslog_ensure_share_tables()) {
+		return false;
+	}
+	if (!syslog_ensure_dashboard_tables()) {
+		return false;
+	}
+	if (!syslog_create_device_rule_table()) {
+		return false;
+	}
+	if (!syslog_create_recommendations_table()) {
+		return false;
+	}
 
 	if (!$repair) {
 		syslog_dashboard_seed_default();
@@ -1035,21 +1129,25 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 		}
 		set_config_option('syslog_install_upgrade_type', 'upgrade');
 	}
+
+	return true;
 }
 
 /** Create collector-local threshold counts and active-episode storage. */
-function syslog_create_alert_counts_table(): void {
+function syslog_create_alert_counts_table(): bool {
 	global $syslogdb_default;
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_alert_counts` (
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_alert_counts` (
 		`alert_id` int(10) unsigned NOT NULL,
 		`rule_hash` char(40) NOT NULL,
 		`scope_key` varchar(64) NOT NULL,
 		`observed_at` bigint unsigned NOT NULL,
 		`matches` bigint unsigned NOT NULL,
 		PRIMARY KEY (`alert_id`, `rule_hash`, `scope_key`, `observed_at`),
-		INDEX `observed_at` (`observed_at`)) ENGINE=InnoDB");
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_threshold_state` (
+		INDEX `observed_at` (`observed_at`)) ENGINE=InnoDB")) {
+		return false;
+	}
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_threshold_state` (
 		`source_poller_id` int(10) unsigned NOT NULL,
 		`alert_id` int(10) unsigned NOT NULL,
 		`scope_key` varchar(64) NOT NULL,
@@ -1062,15 +1160,19 @@ function syslog_create_alert_counts_table(): void {
 		`expires_at` bigint unsigned NOT NULL,
 		PRIMARY KEY (`source_poller_id`, `alert_id`, `scope_key`),
 		UNIQUE KEY `episode` (`source_poller_id`, `breach_key`),
-		KEY `expires_at` (`expires_at`)) ENGINE=InnoDB");
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_threshold_messages` (
+		KEY `expires_at` (`expires_at`)) ENGINE=InnoDB")) {
+		return false;
+	}
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_threshold_messages` (
 		`source_poller_id` int(10) unsigned NOT NULL,
 		`source_event_id` bigint unsigned NOT NULL,
 		`breach_key` char(32) NOT NULL,
 		PRIMARY KEY (`source_poller_id`, `source_event_id`, `breach_key`),
-		KEY `episode` (`source_poller_id`, `breach_key`)) ENGINE=InnoDB");
+		KEY `episode` (`source_poller_id`, `breach_key`)) ENGINE=InnoDB")) {
+		return false;
+	}
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_threshold_recovery_queue` (
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_threshold_recovery_queue` (
 		`source_poller_id` int(10) unsigned NOT NULL,
 		`breach_key` char(32) NOT NULL,
 		`alert_id` int(10) unsigned NOT NULL,
@@ -1079,7 +1181,11 @@ function syslog_create_alert_counts_table(): void {
 		`attempts` int(10) unsigned NOT NULL DEFAULT 0,
 		`available_at` bigint unsigned NOT NULL,
 		PRIMARY KEY (`source_poller_id`, `breach_key`),
-		KEY `available_at` (`source_poller_id`, `available_at`)) ENGINE=InnoDB");
+		KEY `available_at` (`source_poller_id`, `available_at`)) ENGINE=InnoDB")) {
+		return false;
+	}
+
+	return true;
 }
 
 /** Complete an interrupted install or upgrade without dropping existing data. */
@@ -1125,7 +1231,9 @@ function syslog_ensure_table_structures(): bool {
 			}
 
 			try {
-				syslog_setup_table_new([], true);
+				if (!syslog_setup_table_new([], true)) {
+					return false;
+				}
 			} finally {
 				if ($borrowed) {
 					syslog_master_release((int) $config['poller_id']);
@@ -1207,12 +1315,13 @@ function syslog_ensure_table_structures(): bool {
 		return false;
 	}
 
-	if (!$rebuilt) {
-		syslog_ensure_status_table();
-		syslog_ensure_saved_search_tables();
-		syslog_ensure_share_tables();
-		syslog_ensure_dashboard_tables();
+	if (!$rebuilt && (!syslog_ensure_status_table()
+		|| !syslog_ensure_saved_search_tables()
+		|| !syslog_ensure_share_tables()
+		|| !syslog_ensure_dashboard_tables())) {
+		return false;
 	}
+
 	// Match the 50-character username limit in supported Cacti 1.2 releases.
 	foreach (['syslog_alert', 'syslog_remove', 'syslog_reports', 'syslog_device_rule'] as $table) {
 		if (syslog_db_update_table($table, ['columns' => [
@@ -1222,7 +1331,10 @@ function syslog_ensure_table_structures(): bool {
 		}
 	}
 
-	syslog_ensure_message_digest_columns();
+	if (!syslog_ensure_message_digest_columns()) {
+		return false;
+	}
+
 	$tables = array_merge($tables, [
 		'syslog_saved_searches', 'syslog_saved_searches_perm',
 		'syslog_dashboards', 'syslog_dashboards_perm', 'syslog_dashboard_panels'

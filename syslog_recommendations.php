@@ -620,10 +620,8 @@ function recommendation_list(): void {
 	[$where, $params] = recommendation_where();
 
 	$rows = get_request_var('rows') == '-1' ? (int) read_config_option('num_rows_table') : (int) get_request_var('rows');
-	$rows = max(1, $rows);
-	$page = max(1, (int) get_request_var('page'));
-
 	$total_rows = (int) syslog_db_fetch_cell_prepared("SELECT COUNT(*) FROM syslog_recommendations $where", $params);
+	[$page, $rows] = syslog_recommendation_page($rows, $total_rows);
 	$sort       = $columns[get_request_var('sort_column')];
 	$direction  = strtoupper((string) get_request_var('sort_direction')) === 'DESC' ? 'DESC' : 'ASC';
 	$records    = syslog_db_fetch_assoc_prepared("SELECT id, vendor, identifier, component, severity, explanation, recommended_action, regex, program
@@ -676,4 +674,9 @@ function recommendation_list(): void {
 	draw_actions_dropdown(recommendation_actions_list());
 	form_end(false);
 	syslog_download_frame();
+}
+
+/** Return the first page for All, including when the result is empty. */
+function syslog_recommendation_page(int $rows, int $total): array {
+	return $rows === -2 ? [1, max(1, $total)] : [max(1, (int) get_request_var('page')), max(1, $rows)];
 }

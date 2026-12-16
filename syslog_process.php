@@ -261,7 +261,7 @@ $GLOBALS['syslog_master_registered'] = true;
 
 require_once(__DIR__ . '/includes/schema.php');
 
-if (!syslog_ensure_table_structures()) {
+if (!syslog_ensure_table_structures() || !syslog_ensure_replication_storage_engine()) {
 	cacti_log('ERROR: Syslog schema is unavailable; skipping processing.', false, 'SYSLOG');
 	syslog_master_release((int) $config['poller_id']);
 	exit(1);
