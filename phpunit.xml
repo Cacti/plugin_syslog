@@ -27,6 +27,8 @@
     -->
     <source>
         <include>
+            <file>includes/api.php</file>
+            <directory>includes/api</directory>
             <file>includes/database.php</file>
             <file>includes/progress.php</file>
             <file>includes/functions.php</file>
