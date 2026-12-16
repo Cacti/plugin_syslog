@@ -110,9 +110,9 @@ final class SyslogMessage {
 		if ($grouped) {
 			// A digest keeps messages apart that the column's collation treats as equal. Use the stored one
 			// where there is one, so that the database does not hash and sort the text of every message.
-			$digest = syslog_message_digest_ready($removed ? 'syslog_removed' : 'syslog')
-				? "IF(syslog.message_digest = '', MD5(syslog.message), syslog.message_digest)"
-				: 'MD5(syslog.message)';
+			$stored = syslog_message_digest_ready($removed ? 'syslog_removed' : 'syslog');
+			$digest = $stored ? "IF(syslog.message_digest = '', MD5(syslog.message), syslog.message_digest)" : 'MD5(syslog.message)';
+
 			$epoch = "MAX($epoch)";
 			$seq   = 'MIN(syslog.seq)';
 			$order = 'epoch';
