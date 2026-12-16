@@ -177,6 +177,30 @@ function rebuild_table(string $table, bool $convert = true, string $engine = 'In
 	}
 }
 
+function syslog_test_hourly_rebuild(PDO $pdo, int $total): void {
+	ob_start();
+	rebuild_check(syslog_upart_rebuild('syslog', false, true, 'InnoDB', 2, 2, 'hour', 8192), 'A preserving rebuild converts daily partitions to hourly');
+	ob_end_clean();
+	rebuild_check((int) syslog_db_fetch_cell('SELECT COUNT(*) FROM syslog') === $total, 'Every row survives the hourly rebuild');
+	rebuild_check(syslog_upart_layout_ok('syslog', 'InnoDB', 'hour') && !syslog_upart_layout_ok('syslog', 'InnoDB', 'day'), 'The replacement has contiguous UTC hourly partitions');
+	$now = (int) syslog_db_fetch_cell('SELECT UNIX_TIMESTAMP()');
+	$future = syslog_db_fetch_assoc_prepared('SELECT PARTITION_NAME FROM information_schema.PARTITIONS WHERE TABLE_SCHEMA = DATABASE()
+		AND TABLE_NAME = \'syslog\' AND PARTITION_DESCRIPTION <> \'MAXVALUE\' AND CAST(PARTITION_DESCRIPTION AS UNSIGNED) > ?', [$now + 7200]);
+	$future = array_column($future, 'PARTITION_NAME');
+	rebuild_check(count($future) >= 46, 'Hourly partitions exist at least two days ahead');
+	// MySQL 8 includes partitions in plain EXPLAIN and rejects EXPLAIN PARTITIONS.
+	$explain = test_database_is_mariadb($pdo) ? 'EXPLAIN PARTITIONS' : 'EXPLAIN';
+	$plan = syslog_db_fetch_assoc_prepared($explain . ' SELECT COUNT(*) FROM syslog WHERE logtime >= FROM_UNIXTIME(?) AND logtime < FROM_UNIXTIME(?)',
+		[$now - 86400, $now + 1]);
+	$scanned = explode(',', (string) ($plan[0]['partitions'] ?? ''));
+	rebuild_check($scanned !== [''] && !array_intersect($scanned, array_merge($future, ['dMaxValue'])), 'The automatic upper bound prunes every empty future partition');
+	ob_start();
+	rebuild_check(syslog_upart_rebuild('syslog', false, true, 'InnoDB', 2, 2, 'day', 8192), 'A preserving rebuild converts hourly partitions back to daily');
+	ob_end_clean();
+	rebuild_check((int) syslog_db_fetch_cell('SELECT COUNT(*) FROM syslog') === $total && syslog_upart_layout_ok('syslog', 'InnoDB', 'day'), 'Every row survives the daily rebuild');
+	rebuild_check(syslog_upart_partition_sql(400, 2, null, null, null, 'hour', 8192) === null, 'Hourly plans above the server partition limit are refused');
+}
+
 try {
 	$pdo->exec('DROP DATABASE IF EXISTS `syslog_rebuild_test`');
 	$pdo->exec('CREATE DATABASE `syslog_rebuild_test`');
@@ -287,7 +311,8 @@ try {
 	$GLOBALS['master_registered_by'] = 0;
 
 	if (!test_database_is_mariadb($pdo)) {
-		// shortcut: every case below builds on --convert-ms, which needs MariaDB; split out the hourly rebuild to run it on MySQL too.
+		// Exercise second-precision history before the MariaDB-only conversion.
+		syslog_test_hourly_rebuild($pdo, (int) $total);
 		print "$checks partition rebuild database checks passed; the millisecond and DATETIME conversion cases need MariaDB.\n";
 
 		return;
@@ -336,25 +361,7 @@ try {
 	rebuild_check((int) syslog_db_fetch_cell('SELECT COUNT(*) FROM syslog_replication_output') === 1, 'Discard mode does not delete the outbox');
 	rebuild_check(max($batch_sizes) <= 50000, 'No stored INSERT SELECT may copy more than the 50000-row default batch');
 
-	ob_start();
-	rebuild_check(syslog_upart_rebuild('syslog', false, true, 'InnoDB', 2, 2, 'hour', 8192), 'A preserving rebuild converts daily partitions to hourly');
-	ob_end_clean();
-	rebuild_check((int) syslog_db_fetch_cell('SELECT COUNT(*) FROM syslog') === (int) $total, 'Every row survives the hourly rebuild');
-	rebuild_check(syslog_upart_layout_ok('syslog', 'InnoDB', 'hour') && !syslog_upart_layout_ok('syslog', 'InnoDB', 'day'), 'The replacement has contiguous UTC hourly partitions');
-	$now = (int) syslog_db_fetch_cell('SELECT UNIX_TIMESTAMP()');
-	$future = syslog_db_fetch_assoc_prepared('SELECT PARTITION_NAME FROM information_schema.PARTITIONS WHERE TABLE_SCHEMA = DATABASE()
-		AND TABLE_NAME = \'syslog\' AND PARTITION_DESCRIPTION <> \'MAXVALUE\' AND CAST(PARTITION_DESCRIPTION AS UNSIGNED) > ?', [$now + 7200]);
-	$future = array_column($future, 'PARTITION_NAME');
-	rebuild_check(count($future) >= 46, 'Hourly partitions exist at least two days ahead');
-	$plan = syslog_db_fetch_assoc_prepared('EXPLAIN PARTITIONS SELECT COUNT(*) FROM syslog WHERE logtime >= FROM_UNIXTIME(?) AND logtime < FROM_UNIXTIME(?)',
-		[$now - 86400, $now + 1]);
-	$scanned = explode(',', (string) ($plan[0]['partitions'] ?? ''));
-	rebuild_check($scanned !== [''] && !array_intersect($scanned, array_merge($future, ['dMaxValue'])), 'The automatic upper bound prunes every empty future partition');
-	ob_start();
-	rebuild_check(syslog_upart_rebuild('syslog', false, true, 'InnoDB', 2, 2, 'day', 8192), 'A preserving rebuild converts hourly partitions back to daily');
-	ob_end_clean();
-	rebuild_check((int) syslog_db_fetch_cell('SELECT COUNT(*) FROM syslog') === (int) $total && syslog_upart_layout_ok('syslog', 'InnoDB', 'day'), 'Every row survives the daily rebuild');
-	rebuild_check(syslog_upart_partition_sql(400, 2, null, null, null, 'hour', 8192) === null, 'Hourly plans above the server partition limit are refused');
+	syslog_test_hourly_rebuild($pdo, (int) $total);
 	ob_start();
 	rebuild_check(syslog_upart_run(true, false, false), 'The discard command runs when no table needs a column-type check');
 	ob_end_clean();

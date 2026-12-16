@@ -142,8 +142,9 @@ it('reports database size, equal extra space and several-hour duration even with
 	expect(array_column($state->registry, 0))->toContain('stop');
 });
 
-it('saves --partition=hourly once confirmed and rebuilds with at least two days ahead', function () {
+it('saves --partition=hourly once confirmed and rebuilds with at least two days ahead', function (string $version) {
 	$state = partition_rebuild_setup();
+	$state->version = $version;
 	test_override('syslog_upart_rebuild', static function (...$args) use ($state) {
 		$state->rebuilds[] = $args;
 		expect($state->settings)->toBe(['syslog_partition_granularity' => 'hour']);
@@ -161,7 +162,7 @@ it('saves --partition=hourly once confirmed and rebuilds with at least two days 
 	expect($ok)->toBeTrue()
 		->and($output)->toContain('Rebuilding hourly partitions')
 		->and($state->rebuilds)->toBe([['syslog', false, true, 'InnoDB', 30, 2, 'hour', 8192, 50000, null]]);
-});
+})->with(['11.8-MariaDB', '8.4.0']);
 
 it('refuses hourly partitioning beyond the server partition limit or with indefinite retention', function () {
 	foreach ([['365', '10.11.6-MariaDB'], ['60', '10.0.3-MariaDB'], ['60', '5.6.51'], ['0', '11.4.2-MariaDB']] as [$retention, $version]) {
