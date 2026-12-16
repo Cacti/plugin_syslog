@@ -530,7 +530,7 @@ function syslog_get_alert_records(string &$sql_where, array &$sql_params, int $r
 		$sql_order
 		$sql_limit";
 
-	return syslog_db_fetch_assoc_prepared($query_string, $sql_params);
+	return syslog_db_fetch_assoc_prepared($query_string, $sql_params) ?: [];
 }
 
 /**
@@ -1264,7 +1264,7 @@ function syslog_alerts(): void {
 	$sql_params = [];
 
 	if (get_request_var('rows') == '-1') {
-		$rows = (int) read_config_option('num_rows_table');
+		$rows = max(1, (int) read_config_option('num_rows_table'));
 	} elseif (get_request_var('rows') == -2) {
 		$rows = 999999;
 	} else {
@@ -1292,7 +1292,7 @@ function syslog_alerts(): void {
 		'user'     => [__('By User', 'syslog'), 'DESC']
 	];
 
-	$nav = html_nav_bar('syslog_alerts.php?filter=' . get_request_var('filter'), MAX_DISPLAY_PAGES, get_request_var('page'), $rows, $total_rows, cacti_sizeof($display_text) + 1, __('Alerts', 'syslog'), 'page', 'main');
+	$nav = html_nav_bar('syslog_alerts.php?filter=' . urlencode((string) get_request_var('filter')), MAX_DISPLAY_PAGES, get_request_var('page'), $rows, $total_rows, cacti_sizeof($display_text) + 1, __('Alerts', 'syslog'), 'page', 'main');
 
 	form_start('syslog_alerts.php', 'chk');
 

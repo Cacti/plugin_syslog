@@ -147,7 +147,7 @@ function syslog_dashboards() {
 	// ================= input validation =================
 
 	if (get_request_var('rows') == '-1') {
-		$rows = read_config_option('num_rows_table');
+		$rows = max(1, (int) read_config_option('num_rows_table'));
 	} elseif (get_request_var('rows') == -2) {
 		$rows = 999999;
 	} else {
@@ -192,7 +192,7 @@ function syslog_dashboards() {
 		$url = '';
 	}
 
-	$nav = html_nav_bar('syslog_dashboards.php?filter=' . get_request_var('filter'), MAX_DISPLAY_PAGES, get_request_var('page'), $rows, $total_rows, cacti_sizeof($display_text) + 1, __('Dashboards', 'syslog'), 'page', 'main');
+	$nav = html_nav_bar('syslog_dashboards.php?filter=' . urlencode((string) get_request_var('filter')), MAX_DISPLAY_PAGES, get_request_var('page'), $rows, $total_rows, cacti_sizeof($display_text) + 1, __('Dashboards', 'syslog'), 'page', 'main');
 
 	html_start_box(__('Dashboards', 'syslog'), '100%', false, 3, 'center', $url);
 

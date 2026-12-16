@@ -154,7 +154,7 @@ function syslog_saved_searches() {
 	// ================= input validation =================
 
 	if (get_request_var('rows') == '-1') {
-		$rows = read_config_option('num_rows_table');
+		$rows = max(1, (int) read_config_option('num_rows_table'));
 	} elseif (get_request_var('rows') == -2) {
 		$rows = 999999;
 	} else {
@@ -184,7 +184,7 @@ function syslog_saved_searches() {
 		FROM $db.syslog_saved_searches
 		$sql_where", $sql_params);
 
-	$nav = html_nav_bar('syslog_saved_searches.php?filter=' . get_request_var('filter'), MAX_DISPLAY_PAGES, get_request_var('page'), $rows, $total_rows, 4, __('Templates', 'syslog'), 'page', 'main');
+	$nav = html_nav_bar('syslog_saved_searches.php?filter=' . urlencode((string) get_request_var('filter')), MAX_DISPLAY_PAGES, get_request_var('page'), $rows, $total_rows, 4, __('Templates', 'syslog'), 'page', 'main');
 
 	html_start_box(__('Saved Search Templates', 'syslog'), '100%', false, 3, 'center', '');
 
