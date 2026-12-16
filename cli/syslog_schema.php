@@ -168,7 +168,7 @@ function syslog_schema_repair_database(): bool {
 		$target, $syslogdb_default));
 
 	syslog_schema_progress('Step 1 of 3: Creating missing tables and updating table structures.');
-	syslog_setup_table_new([
+	$created = syslog_setup_table_new([
 		'upgrade_type' => 'upgrade',
 		'engine'       => read_config_option('syslog_install_engine') ?: 'InnoDB',
 		'db_type'      => 'part',
@@ -178,7 +178,7 @@ function syslog_schema_repair_database(): bool {
 	syslog_schema_progress('Step 2 of 3: Running schema migrations and permission updates.');
 
 	// The new version is stored only after the final audit below passes.
-	if (!syslog_check_upgrade(true, false)) {
+	if (!$created || !syslog_check_upgrade(true, false)) {
 		syslog_schema_progress_enable(false);
 		$elapsed = syslog_schema_progress_elapsed(microtime(true) - $start);
 		fwrite(STDERR, 'ERROR: Syslog schema upgrade failed after ' . $elapsed . '; check the Cacti log.' . PHP_EOL);
@@ -192,8 +192,15 @@ function syslog_schema_repair_database(): bool {
 	$success = syslog_schema_report_audit_results(false);
 	$elapsed = syslog_schema_progress_elapsed(microtime(true) - $start);
 
+	if ($success && !syslog_refresh_plugin_version()) {
+		syslog_schema_upgrade_result_record('failed', $target, 'version');
+		syslog_schema_progress_enable(false);
+		cacti_log('SYSLOG ERROR: Unable to record the installed Syslog version ' . $target, false, 'SYSTEM');
+
+		return false;
+	}
+
 	if ($success) {
-		syslog_refresh_plugin_version();
 		syslog_schema_upgrade_result_record('complete', $target);
 		syslog_schema_progress('Syslog schema upgrade completed in ' . $elapsed . '; all required tables and indexes exist.');
 	} else {

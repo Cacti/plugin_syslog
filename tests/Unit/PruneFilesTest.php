@@ -299,7 +299,7 @@ it('prunes from the shared version-aware upgrade path, gated to a genuine upgrad
 	$prune_pos = strpos($check_upgrade, 'syslog_prune_files();');
 
 	expect($prune_pos)->not->toBeFalse();
-	expect($prune_pos)->toBeLessThan(strpos($check_upgrade, 'syslog_refresh_plugin_version();'));
+	expect($prune_pos)->toBeLessThan(strpos($check_upgrade, '!syslog_refresh_plugin_version()'));
 
 	// The prune call must be guarded by an older-version check.
 	$guard = substr($check_upgrade, 0, $prune_pos);

@@ -57,18 +57,19 @@ function syslog_db_execute($sql) {
 }
 function syslog_create_partitioned_syslog_table($engine, $days, $ahead) {
 	check($days === 0, 'Repair must preserve indefinite retention');
+	return true;
 }
-function syslog_create_replication_output_table() {}
-function syslog_create_replication_receipts_table() {}
-function syslog_create_replication_collectors_table() {}
-function syslog_create_replication_recovery_table() {}
-function syslog_ensure_share_tables() {}
-function syslog_ensure_saved_search_tables() {}
-function syslog_ensure_dashboard_tables() {}
-function syslog_ensure_status_table() {}
-function syslog_create_device_rule_table() {}
-function syslog_create_recommendations_table() {}
-function syslog_ensure_message_digest_columns() {}
+function syslog_create_replication_output_table() { return true; }
+function syslog_create_replication_receipts_table() { return true; }
+function syslog_create_replication_collectors_table() { return true; }
+function syslog_create_replication_recovery_table() { return true; }
+function syslog_ensure_share_tables() { return true; }
+function syslog_ensure_saved_search_tables() { return true; }
+function syslog_ensure_dashboard_tables() { return true; }
+function syslog_ensure_status_table() { return true; }
+function syslog_create_device_rule_table() { return true; }
+function syslog_create_recommendations_table() { return true; }
+function syslog_ensure_message_digest_columns() { return true; }
 function syslog_db_add_column($table, $column, $log = true) { return true; }
 function syslog_db_fetch_cell_prepared($sql, $params = [], $col_name = '', $log = true) { return '50'; }
 function syslog_status_set($name, $value) { return true; }
@@ -140,7 +141,7 @@ function unregister_process($type, $name, $id) { print "UNREGISTER $type $name $
 function cacti_log($text) { print "LOG $text\n"; }
 function read_config_option($name) { return $name === 'syslog_install_days' ? '0' : ''; }
 function set_config_option($name, $value) { $result = json_decode($value, true); print "RESULT $name {$result['status']} {$result['version']} {$result['detail']}\n"; }
-function syslog_refresh_plugin_version() { print "RECORD VERSION\n"; }
+function syslog_refresh_plugin_version() { print "RECORD VERSION\n"; return !getenv('SYSLOG_TEST_VERSION_FAILURE'); }
 function syslog_master_claim($poller_id, $timeout) {
 	if (getenv('SYSLOG_TEST_AUDIT')) { throw new Exception('Audit claimed the master registration'); }
 	if (getenv('SYSLOG_TEST_MASTER_BUSY')) { return false; }
@@ -155,6 +156,7 @@ function syslog_setup_table_new($options, $repair) {
 	if (!$repair || $options['upgrade_type'] !== 'upgrade' || $options['days'] !== '0') {
 		throw new Exception('Unsafe repair options');
 	}
+	return !getenv('SYSLOG_TEST_CREATE_FAILURE');
 }
 function syslog_check_upgrade($force, $record_version = true) {
 	if (getenv('SYSLOG_TEST_AUDIT')) { throw new Exception('Audit attempted migrations'); }
@@ -250,6 +252,13 @@ try {
 		&& strpos($output, 'RECORD VERSION') === false && strpos($output, 'RESULT syslog_schema_upgrade_result failed 5.0 audit') !== false,
 		'An upgrade that leaves the replication source index missing must fail its final audit');
 	putenv('SYSLOG_TEST_MISSING_INDEX');
+	foreach (['CREATE' => 'migrations', 'VERSION' => 'version'] as $stage => $reason) {
+		putenv("SYSLOG_TEST_{$stage}_FAILURE=1");
+		[$status, $output] = run_cli($fixture, ['--upgrade']);
+		putenv("SYSLOG_TEST_{$stage}_FAILURE");
+		check($status === 1 && strpos($output, "RESULT syslog_schema_upgrade_result failed 5.0 $reason") !== false
+			&& strpos($output, 'RESULT syslog_schema_upgrade_result complete') === false, "Unexpected success after $stage failure");
+	}
 	putenv('SYSLOG_TEST_UPGRADE_FAILURE=1');
 	[$status, $output] = run_cli($fixture, ['--upgrade']);
 	check($status === 1 && preg_match('/ERROR: Syslog schema upgrade failed after \d+\.\ds; check the Cacti log\./', $output) === 1

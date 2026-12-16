@@ -30,10 +30,10 @@ function partition_precreate_extract_function() {
 
 	$source = $m[0];
 	$source = str_replace('function syslog_create_partitioned_syslog_table', 'function test_create_partitioned_syslog_table', $source);
-	$source = str_replace("\tsyslog_connect();\n", '', $source);
+	$source = str_replace('!syslog_connect()', 'false', $source);
 	// Freeze $now to an injected, fixed timestamp so the test and the function always agree on "today", regardless of when the test runs.
 	$source = str_replace('$now = time();', "\$now = \$GLOBALS['__test_partition_precreate_base_time'];", $source);
-	$source = str_replace('syslog_db_execute($sql . $parts);', 'return $sql . $parts;', $source);
+	$source = str_replace(['): bool {', 'return syslog_db_execute($sql . $parts);'], ['): string {', 'return $sql . $parts;'], $source);
 
 	if (!function_exists('test_create_partitioned_syslog_table')) {
 		eval($source);
