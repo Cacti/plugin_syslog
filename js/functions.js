@@ -1138,6 +1138,9 @@ function saveSettings() {
 	data.trimval      = $('#trimval').val();
 	data.__csrf_magic = csrfMagicToken;
 
+	if (data.tab === 'syslog' && $('#grouping').length) {
+		data.grouping = $('#grouping').val();
+	}
 
 	$.post(strURL, data).done(function() {
 		$('#text').show().text('Filter Settings Saved').fadeOut(2000);
