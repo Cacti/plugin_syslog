@@ -81,9 +81,12 @@ beforeEach(function () {
 		CREATE TABLE information_schema.PARTITIONS(TABLE_SCHEMA TEXT,TABLE_NAME TEXT,PARTITION_NAME TEXT,PARTITION_DESCRIPTION TEXT,PARTITION_ORDINAL_POSITION INT,DATA_LENGTH INT,INDEX_LENGTH INT);
 		INSERT INTO information_schema.PARTITIONS VALUES ('log-store','syslog','p1','day1',1,1000,200)");
 
-	foreach (['syslog_alert', 'syslog_remove', 'syslog_reports'] as $table) {
-		$db->exec("CREATE TABLE `log-store`.$table(id INTEGER PRIMARY KEY,name TEXT,message TEXT,enabled TEXT,`user` TEXT,date INT,type TEXT,hash TEXT,timespan INT,timepart INT,lastsent INT,notify INT)");
-	}
+	$db->exec('CREATE TABLE `log-store`.syslog_alert(id INTEGER PRIMARY KEY,name TEXT,message TEXT,enabled TEXT,
+			`user` TEXT,date INT,type TEXT,hash TEXT);
+		CREATE TABLE `log-store`.syslog_remove(id INTEGER PRIMARY KEY,name TEXT,message TEXT,enabled TEXT,
+			`user` TEXT,date INT,type TEXT,hash TEXT);
+		CREATE TABLE `log-store`.syslog_reports(id INTEGER PRIMARY KEY,name TEXT,message TEXT,enabled TEXT,
+			`user` TEXT,date INT,type TEXT,hash TEXT,timespan INT,timepart INT,lastsent INT,notify INT)');
 
 	$this->document = ['version'=>1, 'conditions'=>[['field'=>'message', 'operator'=>'=', 'value'=>'twice', 'join'=>'AND', 'negative'=>false]]];
 	test_override('api_plugin_is_enabled', static fn ($plugin) => $plugin === 'example');
