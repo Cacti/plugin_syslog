@@ -63,7 +63,9 @@ function plugin_syslog_install() {
 		return false;
 	}
 
-	syslog_connect();
+	if (!syslog_connect()) {
+		return false;
+	}
 
 	/** @var string $syslogdb_default The name of the Syslog database, defined in the Syslog config file. */
 	$syslog_exists = syslog_main_table_exists();
@@ -95,7 +97,10 @@ function plugin_syslog_install() {
 
 	if (isset_request_var('install')) {
 		if (!$bg_inprocess) {
-			syslog_execute_update($syslog_exists, $_REQUEST);
+			if (!syslog_execute_update($syslog_exists, $_REQUEST)) {
+				return false;
+			}
+
 			$bg_inprocess = true;
 
 			include_once(__DIR__ . '/includes/intropage.php');
@@ -107,11 +112,16 @@ function plugin_syslog_install() {
 		// hack for syslog so IBM Spectrum LSF RTM can install syslog without user interaction with preset defaults
 		if (!$bg_inprocess) {
 			/** @var array<string, mixed> $syslog_install_options Optional pre-configured install options, defined in the Syslog config file. */
-			syslog_execute_update($syslog_exists, $syslog_install_options);
+			if (!syslog_execute_update($syslog_exists, $syslog_install_options)) {
+				return false;
+			}
+
 			$bg_inprocess = true;
 
 			include_once(__DIR__ . '/includes/intropage.php');
 			syslog_intropage_sync(true);
+
+			return true;
 		}
 	} elseif (isset_request_var('cancel')) {
 		header('Location:' . $config['url_path'] . 'plugins.php?mode=uninstall&id=syslog&uninstall&uninstall_method=all');
@@ -129,9 +139,9 @@ function plugin_syslog_install() {
  * @param array<string, mixed> $options       The install options, either from the
  *                                            request or the Syslog config file.
  *
- * @return void
+ * @return bool
  */
-function syslog_execute_update(int $syslog_exists, array $options): void {
+function syslog_execute_update(int $syslog_exists, array $options): bool {
 	global $config;
 	$remote_options = ['syslog_remote_enabled', 'syslog_remote_sync_rules', 'syslog_remote_store_records'];
 
@@ -156,7 +166,7 @@ function syslog_execute_update(int $syslog_exists, array $options): void {
 			syslog_install_advisor($syslog_exists, $options);
 		}
 
-		return;
+		return false;
 	}
 
 	$requested_engine      = isset($options['engine']) ? $options['engine'] : 'InnoDB';
@@ -173,7 +183,7 @@ function syslog_execute_update(int $syslog_exists, array $options): void {
 				syslog_install_advisor($syslog_exists, $options);
 			}
 
-			return;
+			return false;
 		}
 	}
 
@@ -191,7 +201,7 @@ function syslog_execute_update(int $syslog_exists, array $options): void {
 			syslog_install_advisor($syslog_exists, $options);
 		}
 
-		return;
+		return false;
 	}
 
 	if (!isset($options['return']) && (isset($options['install']) || array_intersect($remote_options, array_keys($options)))) {
@@ -205,13 +215,15 @@ function syslog_execute_update(int $syslog_exists, array $options): void {
 		db_execute('DELETE FROM plugin_realms WHERE plugin="syslog"');
 		db_execute('DELETE FROM plugin_db_changes WHERE plugin="syslog"');
 		db_execute('DELETE FROM plugin_hooks WHERE name="syslog"');
-	} else {
-		syslog_setup_table_new($options, $syslog_exists && ($options['upgrade_type'] ?? '') !== 'truncate');
+	} elseif (!syslog_setup_table_new($options, $syslog_exists && ($options['upgrade_type'] ?? '') !== 'truncate')) {
+		return false;
 	}
 
 	if (isset($options['days'])) {
 		set_config_option('syslog_retention', $options['days']);
 	}
+
+	return true;
 }
 
 /**
@@ -1176,29 +1188,39 @@ function syslog_check_upgrade(bool $force = false, bool $record_version = true):
 	}
 
 	foreach (['syslog_alert', 'syslog_remove', 'syslog_reports'] as $table) {
-		db_update_table($table, [
+		if (!db_update_table($table, [
 			'columns' => [['name' => 'hash', 'type' => 'varchar(32)', 'NULL' => false, 'default' => '', 'after' => 'id']],
 			'primary' => ['id']
-		], false, true, $syslog_cnn);
+		], false, true, $syslog_cnn)) {
+			return false;
+		}
 	}
 
 	if (syslog_db_column_exists('syslog_incoming', 'date')) {
-		syslog_db_execute("ALTER TABLE syslog_incoming
+		if (!syslog_db_execute("ALTER TABLE syslog_incoming
 			DROP COLUMN date,
-			CHANGE COLUMN `time` logtime timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP;");
+			CHANGE COLUMN `time` logtime timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP;")) {
+			return false;
+		}
 	}
 
 	$alerts = syslog_db_fetch_assoc('SELECT *
 			FROM syslog_alert
 			WHERE hash IS NULL OR hash = ""');
 
+	if ($alerts === false) {
+		return false;
+	}
+
 	if (cacti_sizeof($alerts)) {
 		foreach ($alerts as $a) {
 			$hash = get_hash_syslog($a['id'], 'syslog_alert');
-			syslog_db_execute_prepared('UPDATE syslog_alert
+			if (!syslog_db_execute_prepared('UPDATE syslog_alert
 					SET hash = ?
 					WHERE id = ?',
-				[$hash, $a['id']]);
+				[$hash, $a['id']])) {
+				return false;
+			}
 		}
 	}
 
@@ -1206,13 +1228,19 @@ function syslog_check_upgrade(bool $force = false, bool $record_version = true):
 			FROM syslog_remove
 			WHERE hash IS NULL OR hash = ""');
 
+	if ($removes === false) {
+		return false;
+	}
+
 	if (cacti_sizeof($removes)) {
 		foreach ($removes as $r) {
 			$hash = get_hash_syslog($r['id'], 'syslog_remove');
-			syslog_db_execute_prepared('UPDATE syslog_remove
+			if (!syslog_db_execute_prepared('UPDATE syslog_remove
 					SET hash = ?
 					WHERE id = ?',
-				[$hash, $r['id']]);
+				[$hash, $r['id']])) {
+				return false;
+			}
 		}
 	}
 
@@ -1220,13 +1248,19 @@ function syslog_check_upgrade(bool $force = false, bool $record_version = true):
 			FROM syslog_reports
 			WHERE hash IS NULL OR hash = ""');
 
+	if ($reports === false) {
+		return false;
+	}
+
 	if (cacti_sizeof($reports)) {
 		foreach ($reports as $r) {
 			$hash = get_hash_syslog($r['id'], 'syslog_reports');
-			syslog_db_execute_prepared('UPDATE syslog_reports
+			if (!syslog_db_execute_prepared('UPDATE syslog_reports
 					SET hash = ?
 					WHERE id = ?',
-				[$hash, $r['id']]);
+				[$hash, $r['id']])) {
+				return false;
+			}
 		}
 	}
 
@@ -1234,13 +1268,19 @@ function syslog_check_upgrade(bool $force = false, bool $record_version = true):
 			FROM syslog_saved_searches
 			WHERE hash IS NULL OR hash = ""');
 
+	if ($searches === false) {
+		return false;
+	}
+
 	if (cacti_sizeof($searches)) {
 		foreach ($searches as $s) {
 			$hash = get_hash_syslog($s['id'], 'syslog_saved_searches');
-			syslog_db_execute_prepared('UPDATE syslog_saved_searches
+			if (!syslog_db_execute_prepared('UPDATE syslog_saved_searches
 					SET hash = ?
 					WHERE id = ?',
-				[$hash, $s['id']]);
+				[$hash, $s['id']])) {
+				return false;
+			}
 		}
 	}
 
@@ -1248,17 +1288,23 @@ function syslog_check_upgrade(bool $force = false, bool $record_version = true):
 			FROM syslog_dashboards
 			WHERE hash IS NULL OR hash = ""');
 
+	if ($dashboards === false) {
+		return false;
+	}
+
 	if (cacti_sizeof($dashboards)) {
 		foreach ($dashboards as $d) {
 			$hash = get_hash_syslog($d['id'], 'syslog_dashboards');
-			syslog_db_execute_prepared('UPDATE syslog_dashboards
+			if (!syslog_db_execute_prepared('UPDATE syslog_dashboards
 					SET hash = ?
 					WHERE id = ?',
-				[$hash, $d['id']]);
+				[$hash, $d['id']])) {
+				return false;
+			}
 		}
 	}
 
-	db_update_table('syslog_alert', [
+	if (!db_update_table('syslog_alert', [
 		'columns' => [
 			['name' => 'level', 'type' => 'int(10)', 'unsigned' => true, 'NULL' => false, 'default' => '0', 'after' => 'method'],
 			['name' => 'notify', 'type' => 'int(10)', 'unsigned' => true, 'NULL' => false, 'default' => '0', 'after' => 'email'],
@@ -1274,57 +1320,79 @@ function syslog_check_upgrade(bool $force = false, bool $record_version = true):
 			['name' => 'maintenance_datetime_end', 'type' => 'varchar(16)', 'NULL' => false, 'default' => '', 'after' => 'maintenance_datetime_start']
 		],
 		'primary' => ['id']
-	], false, true, $syslog_cnn);
+	], false, true, $syslog_cnn)) {
+		return false;
+	}
 
-	syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_alert_suppression` (
+	if (!syslog_db_execute("CREATE TABLE IF NOT EXISTS `$syslogdb_default`.`syslog_alert_suppression` (
 		`alert_id` int(10) unsigned NOT NULL,
 		`scope_key` varchar(255) NOT NULL,
 		`dedup_hash` char(40) NOT NULL,
 		`last_sent` int(10) unsigned NOT NULL default '0',
 		PRIMARY KEY (`alert_id`, `scope_key`, `dedup_hash`),
 		INDEX `last_sent` (`last_sent`))
-		ENGINE=InnoDB");
+		ENGINE=InnoDB")) {
+		return false;
+	}
 
 	// Structured filter JSON can exceed the old VARCHAR limit. TEXT also keeps
 	// the alert table below the InnoDB/MariaDB inline row-size ceiling.
-	syslog_db_execute('ALTER TABLE syslog_alert MODIFY column message TEXT NOT NULL');
+	if (!syslog_db_execute('ALTER TABLE syslog_alert MODIFY column message TEXT NOT NULL')) {
+		return false;
+	}
 
 	// "45 Minutes" used to store eight 5-minute steps (40 minutes); keep those
 	// rules on the choice they show instead of a value no choice matches.
 	$poller_interval = (int) read_config_option('poller_interval');
 	$steps_per_5_min = 300 / ($poller_interval > 0 ? $poller_interval : 300);
-	syslog_db_execute_prepared('UPDATE syslog_alert SET repeat_alert = ? WHERE repeat_alert = ?',
-		[(int) ($steps_per_5_min * 9), (int) ($steps_per_5_min * 8)]);
+	if (!syslog_db_execute_prepared('UPDATE syslog_alert SET repeat_alert = ? WHERE repeat_alert = ?',
+		[(int) ($steps_per_5_min * 9), (int) ($steps_per_5_min * 8)])) {
+		return false;
+	}
 
 	// Removal rules now store the same structured filter JSON as alert rules.
-	syslog_db_execute('ALTER TABLE syslog_remove MODIFY column message TEXT NOT NULL');
+	if (!syslog_db_execute('ALTER TABLE syslog_remove MODIFY column message TEXT NOT NULL')) {
+		return false;
+	}
 
 	// timepart stores seconds after midnight; its old char(5) default was '00:00'.
 	$timeparts = syslog_db_fetch_assoc("SELECT id, timepart FROM syslog_reports WHERE timepart NOT REGEXP '^[0-9]+$'");
 
-	foreach (is_array($timeparts) ? $timeparts : [] as $report) {
-		syslog_db_execute_prepared('UPDATE syslog_reports SET timepart = ? WHERE id = ?',
-			[syslog_report_timepart_seconds($report['timepart']), $report['id']]);
+	if ($timeparts === false) {
+		return false;
 	}
 
-	db_update_table('syslog_reports', [
+	foreach ($timeparts as $report) {
+		if (!syslog_db_execute_prepared('UPDATE syslog_reports SET timepart = ? WHERE id = ?',
+			[syslog_report_timepart_seconds($report['timepart']), $report['id']])) {
+			return false;
+		}
+	}
+
+	if (!db_update_table('syslog_reports', [
 		'columns' => [
 			['name' => 'notify', 'type' => 'int(10)', 'unsigned' => true, 'NULL' => false, 'default' => '0', 'after' => 'email'],
 			['name' => 'timepart', 'type' => 'int(10)', 'unsigned' => true, 'NULL' => false, 'default' => '0']
 		],
 		'primary' => ['id']
-	], false, true, $syslog_cnn);
+	], false, true, $syslog_cnn)) {
+		return false;
+	}
 
-	syslog_db_execute('ALTER TABLE syslog_reports MODIFY column body VARCHAR(8192) NOT NULL default ""');
+	if (!syslog_db_execute('ALTER TABLE syslog_reports MODIFY column body VARCHAR(8192) NOT NULL default ""')) {
+		return false;
+	}
 
-	syslog_create_replication_output_table();
-	syslog_create_replication_receipts_table();
-	syslog_create_replication_collectors_table();
-	syslog_create_replication_recovery_table();
-	syslog_ensure_message_text();
+	if (!syslog_create_replication_output_table()
+		|| !syslog_create_replication_receipts_table()
+		|| !syslog_create_replication_collectors_table()
+		|| !syslog_create_replication_recovery_table()
+		|| !syslog_ensure_message_text()) {
+		return false;
+	}
 
-	if ($record_version) {
-		syslog_refresh_plugin_version();
+	if ($record_version && !syslog_refresh_plugin_version()) {
+		return false;
 	}
 
 	include_once($config['base_path'] . '/lib/poller.php');
@@ -1426,15 +1494,19 @@ function plugin_syslog_version(): array {
 }
 
 /** Keep the installed plugin metadata aligned with INFO without reinstalling. */
-function syslog_refresh_plugin_version(): void {
+function syslog_refresh_plugin_version(): bool {
 	$version        = plugin_syslog_version();
 	$stored_version = db_fetch_cell_prepared('SELECT version FROM plugin_config WHERE directory = ?', ['syslog']);
 
-	if (!isset($version['version']) || ($stored_version !== false && version_compare((string) $stored_version, $version['version'], '>='))) {
-		return;
+	if (!isset($version['version']) || $stored_version === false) {
+		return false;
 	}
 
-	db_execute_prepared('UPDATE plugin_config SET version = ?, name = ?, author = ?, webpage = ? WHERE directory = ?', [
+	if (version_compare((string) $stored_version, $version['version'], '>=')) {
+		return true;
+	}
+
+	return db_execute_prepared('UPDATE plugin_config SET version = ?, name = ?, author = ?, webpage = ? WHERE directory = ?', [
 		$version['version'],
 		$version['longname'] ?? '',
 		$version['author'] ?? '',

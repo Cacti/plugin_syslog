@@ -19,5 +19,5 @@ it('uses TEXT for message columns on fresh and upgraded installations', function
 		->toContain('message TEXT NOT NULL')
 		->toContain('message TEXT default NULL');
 
-	expect($setup)->toContain('syslog_ensure_message_text();');
+	expect($setup)->toContain('!syslog_ensure_message_text()');
 });
