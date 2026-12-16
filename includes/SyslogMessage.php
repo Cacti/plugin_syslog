@@ -55,8 +55,8 @@ final class SyslogMessage {
 	/** FROM_UNIXTIME() returns NULL past 2038 on older servers, which would look like no messages. */
 	private const MAX_TIME = 2147483647;
 
-	/** Local times repeat when clocks go back. This many seconds is more than any such change. */
-	private const CLOCK_MARGIN = 10800;
+	/** Local times repeat when clocks go back, by two hours at most. A wider margin would read more partitions. */
+	private const CLOCK_MARGIN = 7200;
 
 	/** The Unix time of a message. Unlike logtime, it never names two moments. */
 	private const EPOCH = 'UNIX_TIMESTAMP(syslog.logtime)';
@@ -133,7 +133,7 @@ final class SyslogMessage {
 			array_push($params, $position[2], $position[2], $position[1]);
 
 			if (!$grouped) {
-				// Start at the cursor in the index instead of reading the earlier pages again.
+				// Skip the partitions of earlier pages.
 				$sql .= ' AND syslog.logtime <= FROM_UNIXTIME(?)';
 				$params[] = min(self::MAX_TIME, (int) $position[2] + self::CLOCK_MARGIN);
 			}

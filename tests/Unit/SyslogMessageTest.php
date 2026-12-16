@@ -279,7 +279,7 @@ describe('the search_messages.php command', function () {
 				'removed'     => true, 'severity' => ['error', 'alert'], 'program' => 'cron',
 				'facility_id' => 1, 'grouped' => true, 'limit' => 5, 'cursor' => '3@y'
 			])
-			->and($result['next_cursor'])->toBe('7@x')
+			->and($result['next_cursor'])->toBe('7@x')->and([$result['since'], $result['until']])->toBe([100, 200])
 			->and($output)->not->toContain("\e");
 	});
 

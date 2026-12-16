@@ -16,8 +16,8 @@ reads the messages that removal rules moved away. Run it with `--help` for every
 option. On an error it prints the code and the reason to standard error and
 exits with status 1.
 
-To read the next page, pass `--cursor` with the `next_cursor` of the last one.
-Give every page the same `--since`, `--until` and other options.
+To read the next page, pass `--cursor` with the `next_cursor` of the last one,
+`--since` and `--until` with the values it printed, and the same other options.
 
 `--user-id` is the Cacti user whose permissions apply. The command finds only
 what that user could see.

@@ -111,7 +111,7 @@ if (isset($options['count'])) {
 	}
 
 	$result = SyslogMessage::count($numbers['user-id'], $numbers['device-id'], $numbers['since'], $numbers['until'], $filter);
-	$output = ['count' => $result->count];
+	$output = ['since' => $numbers['since'], 'until' => $numbers['until'], 'count' => $result->count];
 } else {
 	$filter['grouped'] = isset($options['grouped']);
 
@@ -124,7 +124,7 @@ if (isset($options['count'])) {
 	}
 
 	$result = SyslogMessage::search($numbers['user-id'], $numbers['device-id'], $numbers['since'], $numbers['until'], $filter);
-	$output = ['messages' => $result->messages, 'next_cursor' => $result->next_cursor];
+	$output = ['since' => $numbers['since'], 'until' => $numbers['until'], 'messages' => $result->messages, 'next_cursor' => $result->next_cursor];
 }
 
 if ($result->error !== null) {
