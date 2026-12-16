@@ -15,7 +15,6 @@ function check($condition, $message) {
 }
 
 // Exercise the real table builder with SQL captured instead of sent to a database.
-require_once $root . '/includes/api/Schema.php';
 $source = file_get_contents($root . '/includes/schema.php');
 $start = strpos($source, 'function syslog_setup_table_new(');
 $end = strpos($source, '/** Complete an interrupted install', $start);
@@ -95,9 +94,6 @@ function syslog_db_table_exists($table, $log = true) {
 
 for ($run = 0; $run < 2; $run++) {
 	syslog_setup_table_new(['upgrade_type' => 'truncate', 'engine' => 'InnoDB', 'days' => 0], true);
-}
-foreach (['syslog_api_providers', 'syslog_api_receipts', 'syslog_api_episodes'] as $table) {
-	check(in_array($table, $existing_tables, true), 'Repair failed to create ' . $table);
 }
 foreach ($queries as $sql) {
 	check(!preg_match('/\b(DROP|TRUNCATE|DELETE)\b/i', $sql), 'Repair issued destructive SQL');
@@ -191,15 +187,6 @@ try {
 	[$status, $output] = run_cli($fixture, ['--audit']);
 	check($status === 0 && strpos($output, 'audit passed') !== false, 'Read-only audit failed');
 	check(strpos($output, 'Deferred table repair') === false && strpos($output, 'REGISTER') === false, 'An audit printed progress or registered as an upgrade');
-	foreach (['syslog_api_providers', 'syslog_api_receipts', 'syslog_api_episodes'] as $table) {
-		foreach (['SYSLOG_TEST_REMOTE', 'SYSLOG_TEST_REMOTE=1'] as $mode) {
-			putenv($mode);
-			putenv('SYSLOG_TEST_MISSING=' . $table);
-			[$status, $output] = run_cli($fixture, ['--audit']);
-			check($status !== 0 && strpos($output, $table) !== false, 'Audit failed to report ' . $table);
-		}
-	}
-	putenv('SYSLOG_TEST_REMOTE');
 	putenv('SYSLOG_TEST_MISSING=syslog_dashboards');
 	[$status, $output] = run_cli($fixture, ['--audit']);
 	check($status === 1 && strpos($output, 'syslog_dashboards') !== false, 'Audit did not report missing table');

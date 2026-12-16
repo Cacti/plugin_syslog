@@ -1396,8 +1396,8 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 			$sql_where .= ($sql_where == '' ? 'WHERE ' : ' AND ') . $predicate;
 		}
 	} elseif (!isempty_request_var('rfilter')) {
-		// Non-logical searches already have the time range above.
-		$sql_where .= ' AND ' . ($tab == 'syslog' ? 'message' : 'logmsg') . ' RLIKE ' . db_qstr(get_request_var('rfilter'));
+		$sql_where .= ($sql_where == '' ? 'WHERE ' : ' AND ') .
+			($tab == 'syslog' ? 'message' : 'logmsg') . ' RLIKE ' . db_qstr(get_request_var('rfilter'));
 	}
 
 	if (get_request_var('eprogram') != '-1') {
@@ -1478,7 +1478,9 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 	}
 
 	$sql_where = api_plugin_hook_function('syslog_sqlwhere', $sql_where);
-	$source    = $tab == 'syslog' ? syslog_message_source(get_request_var('removal') != '-1') : '';
+
+	$main_source    = syslog_message_source(false);
+	$removed_source = syslog_message_source(true);
 
 	syslog_validate_sort($tab == 'syslog' ?
 		['logtime', 'host_id', 'program', 'message', 'facility_id', 'priority_id', 'threshold_breached', 'occurrence_count'] :
@@ -1514,13 +1516,13 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 			$latest_seq_sql = "CAST(RIGHT(MAX(CONCAT(DATE_FORMAT(syslog.logtime, '%Y%m%d%H%i%s%f'), LPAD(syslog.seq, 20, '0'))), 20) AS UNSIGNED)";
 
 			if (get_request_var('removal') == '-1') {
-				$query_sql = "SELECT syslog.host_id, MIN(syslog.message) AS message, syslog.program_id,
-					syslog.facility_id, syslog.priority_id, MIN(syslog_programs.program) AS program,
+				$query_sql = "SELECT syslog.host_id, syslog.message, syslog.program_id,
+					syslog.facility_id, syslog.priority_id, syslog_programs.program,
 					'main' AS mtype, COUNT(*) AS occurrence_count, MIN(syslog.logtime) AS first_logtime,
 					MAX(syslog.logtime) AS logtime, MIN(syslog.seq) AS seq,
 					MAX($breach_sql) AS threshold_breached,
 					$latest_seq_sql AS latest_seq
-					$source
+					$main_source
 					$sql_where
 					$message_group_key
 					$sql_order
@@ -1529,27 +1531,23 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 				$query_sql = "SELECT *
 					FROM (
 					(
-						SELECT syslog.host_id, MIN(syslog.message) AS message, syslog.program_id,
-						syslog.facility_id, syslog.priority_id, MIN(syslog_programs.program) AS program,
+						SELECT syslog.host_id, syslog.message, syslog.program_id,
+						syslog.facility_id, syslog.priority_id, syslog_programs.program,
 						'main' AS mtype, COUNT(*) AS occurrence_count, MIN(syslog.logtime) AS first_logtime,
 						MAX(syslog.logtime) AS logtime, MIN(syslog.seq) AS seq,
 						MAX($breach_sql) AS threshold_breached,
 						$latest_seq_sql AS latest_seq
-						FROM `$syslogdb_default`.`syslog` AS syslog
-						LEFT JOIN `$syslogdb_default`.`syslog_programs`
-						ON syslog.program_id=syslog_programs.program_id
+						$main_source
 						$sql_where
 						$message_group_key
 					) UNION (
-						SELECT syslog.host_id, MIN(syslog.message) AS message, syslog.program_id,
-						syslog.facility_id, syslog.priority_id, MIN(syslog_programs.program) AS program,
+						SELECT syslog.host_id, syslog.message, syslog.program_id,
+						syslog.facility_id, syslog.priority_id, syslog_programs.program,
 						'remove' AS mtype, COUNT(*) AS occurrence_count, MIN(syslog.logtime) AS first_logtime,
 						MAX(syslog.logtime) AS logtime, MIN(syslog.seq) AS seq,
 						MAX($breach_sql) AS threshold_breached,
 						$latest_seq_sql AS latest_seq
-						FROM `$syslogdb_default`.`syslog_removed` AS syslog
-						LEFT JOIN `$syslogdb_default`.`syslog_programs`
-						ON syslog.program_id=syslog_programs.program_id
+						$removed_source
 						$sql_where
 						$message_group_key
 					)
@@ -1557,13 +1555,13 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 				$sql_order
 				$sql_limit";
 			} else {
-				$query_sql = "SELECT syslog.host_id, MIN(syslog.message) AS message, syslog.program_id,
-					syslog.facility_id, syslog.priority_id, MIN(syslog_programs.program) AS program,
+				$query_sql = "SELECT syslog.host_id, syslog.message, syslog.program_id,
+					syslog.facility_id, syslog.priority_id, syslog_programs.program,
 					'remove' AS mtype, COUNT(*) AS occurrence_count, MIN(syslog.logtime) AS first_logtime,
 					MAX(syslog.logtime) AS logtime, MIN(syslog.seq) AS seq,
 					MAX($breach_sql) AS threshold_breached,
 					$latest_seq_sql AS latest_seq
-					$source
+					$removed_source
 					$sql_where
 					$message_group_key
 					$sql_order
@@ -1573,7 +1571,7 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 			// Original non-grouped queries
 			if (get_request_var('removal') == '-1') {
 				$query_sql = "SELECT $message_columns, `syslog_programs`.`program`, 'main' AS mtype
-					$source
+					$main_source
 					$sql_where
 					$sql_order
 					$sql_limit";
@@ -1581,17 +1579,13 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 				$branch_limit = isset_request_var('export') ? 10000 : (int) $rows * get_request_var('page') + (syslog_row_count_disabled() ? 1 : 0);
 				$query_sql    = "SELECT * FROM (
 						SELECT $message_columns, `syslog_programs`.`program`, 'main' AS mtype
-						FROM `$syslogdb_default`.`syslog` AS syslog
-						LEFT JOIN `$syslogdb_default`.`syslog_programs`
-						ON syslog.program_id=syslog_programs.program_id
+						$main_source
 						$sql_where
 						$sql_order
 						LIMIT $branch_limit
 					) AS main_rows UNION ALL SELECT * FROM (
 						SELECT $message_columns, `syslog_programs`.`program`, 'remove' AS mtype
-						FROM `$syslogdb_default`.`syslog_removed` AS syslog
-						LEFT JOIN `$syslogdb_default`.`syslog_programs`
-						ON syslog.program_id = syslog_programs.program_id
+						$removed_source
 						$sql_where
 						$sql_order
 						LIMIT $branch_limit
@@ -1600,7 +1594,7 @@ function get_syslog_messages(string &$sql_where, $rows, string $tab): array {
 					$sql_limit";
 			} else {
 				$query_sql = "SELECT $message_columns, `syslog_programs`.`program`, 'remove' AS mtype
-					$source
+					$removed_source
 					$sql_where
 					$sql_order
 					$sql_limit";

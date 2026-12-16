@@ -7120,11 +7120,12 @@ function syslog_threshold_evaluate(array &$alert, int $batch_count, string $host
 }
 
 /**
- * Select a single finalized message source for both the viewer and the API.
+ * The stored messages and their program names, for the Syslog tab and SyslogMessage.
  *
- * @param bool $removed Read the separate removed-message history
- * @param bool $hosts Resolve host names for device-scoped callers
- * @return string The FROM and JOIN clauses using the viewer's aliases
+ * @param bool $removed Read the removed messages instead of the kept ones
+ * @param bool $hosts   Join the sender names as well, leaving out messages without one
+ *
+ * @return string FROM and JOIN clauses, with the messages aliased as syslog
  */
 function syslog_message_source(bool $removed, bool $hosts = false): string {
 	global $syslogdb_default;

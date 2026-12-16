@@ -6,6 +6,7 @@
 
 --- develop ---
 
+* feature#601: Search and count the messages stored for one device from a script with cli/search_messages.php, or from another plugin with the SyslogMessage class, under a Cacti user's permissions
 * issue#590: Verify populated upgrades and recovery after an interrupted transfer
 * issue#589: Honor the Re-Alert Cycle for System rules when an alarm records a device name or several devices match
 * issue#586: Run authenticated browser workflows on Cacti 1.2.x and develop

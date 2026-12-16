@@ -1191,6 +1191,10 @@ unless the master's session still holds the processing lock.
 `cli/syslog_schema.php` takes `--audit`, `--repair`, or `--upgrade`, as
 described under Installation.
 
+`cli/search_messages.php` prints the messages stored for one device as JSON, with
+the permissions of the user given. See [searching messages](docs/MESSAGE_SEARCH.md),
+which also covers the PHP class for other plugins.
+
 `cli/upgrade_partitioning.php` rebuilds hourly or daily partitions to match the
 Partitioning Level, engine, retention and future horizon, preserving messages
 by default. `--partition=hourly|daily` saves and applies a level.

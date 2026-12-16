@@ -235,7 +235,7 @@ jobs:
     - name: Run Syslog database regression checks
       run: |
         sh tests/bin/database-regressions.sh
-        "$CACTI_PEST_BIN" --configuration=phpunit.xml tests/E2E/InternalApiDatabaseTest.php
+        "$CACTI_PEST_BIN" --configuration=phpunit.xml tests/E2E/SyslogMessageDatabaseTest.php
       working-directory: ${{ github.workspace }}/cacti/plugins/syslog
       env:
         SYSLOG_TEST_MYSQL_DSN: 'mysql:host=127.0.0.1;port=3306'

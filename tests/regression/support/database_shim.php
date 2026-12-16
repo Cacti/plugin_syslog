@@ -275,24 +275,14 @@ $schema_file = $schema_dir . '/schema.php';
 
 mkdir($schema_dir, 0700);
 mkdir($schema_dir . '/lib', 0700);
-mkdir($schema_dir . '/api', 0700);
 file_put_contents($schema_dir . '/lib/reports.php', "<?php\n");
 $config['base_path'] = $schema_dir;
 file_put_contents($schema_file, str_replace("require_once(__DIR__ . '/settings.php');", '', file_get_contents(dirname(__DIR__, 3) . '/includes/schema.php')));
 chmod($schema_file, 0600);
-// Preserve the installer's relative paths, including the DDL read by api/Schema.php.
-$schema_files = ['progress.php', 'api/Schema.php', 'api/storage.sql'];
-
-foreach ($schema_files as $dependency) {
-	copy(dirname(__DIR__, 3) . '/includes/' . $dependency, $schema_dir . '/' . $dependency);
-}
-
-register_shutdown_function(static function () use ($schema_file, $schema_dir, $schema_files) {
-	foreach ($schema_files as $dependency) {
-		unlink($schema_dir . '/' . $dependency);
-	}
-
-	rmdir($schema_dir . '/api');
+// schema.php loads its sibling progress reporter, so stage the real one beside the copy.
+copy(dirname(__DIR__, 3) . '/includes/progress.php', $schema_dir . '/progress.php');
+register_shutdown_function(static function () use ($schema_file, $schema_dir) {
+	unlink($schema_dir . '/progress.php');
 	unlink($schema_dir . '/lib/reports.php');
 	rmdir($schema_dir . '/lib');
 	unlink($schema_file);
