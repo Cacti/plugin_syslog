@@ -1,12 +1,11 @@
 #!/bin/bash
-# filepath: insert_syslog_test_data.sh
+# Disposable MariaDB integration fixture. Run again with --verify after polling.
 
 # A failed insert must fail the CI step instead of leaving the run without data.
 set -euo pipefail
 
-# Number of iterations
-ITERATIONS=100
-
+# Rows per message type
+ITERATIONS=10000
 
 # Every NOT NULL column without a default must be listed (message and
 # suppression_schedule), or the insert fails under strict SQL mode. Empty
@@ -19,44 +18,47 @@ SQL_REMOVAL_RULE_INSERT="REPLACE INTO syslog_remove (id,hash,name,type,enabled,m
                           VALUES (1,'0faf589f7b6b7da1bcec40b92340487d','exploded','messageb','on','del',
                           'the box exploded','admin',1767376604,NULL);"
 
+# The job supplies a disposable MariaDB database. Use the sequence engine
+# to generate distinct messages without spawning a client for each row.
+sql() {
+    mysql --defaults-file="$HOME/.my.cnf" -N -B cacti -e "$1"
+}
 
-SYSLOG_EVENTS_INSERT="INSERT INTO syslog_incoming (facility_id, priority_id, program, logtime, host, message, status) VALUES 
-    (1, 1, 'app1', NOW(), 'bob', 'interface down', 0),
-    (2, 3, 'app2', NOW(), 'alice', 'cpu high', 1),
-    (1, 2, 'app1', NOW(), 'router_1', 'the box exploded', 0);"
+expected=$((ITERATIONS * 3))
 
-
-echo "Starting insert of $ITERATIONS batches (30,000 total records)..."
-echo "Start time: $(date)"
-
-# MySQL connection parameters
-export MYSQL_PWD="cactiuser"
-MYSQL_CMD="mysql -h 127.0.0.1 -u cactiuser cacti"
-
-# Create Rules
-
-echo "Creating alert and removal rules..."
-$MYSQL_CMD -e "$SQL_ALERT_RULE_INSERT"
-
-echo "Creating removal rule..."
-$MYSQL_CMD -e "$SQL_REMOVAL_RULE_INSERT"
-
-
-# Create test syslog events
-for i in $(seq 1 $ITERATIONS); do
-    $MYSQL_CMD -e "$SYSLOG_EVENTS_INSERT"
-    
-    # Show progress every 100 iterations
-    if [ $((i % 100)) -eq 0 ]; then
-        echo "Progress: $i / $ITERATIONS batches inserted"
+if [[ ${1:-} == --verify ]]; then
+    # Compare every identity, since a duplicate can hide a lost row in COUNT(*).
+    actual=$(sql "SELECT h.host, s.message FROM syslog s JOIN syslog_hosts h ON h.host_id = s.host_id
+        WHERE s.message LIKE '% fixture-%' ORDER BY BINARY h.host, BINARY s.message")
+    wanted=$(sql "SELECT 'alice', CONCAT('cpu high fixture-', LPAD(seq, 5, '0')) FROM seq_1_to_$ITERATIONS
+        UNION ALL SELECT 'bob', CONCAT('interface down fixture-', LPAD(seq, 5, '0')) FROM seq_1_to_$ITERATIONS ORDER BY 1, 2")
+    if [[ -z $wanted || $actual != "$wanted" ]]; then
+        echo 'Retained messages do not match the expected host and message pairs' >&2
+        exit 1
     fi
-done
+    for table in syslog_incoming syslog_removed; do
+        remaining=$(sql "SELECT COUNT(*) FROM $table WHERE message LIKE '% fixture-%'")
+        if [[ $remaining != 0 ]]; then
+            echo "$table still contains $remaining fixture messages" >&2
+            exit 1
+        fi
+    done
+    echo "Verified $((2 * ITERATIONS)) retained messages and $ITERATIONS deletions"
+    exit 0
+fi
 
+sql "$SQL_ALERT_RULE_INSERT"
+sql "$SQL_REMOVAL_RULE_INSERT"
 
-echo "Completed!"
-echo "End time: $(date)"
-echo "Total records inserted: $((ITERATIONS * 3))"
+echo "Inserting $expected records"
+sql "INSERT INTO syslog_incoming (facility_id, priority_id, program, logtime, host, message, status)
+    SELECT 1, 1, 'app1', NOW(), 'bob', CONCAT('interface down fixture-', LPAD(seq, 5, '0')), 0 FROM seq_1_to_$ITERATIONS
+    UNION ALL SELECT 2, 3, 'app2', NOW(), 'alice', CONCAT('cpu high fixture-', LPAD(seq, 5, '0')), 1 FROM seq_1_to_$ITERATIONS
+    UNION ALL SELECT 1, 2, 'app1', NOW(), 'router_1', CONCAT('the box exploded fixture-', LPAD(seq, 5, '0')), 0 FROM seq_1_to_$ITERATIONS"
 
-# Verify insertion
-echo "Verifying record count:"
-$MYSQL_CMD -e "SELECT COUNT(*) as total_records FROM syslog_incoming;"
+queued=$(sql "SELECT COUNT(*) FROM syslog_incoming WHERE message LIKE '% fixture-%'")
+if [[ $queued != "$expected" ]]; then
+    echo "Expected $expected queued messages, found $queued" >&2
+    exit 1
+fi
+echo "Verified $queued queued messages"

@@ -121,3 +121,18 @@ it('counts rows kept for a transfer retry in the transfer round only', function 
 		->and(syslog_slice_rows($references, $rows, 70000))->toBe([10000, 10000])
 		->and($references[0]['start'])->toBe(50001);
 });
+
+it('covers all retained fixture rows after removal leaves gaps between batches', function () {
+	$rows = [];
+
+	for ($seq = 1; $seq <= 30000; $seq++) {
+		if ($seq % 3 !== 0) {
+			$rows[$seq] = 2;
+		}
+	}
+
+	syslog_slice_fixture($rows);
+	$slices = syslog_compute_row_slices(30000, 4, true);
+
+	expect(syslog_slice_rows($slices, $rows, 30000, [2]))->toBe([5000, 5000, 5000, 5000]);
+});
