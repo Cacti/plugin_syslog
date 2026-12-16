@@ -2,6 +2,7 @@
 
 Release notes for every published GitHub release, with version-specific highlights, compatibility requirements, upgrade checks and linked contributor credits. Historical notes preserve the original detailed announcements.
 
+- [v5.1](releases/v5.1.md)
 - [v5.0.1](releases/v5.0.1.md)
 - [v5.0](RELEASE_NOTES_5.0.md)
 - [v4.2](RELEASE_NOTES_4.2.md)

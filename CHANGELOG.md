@@ -4,52 +4,59 @@
 
 [Version 5.0 release notes and upgrade guidance](https://github.com/Cacti/plugin_syslog/blob/develop/docs/RELEASE_NOTES_5.0.md) · [Contributors and change history](https://github.com/Cacti/plugin_syslog/blob/develop/docs/COMMITS_5.0.md)
 
---- develop ---
+--- 5.1 ---
 
-* feature#601: Search and count the messages stored for one device from a script with cli/search_messages.php, or from another plugin with the SyslogMessage class, under a Cacti user's permissions
-* issue#599: Preserve valid sort, page, filter and graph settings across viewer changes
-* issue#597: Stop on failed schema changes before recording an upgrade and retain indefinite installation settings
-* issue#595: Keep message and alert retention independent and preserve message identities during transfer and recovery
-* issue: Use fixed partition definitions and bind integer boundaries in the incoming message retention tests
-* issue#590: Verify populated upgrades and recovery after an interrupted transfer
-* issue#589: Honor the Re-Alert Cycle for System rules when an alarm records a device name or several devices match
-* issue#586: Run authenticated browser workflows on Cacti 1.2.x and develop
-* issue#585: Verify all 30,000 CI messages after poller processing
-* issue#584: Exercise hourly partition rebuilds and pruning on MySQL 8.4
-* issue: Direct CLI users to Plugin Management to choose which Syslog data to remove. The CLI previously tried to display the web advisor and crashed.
-* issue#550: A Remote Data Collector now delivers to the Main Data Collector database set by the `$syslog_replication_main_db_*` settings in the Syslog plugin's config.php; they were ignored, and received messages went to the Cacti database instead
-* issue: Plain-text Syslog alert and report emails no longer fail on Cacti 1.3, whose mailer() takes its headers as an array
+* security#543: Keep each host and message separate when duplicate alerts are detected; an alert inside its duplicate window can notify once more after the upgrade
+* security#543: Pass the match values of removal rules and saved reports as bound parameters, and accept only positive ids in the host filter
+* security#543: Answer 404 for test scripts opened over the web, and let tests/seed_syslog.php write only with --confirm=<database>
+* issue#502: Read the processing master's worker state on the primary database, so a read/write splitting proxy such as MaxScale no longer makes the master report running workers as failed or remove the registration of a worker that just finished
 * issue#518: The Upgrade Advisor counts syslog_removed as well as syslog against the background upgrade threshold, so a large syslog_removed table beside a small syslog table is no longer upgraded inside the web request
-* issue#510: CI runs all 30 regression scripts instead of 10, and runs the database scripts on MySQL 8.4 as well as MariaDB
-* issue#510: The CI patch coverage gate puts a warning on the pull request for each changed file it cannot measure, instead of passing silently
-* issue#510: CI runs PHPStan at level 6 against Cacti develop, failing only on findings that are not in the baseline
-* issue: Add the missing replication source index on syslog and syslog_removed during upgrades from 4.x, which made message transfer scan the whole archive for every incoming row; the schema CLI audit now reports the index when it is missing
-* issue: Make the Remote Data Collector delivery batch size a setting; it was fixed at 100 records per poller cycle, so busy collectors could never drain their outbox; it now defaults to 1000
-* issue: Fix Strip Domains: trim each listed domain, remove only the matching trailing domain instead of everything after the first dot, stop matching look-alike names such as notexample.com, and ignore empty entries that stripped every host
-* issue: Remove Everything uninstall now also deletes the Syslog settings on the Main and Remote Data Collectors, so a reinstall no longer inherits old options and processing cursors
-* issue: Ignore an id element in imported removal rules and reports, as alert import already does, so an import cannot overwrite an unrelated rule
-* issue: Store report send times as seconds with a 0 default instead of the string '00:00', which logged a PHP warning on every poller cycle and left the Send Time column blank; the upgrade and report import convert HH:MM values
-* issue: Fix the "thrie" typo in the Remote Data Collector Rules Sync description
-* issue: Make the "45 Minutes" alert re-alert choice wait 45 minutes instead of 40; the upgrade moves existing rules to the corrected value
-* issue: With Remote Data Collector Rules Sync on, a rule change on the Main Data Collector now marks the remote collectors for a sync, so Cacti copies the rules at its next poller run instead of at the next scheduled Full Sync (every 2 hours by default); each collector also keeps its own report send times when the rules are copied, and staging tables left by an interrupted copy are removed
-* issue: Pipeline health on the Main Data Collector now reports a remote collector that has stopped processing; each remote collector records its completed runs on the Main Data Collector, so a stopped remote is no longer shown as Healthy and a quiet one is not reported. Each remote that stops or recovers is announced, a remote that has never reported is listed without an alarm, and a remote enabled again gets a grace period
-* issue: Keep processing and alerts running after the 5.x files replace 4.x and before the upgrade runs; hooks that still name setup.php are moved to their modules on the next poller run instead of being skipped silently
-* issue: Remove the dead top_graph_refresh hook left behind by 4.x during upgrade, and register the settings page date picker hook that 4.x never had
-* issue: Move hooks off setup.php during cli/syslog_schema.php --upgrade too; after a CLI upgrade from 4.x, processing stayed stopped until the plugin was disabled and enabled again
-* issue: Fix the first cli/syslog_schema.php --upgrade from 4.x failing with "Duplicate column name 'threshold_window'"; repair and upgrade no longer use Cacti's cached column checks
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
-* security: Keep each host and message separate when duplicate alerts are detected; an alert inside its duplicate window can notify once more after the upgrade
-* issue: Rules Sync now records the rules each remote collector last received and marks only the remotes that are out of date, so a remote whose sync failed is marked again, with a growing wait up to its Sync Interval, until one succeeds; remotes set to sync manually are no longer marked or named in the log
-* issue: Limit the message transfer's duplicate checks to the incoming batch's time range so they read only the matching partitions instead of every partition, with an hour of margin each side so the hour repeated when daylight saving ends is still covered
-* security: Pass the match values of removal rules and saved reports as bound parameters, and accept only positive ids in the host filter
-* issue: A report is counted as sent only when the mailer accepts it; one refused, for example for an address separated by semicolons, was counted as sent
-* issue: A report with no email address no longer ends the poller run when it comes due; Cacti then disabled the plugin and all syslog processing stopped. The report is skipped with a warning
-* issue: A report whose email address holds only commas or spaces is skipped with a warning, as one with no address is; it was passed to the mailer, which refused it, and the report was counted as sent
-* security: Answer 404 for test scripts opened over the web, and let tests/seed_syslog.php write only with --confirm=<database>
-* issue: Alerts are no longer mailed to a Notification List that is disabled in thold, which skips such lists
-* issue: Alert rules no longer fire a second time on messages whose transfer to the syslog table failed and was retried; the processor marks the rows its alerts have checked and the retry only transfers them
-* issue: Reports are now also sent to their Notification List, as alerts are, unless the list is disabled in thold; the list was saved with the report but never read, so a report with only a list was not sent. After upgrading, a report that had a list saved earlier starts mailing that list
-* issue: Parallel processing workers now each get about the same number of incoming messages; the seq range was split evenly, so a few old queued messages far below the batch left nearly all of it to one worker. The README notes that the workers' transfers only overlap with innodb_autoinc_lock_mode = 2
+* issue#536: Add the missing replication source index on syslog and syslog_removed during upgrades from 4.x, which made message transfer scan the whole archive for every incoming row; the schema CLI audit now reports the index when it is missing
+* issue#538: Fix Strip Domains: trim each listed domain, remove only the matching trailing domain instead of everything after the first dot, stop matching look-alike names such as notexample.com, and ignore empty entries that stripped every host
+* issue#539: Limit the message transfer's duplicate checks to the incoming batch's time range so they read only the matching partitions instead of every partition, with an hour of margin each side so the hour repeated when daylight saving ends is still covered
+* issue#540: Remove Everything uninstall now also deletes the Syslog settings on the Main and Remote Data Collectors, so a reinstall no longer inherits old options and processing cursors
+* issue#541: Keep processing and alerts running after the 5.x files replace 4.x and before the upgrade runs; hooks that still name setup.php are moved to their modules on the next poller run instead of being skipped silently
+* issue#541: Remove the dead top_graph_refresh hook left behind by 4.x during upgrade, and register the settings page date picker hook that 4.x never had
+* issue#541: Move hooks off setup.php during cli/syslog_schema.php --upgrade too; after a CLI upgrade from 4.x, processing stayed stopped until the plugin was disabled and enabled again
+* issue#541: Fix the first cli/syslog_schema.php --upgrade from 4.x failing with "Duplicate column name 'threshold_window'"; repair and upgrade no longer use Cacti's cached column checks
+* issue#542: Ignore an id element in imported removal rules and reports, as alert import already does, so an import cannot overwrite an unrelated rule
+* issue#542: Store report send times as seconds with a 0 default instead of the string '00:00', which logged a PHP warning on every poller cycle and left the Send Time column blank; the upgrade and report import convert HH:MM values
+* issue#542: Fix the "thrie" typo in the Remote Data Collector Rules Sync description
+* issue#542: Make the "45 Minutes" alert re-alert choice wait 45 minutes instead of 40; the upgrade moves existing rules to the corrected value
+* issue#544: A report with no email address no longer ends the poller run when it comes due; Cacti then disabled the plugin and all syslog processing stopped. The report is skipped with a warning
+* issue#545: Alert rules no longer fire a second time on messages whose transfer to the syslog table failed and was retried; the processor marks the rows its alerts have checked and the retry only transfers them
+* issue#547: Pipeline health on the Main Data Collector now reports a remote collector that has stopped processing; each remote collector records its completed runs on the Main Data Collector, so a stopped remote is no longer shown as Healthy and a quiet one is not reported. Each remote that stops or recovers is announced, a remote that has never reported is listed without an alarm, and a remote enabled again gets a grace period
+* issue#548: With Remote Data Collector Rules Sync on, a rule change on the Main Data Collector now marks the remote collectors for a sync, so Cacti copies the rules at its next poller run instead of at the next scheduled Full Sync (every 2 hours by default); each collector also keeps its own report send times when the rules are copied, and staging tables left by an interrupted copy are removed
+* issue#549: Parallel processing workers now each get about the same number of incoming messages; the seq range was split evenly, so a few old queued messages far below the batch left nearly all of it to one worker. The README notes that the workers' transfers only overlap with innodb_autoinc_lock_mode = 2
+* issue#550: A Remote Data Collector now delivers to the Main Data Collector database set by the `$syslog_replication_main_db_*` settings in the Syslog plugin's config.php; they were ignored, and received messages went to the Cacti database instead
+* issue#551: A report whose email address holds only commas or spaces is skipped with a warning, as one with no address is; it was passed to the mailer, which refused it, and the report was counted as sent
+* issue#552: Reports are now also sent to their Notification List, as alerts are, unless the list is disabled in thold; the list was saved with the report but never read, so a report with only a list was not sent. After upgrading, a report that had a list saved earlier starts mailing that list
+* issue#553: Rules Sync now records the rules each remote collector last received and marks only the remotes that are out of date, so a remote whose sync failed is marked again, with a growing wait up to its Sync Interval, until one succeeds; remotes set to sync manually are no longer marked or named in the log
+* issue#554: Alerts are no longer mailed to a Notification List that is disabled in thold, which skips such lists
+* issue#555: A report is counted as sent only when the mailer accepts it; one refused, for example for an address separated by semicolons, was counted as sent
+* issue#558: Plain-text Syslog alert and report emails no longer fail on Cacti 1.3, whose mailer() takes its headers as an array
+* issue#563: Keep mailing Notification Lists with thold versions before 1.8, which have no enabled column; alerts, reports and the pipeline health mail failed to read the list there
+* issue#564: Quote the saved search grouping column so saved searches can be saved, re-saved, applied and edited on MySQL 8, and show an error when a saved search cannot be stored instead of appearing to save it
+* issue#570: Store threshold alarm times, the re-alert check bound and the report window in the database session's time zone, so threshold alarms are no longer logged hours away from when they fired when PHP and the poller use different time zones
+* issue#571: Store an imported rule, saved search or dashboard hash longer than 32 characters under a stable shortened hash, so importing the same file again updates the earlier import instead of adding another copy
+* issue#572: Retire the 4.x Plugin -> Syslog Administration realm on upgrade, moving its grants to the new realms, so users granted only the new realms can open the rule and dashboard pages and Cacti no longer logs realm collision warnings
+* issue#574: Log partition catch-up after an upgrade as a note and keep pipeline health up while the per-run recovery limit closes the gap, instead of logging an error and reporting partition maintenance as blocked
+* issue#575: Keep long unresolved hostnames distinct within the 64 character host column and warn about each unresolved host once instead of on every run
+* issue#576: List every match of a System level Individual alert in its notification, up to Max Report Records, and name every matched host in the log line and SMS text
+* issue#577: Make the alert suppression_schedule column nullable so alert rule inserts that leave it out no longer fail in strict SQL mode
+* issue#578: Record the import time and the importing user on imported alert, removal and report rules instead of the file's values or none
+* issue#579: Submit the report import page as a plain form so it no longer throws a script error on load, and return a failed report import to the Report page with its header and error message
+* issue#580: Direct CLI users to Plugin Management to choose which Syslog data to remove. The CLI previously tried to display the web advisor and crashed
+* issue#582: Give a new install's report body the same empty default as an upgrade, so a report saved without a body no longer mails the text 0
+* issue#583: Ask Cacti to sync Remote Data Collectors after Syslog is installed, enabled or upgraded, so the remotes run Syslog within one poller interval instead of staying disabled until the next full sync
+* issue#589: Honor the Re-Alert Cycle for System rules when an alarm records a device name or several devices match
+* issue#595: Keep message and alert retention independent and preserve message identities during transfer and recovery
+* issue#597: Stop on failed schema changes before recording an upgrade and retain indefinite installation settings
+* issue#599: Preserve valid sort, page, filter and graph settings across viewer changes
+* feature#537: Make the Remote Data Collector delivery batch size a setting; it was fixed at 100 records per poller cycle, so busy collectors could never drain their outbox; it now defaults to 1000
+* feature#569: Show alarms raised on Remote Data Collectors in the Main Collector Alert Log; each remote copies its new alarms to the Main Collector exactly once, in batches, and retries after a failed delivery
+* feature#601: Search and count the messages stored for one device from a script with cli/search_messages.php, or from another plugin with the SyslogMessage class, under a Cacti user's permissions
 
 --- 5.0.1 ---
 
