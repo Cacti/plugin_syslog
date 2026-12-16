@@ -95,6 +95,11 @@ final class SyslogAlertApi {
 	 */
 	public static function observe(array $context,int $device): array {
 		syslog_api_authorize($context,'Syslog Administration');
+
+		if (syslog_api_connection()->inTransaction()) {
+			throw new RuntimeException('UNAVAILABLE');
+		}
+
 		$active = self::getActive($context,$device);
 		$db     = syslog_api_database();
 		$events = [];
@@ -117,7 +122,10 @@ final class SyslogAlertApi {
 
 				if ($written) {
 					$events[] = ['event_id'=>$key, 'action'=>$action, 'time'=>$when];
-					syslog_api_event('syslog_alert_' . $action,(int)$row['alert_id'],$key,$when);
+					api_plugin_hook_function('syslog_alert_' . $action, [
+						'event_id'  => $key, 'time' => $when, 'id' => (int) $row['alert_id'],
+						'device_id' => $device, 'poller_id' => (int) $row['source_poller_id']
+					]);
 				}
 			}
 		}
@@ -160,10 +168,10 @@ trait SyslogCollectorMetrics {
 			$health['status'] = 'recovering';
 		}
 
-		if (($previous['poller_id'] ?? null) === $poller && $health['status'] !== $previous['status']) {
+		if (($previous['poller_id'] ?? null) === $poller && $health['status'] !== ($previous['status'] ?? null)) {
 			if ($health['status'] === 'delayed') {
 				syslog_api_event('syslog_collector_delayed',$poller,(string)$health['last_end'],time());
-			} elseif ($previous['status'] === 'recovering' && $health['status'] === 'current') {
+			} elseif (($previous['status'] ?? null) === 'recovering' && $health['status'] === 'current') {
 				syslog_api_event('syslog_replication_recovered',$poller,(string)$health['last_end'],time());
 			}
 		}

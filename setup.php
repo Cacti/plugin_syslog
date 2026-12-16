@@ -276,6 +276,9 @@ function plugin_syslog_uninstall(): void {
 			syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_replication_receipts`");
 			syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_replication_collectors`");
 			syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_replication_recovery`");
+			syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_api_providers`");
+			syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_api_receipts`");
+			syslog_db_execute("DROP TABLE IF EXISTS `$syslogdb_default`.`syslog_api_episodes`");
 
 			// Remote collectors may also own message history and operational tables.
 			if ($config['poller_id'] == 1) {
@@ -309,7 +312,10 @@ function plugin_syslog_uninstall(): void {
 					'syslog_replication_output',
 					'syslog_replication_receipts',
 					'syslog_replication_collectors',
-					'syslog_replication_recovery'
+					'syslog_replication_recovery',
+					'syslog_api_providers',
+					'syslog_api_receipts',
+					'syslog_api_episodes'
 				] as $table) {
 					api_plugin_drop_remote_table($table);
 				}

@@ -35,15 +35,22 @@ function syslog_api_connection(): PDO {
 
 /** @param array<mixed> $params */
 function syslog_api_write(string $sql,array $params): int {
-	try {
-		$statement = syslog_api_connection()->prepare($sql);
+	// Never let a missing dedicated handle fall back to Cacti's connection.
+	syslog_api_connection();
 
-		if (!$statement || !$statement->execute($params)) {
+	try {
+		if (!syslog_db_execute_prepared($sql, $params, false)) {
 			throw new RuntimeException('UNAVAILABLE');
 		}
 
-		return $statement->rowCount();
-	} catch (PDOException $error) {
+		$count = syslog_db_affected_rows();
+
+		if ($count === false) {
+			throw new RuntimeException('UNAVAILABLE');
+		}
+
+		return (int) $count;
+	} catch (Throwable $error) {
 		throw new RuntimeException('UNAVAILABLE');
 	}
 }
@@ -56,9 +63,15 @@ function syslog_api_atomic(callable $work): mixed {
 	}
 
 	try {
-		$db->beginTransaction();
+		if (!$db->beginTransaction()) {
+			throw new RuntimeException('UNAVAILABLE');
+		}
+
 		$result = $work();
-		$db->commit();
+
+		if (!$db->commit()) {
+			throw new RuntimeException('UNAVAILABLE');
+		}
 
 		return $result;
 	} catch (Throwable $error) {
@@ -94,7 +107,16 @@ final class SyslogIngestionApi {
 			throw new InvalidArgumentException('BATCH_TOO_LARGE');
 		}
 
+		global $syslogdb_default;
 		$db      = syslog_api_database();
+		$engines = syslog_api_rows("SELECT TABLE_NAME FROM information_schema.TABLES
+			WHERE TABLE_SCHEMA=? AND TABLE_NAME IN ('syslog_incoming','syslog_api_receipts','syslog_api_providers')
+			AND ENGINE='InnoDB'", [$syslogdb_default]);
+
+		if (count($engines) !== 3) {
+			throw new RuntimeException('UNAVAILABLE');
+		}
+
 		$columns = [];
 
 		foreach (['hostField'=> 'host', 'timeField'=>'logtime', 'programField'=>'program', 'facilityField'=>'facility_id',
@@ -116,11 +138,29 @@ final class SyslogIngestionApi {
 				throw new RuntimeException('UNAVAILABLE');
 			}
 
-			$pending = (int)$count[0]['pending'];
-			$result  = [];
+			$pending  = (int) $count[0]['pending'];
+			$result   = [];
+			$hosts    = [];
+			$keys     = [];
+			$receipts = [];
+			$writes   = [];
+
+			// The grant row above serializes deliveries for this provider.
+			// Load at most 500 receipts once, including retries within this batch.
+			foreach ($records as $record) {
+				if (is_array($record) && is_string($record['id'] ?? null)) {
+					$keys[] = hash('sha256', $provider . ':' . $record['id']);
+				}
+			}
+
+			if ($keys) {
+				$markers  = implode(',', array_fill(0, count($keys), '?'));
+				$existing = syslog_api_rows("SELECT receipt,seq,digest FROM $db.syslog_api_receipts WHERE receipt IN ($markers)", $keys);
+				$receipts = array_column($existing, null, 'receipt');
+			}
 
 			foreach ($records as $record) {
-				$id = $record['id'] ?? null;
+				$id = is_array($record) ? ($record['id'] ?? null) : null;
 
 				if (!is_string($id) || $id === '' || strlen($id) > 128 || !is_int($record['device_id'] ?? null)
 					|| !is_int($record['timestamp'] ?? null) || $record['timestamp'] < 1 || $record['timestamp'] > 2147483647
@@ -135,7 +175,8 @@ final class SyslogIngestionApi {
 				}
 
 				try {
-					[$host] = syslog_api_device($context,$record['device_id']);
+					$hosts[$record['device_id']] ??= syslog_api_device($context, $record['device_id']);
+					[$host] = $hosts[$record['device_id']];
 				} catch (RuntimeException $error) {
 					if ($error->getMessage() !== 'NOT_FOUND') {
 						throw $error;
@@ -148,23 +189,35 @@ final class SyslogIngestionApi {
 
 				$key    = hash('sha256',$provider . ':' . $id);
 				$values = [$host, date('Y-m-d H:i:s',$record['timestamp']), $record['program'], $record['facility_id'], $record['priority_id'], $record['message']];
-				$digest = hash('sha256',serialize([$record['device_id'], $values]));
-				$old    = syslog_api_rows("SELECT seq,digest FROM $db.syslog_api_receipts WHERE receipt=?",[$key]);
+				// Hash the provider's input, independent of local time and mutable host mappings.
+				$digest = hash('sha256', serialize([$record['device_id'], $record['timestamp'], $record['program'],
+					$record['facility_id'], $record['priority_id'], $record['message']]));
+				$old = $receipts[$key] ?? null;
 
 				if ($old) {
-					$result[] = ['id'=>$id, 'status'=>$old[0]['digest'] === $digest ? 'duplicate' : 'CONFLICT', 'seq'=>(string)$old[0]['seq']];
+					// The original prototype stored a digest of the resolved queue row.
+					$same     = $old['digest'] === $digest || $old['digest'] === hash('sha256', serialize([$record['device_id'], $values]));
+					$result[] = ['id'=>$id, 'status'=>$same ? 'duplicate' : 'CONFLICT', 'seq'=>(string)$old['seq']];
 				} elseif ($pending >= (int)$grant[0]['high_water']) {
 					$result[] = ['id'=>$id, 'status'=>'BACKPRESSURE', 'retry_after'=>60];
 				} elseif (strlen($host) > 64) {
 					$result[] = ['id'=>$id, 'status'=>'INVALID_ARGUMENT'];
 				} else {
 					syslog_api_write("INSERT INTO $db.syslog_incoming (" . implode(',',$columns) . ') VALUES (?,?,?,?,?,?)',$values);
-					$seq = (string)syslog_api_connection()->lastInsertId();
-					syslog_api_write("INSERT INTO $db.syslog_api_receipts (receipt,provider,digest,seq,received) VALUES (?,?,?,?,?)",
-						[$key, $provider, $digest, $seq, time()]);
-					$result[] = ['id'=>$id, 'status'=>'accepted', 'seq'=>$seq];
+					$seq            = (string)syslog_api_connection()->lastInsertId();
+					$receipts[$key] = ['digest' => $digest, 'seq' => $seq];
+					$writes[]       = [$key, $provider, $digest, $seq, time()];
+					$result[]       = ['id'=>$id, 'status'=>'accepted', 'seq'=>$seq];
 					$pending++;
 				}
+			}
+
+			// Bound the driver's parameter buffers while keeping every chunk
+			// inside the same queue transaction.
+			foreach (array_chunk($writes, 50) as $chunk) {
+				$values = implode(',', array_fill(0, count($chunk), '(?,?,?,?,?)'));
+				syslog_api_write("INSERT INTO $db.syslog_api_receipts (receipt,provider,digest,seq,received) VALUES $values",
+					array_merge(...$chunk));
 			}
 
 			return $result;
@@ -178,8 +231,13 @@ final class SyslogRetentionApi {
 	 * @return array<string,mixed>
 	 */
 	public static function get(array $context): array {
-		global $syslogdb_default;
+		global $syslogdb_default, $config;
 		syslog_api_authorize($context,'Syslog Administration');
+
+		if (isset($context['poller_id']) && $context['poller_id'] !== (int) $config['poller_id']) {
+			throw new RuntimeException('NOT_FOUND');
+		}
+
 		syslog_api_database();
 		$result = [];
 
@@ -218,10 +276,9 @@ final class SyslogReplicationApi {
 
 		$db   = syslog_api_database();
 		$rows = syslog_api_rows("SELECT COUNT(*) AS pending, UNIX_TIMESTAMP(MIN(created_at)) AS oldest,
-			(SELECT MAX(acknowledged_at) FROM $db.syslog_replication_output WHERE source_poller_id=?) AS last_ack,
 			(SELECT `value` FROM $db.syslog_status WHERE name='replication_last_success') AS last_success,
 			(SELECT heartbeat_at FROM $db.syslog_replication_recovery WHERE name='recovery') AS heartbeat
-			FROM $db.syslog_replication_output WHERE source_poller_id=? AND acknowledged_at IS NULL",[$poller, $poller]);
+			FROM $db.syslog_replication_output WHERE source_poller_id=? AND acknowledged_at IS NULL",[$poller]);
 
 		if (!$rows) {
 			throw new RuntimeException('UNAVAILABLE');
@@ -229,9 +286,10 @@ final class SyslogReplicationApi {
 
 		$row    = $rows[0];
 		$active = (int)$row['heartbeat'] >= time() - SYSLOG_REPLICATION_RECOVERY_LEASE_SECONDS;
+		$state  = $active ? 'recovery' : syslog_replication_get_state();
 
-		return ['poller_id'=> $poller, 'state'=>$active ? 'recovering' : syslog_replication_get_state(),
+		return ['poller_id'=> $poller, 'state'=>$state                            === 'recovery' ? 'recovering' : $state,
 			'pending'         => (int)$row['pending'], 'lag_seconds'=>$row['oldest'] === null ? null : max(0,time() - (int)$row['oldest']),
-			'last_ack'        => $row['last_ack'], 'last_success'=>$row['last_success'], 'heartbeat'=>$row['heartbeat']];
+			'last_ack'        => (int) $row['last_success'] ?: null, 'last_success'=>$row['last_success'], 'heartbeat'=>$row['heartbeat']];
 	}
 }

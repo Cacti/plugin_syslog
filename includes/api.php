@@ -33,8 +33,8 @@ require_once __DIR__ . '/api/Collector.php';
 function syslog_api_capabilities(): array {
 	return ['version' => 1, 'operations' => ['messages.search', 'messages.count', 'messages.aggregate', 'rules.preview', 'collector.health',
 		'messages.get', 'devices.resolve', 'devices.programs', 'alerts.active', 'alerts.messages', 'alerts.observe', 'alerts.history',
-		'rules.validate', 'rules.create', 'rules.update', 'rules.disable', 'reports.save', 'reports.get', 'reports.schedule', 'reports.generate',
-		'reports.validate', 'reports.preview', 'ingestion.submit', 'retention.get', 'replication.get', 'searches.list', 'searches.save', 'searches.delete',
+		'rules.validate', 'reports.get', 'reports.generate',
+		'reports.validate', 'reports.preview', 'ingestion.submit', 'retention.get', 'replication.get', 'searches.list',
 		'collector.observe', 'collector.sample']];
 }
 

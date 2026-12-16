@@ -34,48 +34,7 @@ function syslog_api_editor(array $context): int {
 	return $user;
 }
 
-/**
- * @internal
- * @param array<string,mixed> $context
- * @param array<string,mixed> $document
- */
-function syslog_api_definition(array $context,string $kind,int $id,string $name,array $document,bool $enabled): int {
-	$user  = syslog_api_editor($context);
-	$db    = syslog_api_database();
-	$table = ['alert'=>'syslog_alert', 'removal'=>'syslog_remove', 'report'=>'syslog_reports'][$kind] ?? null;
-	$json  = json_encode($document);
-
-	if (!$table || $id < 0 || trim($name) === '' || strlen($name) > 255 || !$json || strlen($json) > 65535) {
-		throw new InvalidArgumentException('INVALID_ARGUMENT');
-	}
-
-	if (!($kind === 'report' ? SyslogReportApi::validate($context,$document) : SyslogRuleApi::validate($context,$kind,$document))) {
-		throw new InvalidArgumentException('INVALID_ARGUMENT');
-	}
-
-	$now    = time();
-	$values = [trim($name), $json, $enabled ? 'on' : '', get_username($user), $now];
-
-	if ($id) {
-		$rows = syslog_api_rows("SELECT type FROM $db.$table WHERE id=?",[$id]);
-
-		if (!$rows || $rows[0]['type'] !== 'filter') {
-			throw new RuntimeException('NOT_FOUND');
-		}
-
-		syslog_api_write("UPDATE $db.$table SET name=?,message=?,enabled=?,`user`=?,`date`=? WHERE id=? AND type='filter'",[...$values, $id]);
-	} else {
-		syslog_api_write("INSERT INTO $db.$table (name,message,enabled,`user`,`date`,type,hash) VALUES (?,?,?,?,?,'filter',?)",
-			[...$values, bin2hex(random_bytes(16))]);
-		$id = (int)syslog_api_connection()->lastInsertId();
-	}
-
-	syslog_api_event('syslog_rule_changed',$id,$kind . serialize($values),$now);
-
-	return $id;
-}
-
-trait SyslogRuleChanges {
+trait SyslogRuleValidation {
 	/**
 	 * @param array<string,mixed> $context
 	 * @param array<string,mixed> $document
@@ -94,49 +53,6 @@ trait SyslogRuleChanges {
 		} finally {
 			$GLOBALS['syslog_rule_filter_error'] = $prior;
 		}
-	}
-
-	/**
-	 * @param array<string,mixed> $context
-	 * @param array<string,mixed> $document
-	 */
-	public static function create(array $context,string $kind,string $name,array $document): int {
-		if (!in_array($kind,['alert', 'removal'],true)) {
-			throw new InvalidArgumentException('INVALID_ARGUMENT');
-		}
-
-		return syslog_api_definition($context,$kind,0,$name,$document,false);
-	}
-
-	/**
-	 * @param array<string,mixed> $context
-	 * @param array<string,mixed> $document
-	 */
-	public static function update(array $context,string $kind,int $id,string $name,array $document,bool $enabled): int {
-		if ($id < 1 || !in_array($kind,['alert', 'removal'],true)) {
-			throw new InvalidArgumentException('INVALID_ARGUMENT');
-		}
-
-		return syslog_api_definition($context,$kind,$id,$name,$document,$enabled);
-	}
-
-	/** @param array<string,mixed> $context */
-	public static function disable(array $context,string $kind,int $id): bool {
-		$user  = syslog_api_editor($context);
-		$db    = syslog_api_database();
-		$table = match ($kind) {
-			'alert'=> 'syslog_alert','removal'=>'syslog_remove',
-			default=> throw new InvalidArgumentException('INVALID_ARGUMENT')
-		};
-		$now     = time();
-		$changed = syslog_api_write("UPDATE $db.$table SET enabled='', `user`=?, `date`=? WHERE id=? AND type='filter' AND enabled='on'",
-			[get_username($user), $now, $id]);
-
-		if ($changed) {
-			syslog_api_event('syslog_rule_changed',$id,"$kind:disable:$now",$now);
-		}
-
-		return (bool)$changed;
 	}
 }
 
@@ -159,14 +75,6 @@ final class SyslogReportApi {
 	}
 
 	/**
-	 * @param array<string,mixed> $context
-	 * @param array<string,mixed> $document
-	 */
-	public static function save(array $context,string $name,array $document,int $id = 0): int {
-		return syslog_api_definition($context,'report',$id,$name,$document,false);
-	}
-
-	/**
 	 * @param  array<string,mixed> $context
 	 * @return array<string,mixed>
 	 */
@@ -180,21 +88,6 @@ final class SyslogReportApi {
 		}
 
 		return $rows[0];
-	}
-
-	/** @param array<string,mixed> $context */
-	public static function schedule(array $context,int $id,int $frequency,int $seconds,int $notificationList): void {
-		$user = syslog_api_editor($context);
-		$db   = syslog_api_database();
-
-		if (!in_array($frequency,[86400, 604800],true) || $seconds < 0 || $seconds >= 86400 || $notificationList < 1
-			|| !db_fetch_cell_prepared("SELECT id FROM plugin_notification_lists WHERE id=? AND enabled='on'",[$notificationList])) {
-			throw new InvalidArgumentException('INVALID_ARGUMENT');
-		}
-
-		self::get($context,$id);
-		syslog_api_write("UPDATE $db.syslog_reports SET timespan=?, timepart=?, notify=?, enabled='on', `user`=?, `date`=? WHERE id=? AND type='filter'",
-			[$frequency, $seconds, $notificationList, get_username($user), time(), $id]);
 	}
 
 	/**
@@ -272,55 +165,5 @@ final class SyslogSearchApi {
 		return syslog_api_rows("SELECT s.id,s.name,s.search,s.removal,s.`grouping`,s.is_global FROM $db.syslog_saved_searches s
 			WHERE s.id>? AND (s.`user`=? OR s.is_global='on' OR EXISTS (SELECT 1 FROM $db.syslog_saved_searches_perm p
 			WHERE p.search_id=s.id AND ($grant))) ORDER BY s.id LIMIT 100",$params);
-	}
-
-	/** @param array<string,mixed> $context */
-	public static function save(array $context,string $name,string $search,int $id = 0,int $removal = 1,bool $grouped = false): int {
-		$user  = syslog_api_authorize($context,'Syslog User');
-		$db    = syslog_api_database();
-		$owner = get_username($user);
-
-		if ($id < 0 || trim($name) === '' || strlen($name) > 128 || !in_array($removal,[-1, 0, 1],true)) {
-			throw new InvalidArgumentException('INVALID_ARGUMENT');
-		}
-
-		try {
-			syslog_logical_search_sql(syslog_parse_logical_search($search),'message');
-		} catch (InvalidArgumentException $error) {
-			throw new InvalidArgumentException('INVALID_ARGUMENT');
-		}
-
-		$params = [trim($name), $search, $removal, (int)$grouped, time(), $owner];
-
-		if ($id) {
-			if (!syslog_api_rows("SELECT id FROM $db.syslog_saved_searches WHERE id=? AND `user`=? AND is_global=''",[$id, $owner])) {
-				throw new RuntimeException('NOT_FOUND');
-			}
-
-			syslog_api_write("UPDATE $db.syslog_saved_searches SET name=?,search=?,removal=?,`grouping`=?,`date`=? WHERE `user`=? AND id=? AND is_global=''",
-				[...$params, $id]);
-
-			return $id;
-		}
-
-		syslog_api_write("INSERT INTO $db.syslog_saved_searches (name,search,removal,`grouping`,`date`,`user`,is_global) VALUES (?,?,?,?,?,?,'')",$params);
-
-		return (int)syslog_api_connection()->lastInsertId();
-	}
-
-	/** @param array<string,mixed> $context */
-	public static function delete(array $context,int $id): bool {
-		$owner = get_username(syslog_api_authorize($context,'Syslog User'));
-		$db    = syslog_api_database();
-
-		return syslog_api_atomic(static function () use ($db,$id,$owner) {
-			$removed = syslog_api_write("DELETE FROM $db.syslog_saved_searches WHERE id=? AND `user`=? AND is_global=''",[$id, $owner]);
-
-			if ($removed) {
-				syslog_api_write("DELETE FROM $db.syslog_saved_searches_perm WHERE search_id=?",[$id]);
-			}
-
-			return (bool)$removed;
-		});
 	}
 }

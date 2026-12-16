@@ -226,7 +226,7 @@ function syslog_schema_report_audit_results(bool $audit = true): bool {
 		'syslog_host_facilities', 'syslog_removed', 'syslog_logs',
 		'syslog_dashboards', 'syslog_dashboard_panels', 'syslog_dashboards_perm',
 		'syslog_saved_searches_perm', 'syslog_device_rule', 'syslog_recommendations', 'syslog_replication_output',
-		'syslog_replication_recovery'
+		'syslog_replication_recovery', 'syslog_api_providers', 'syslog_api_receipts', 'syslog_api_episodes'
 	];
 
 	if ((int) $config['poller_id'] <= 1) {

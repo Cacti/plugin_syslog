@@ -36,11 +36,12 @@ beforeEach(function () {
 	$GLOBALS['syslogdb_default']       = 'log-store';
 	$this->caller                      = ['user_id' => 25, 'source' => 'poller', 'poller_id' => 3];
 	$this->filter                      = ['device_id' => 42, 'since' => 100, 'until' => 200];
-	$this->db                          = $db = new PDO('sqlite::memory:');
+	$this->db                          = $db = class_exists(Pdo\Sqlite::class) ? new Pdo\Sqlite('sqlite::memory:') : new PDO('sqlite::memory:');
 	$GLOBALS['syslog_cnn']             = $db;
-	$db->sqliteCreateFunction('MD5', 'md5');
-	$db->sqliteCreateFunction('FROM_UNIXTIME', static fn ($t) => gmdate('Y-m-d H:i:s', (int) $t));
-	$db->sqliteCreateFunction('UNIX_TIMESTAMP', static fn ($t) => $t === null ? null : strtotime($t . ' UTC'));
+	$this->sqliteFunction              = $db instanceof Pdo\Sqlite ? $db->createFunction(...) : $db->sqliteCreateFunction(...);
+	($this->sqliteFunction)('MD5', 'md5');
+	($this->sqliteFunction)('FROM_UNIXTIME', static fn ($t) => gmdate('Y-m-d H:i:s', (int) $t));
+	($this->sqliteFunction)('UNIX_TIMESTAMP', static fn ($t) => $t === null ? null : strtotime($t . ' UTC'));
 	$db->exec("CREATE TABLE host (id INT, hostname TEXT, description TEXT, poller_id INT);
 		INSERT INTO host VALUES (42, 'edge', 'Edge Router', 3), (43, 'db', 'Database', 3);
 		ATTACH DATABASE ':memory:' AS `log-store`;
@@ -78,6 +79,8 @@ beforeEach(function () {
 		CREATE TABLE `log-store`.syslog_api_receipts(receipt TEXT PRIMARY KEY,provider TEXT,digest TEXT,seq INT,received INT);
 		INSERT INTO `log-store`.syslog_api_providers VALUES('example',25,502);
 		ATTACH DATABASE ':memory:' AS information_schema;
+		CREATE TABLE information_schema.TABLES(TABLE_SCHEMA TEXT, TABLE_NAME TEXT, ENGINE TEXT);
+		INSERT INTO information_schema.TABLES VALUES ('log-store','syslog_incoming','InnoDB'),('log-store','syslog_api_receipts','InnoDB'),('log-store','syslog_api_providers','InnoDB');
 		CREATE TABLE information_schema.PARTITIONS(TABLE_SCHEMA TEXT,TABLE_NAME TEXT,PARTITION_NAME TEXT,PARTITION_DESCRIPTION TEXT,PARTITION_ORDINAL_POSITION INT,DATA_LENGTH INT,INDEX_LENGTH INT);
 		INSERT INTO information_schema.PARTITIONS VALUES ('log-store','syslog','p1','day1',1,1000,200)");
 
@@ -98,8 +101,24 @@ beforeEach(function () {
 	};
 	test_override('db_fetch_assoc_prepared', static fn ($sql, $params) => str_contains($sql, 'FROM host AS h') ? $read($sql, $params) : []);
 	test_override('syslog_db_fetch_assoc_prepared', $read);
+	$connection = $db;
+	$affected   = 0;
+	test_override('syslog_db_execute_prepared', static function ($sql, $params) use ($connection, &$affected) {
+		$stmt = $connection->prepare($sql);
+
+		if (!$stmt || !$stmt->execute($params)) {
+			return false;
+		}
+
+		$affected = $stmt->rowCount();
+
+		return true;
+	});
+	test_override('syslog_db_affected_rows', static function () use (&$affected) {
+		return $affected;
+	});
 	test_override('db_fetch_cell_prepared', fn ($sql, $params) => str_contains($sql,'user_auth') ? ($this->disabled ?? false ? '' : $params[0]) : (str_contains($sql,'plugin_notification_lists') ? 8 : ['Syslog User' => 1, 'Rule Viewer' => 2,
-		'Rule Administrator'                                                                                                                    => 3, 'Syslog Administration' => 4][$params[1] ?? ''] ?? 0));
+		'Rule Administrator'                                                                                                                                                                                              => 3, 'Syslog Administration' => 4][$params[1] ?? ''] ?? 0));
 	test_override('is_realm_allowed', static fn ($realm, $actor) => $actor === 25 && in_array($realm, [101, 102, 103, 104], true));
 	test_override('read_config_option', static fn ($name) => $name === 'auth_method' ? 1 : '');
 });
@@ -276,7 +295,9 @@ it('does not commit records after a failed receipt write or unavailable count',f
 	expect(fn () =>SyslogIngestionApi::submit($this->caller,'example',[$record]))->toThrow(RuntimeException::class,'UNAVAILABLE')
 		->and($this->db->query('SELECT COUNT(*) FROM `log-store`.syslog_incoming')->fetchColumn())->toBe(2);
 	$submit = fn () =>SyslogIngestionApi::submit($this->caller,'example',[]);
-	test_override('syslog_db_fetch_assoc_prepared',static fn ($sql) =>str_contains($sql,'high_water') ? [['high_water'=>3]] : []);
+	test_override('syslog_db_fetch_assoc_prepared',static fn ($sql) => str_contains($sql,'information_schema.TABLES')
+		? [['TABLE_NAME' => 'syslog_incoming'], ['TABLE_NAME' => 'syslog_api_receipts'], ['TABLE_NAME' => 'syslog_api_providers']]
+		: (str_contains($sql,'high_water') ? [['high_water'=>3]] : []));
 	expect($submit)->toThrow(RuntimeException::class,'UNAVAILABLE')
 		->and(fn () =>syslog_api_write('invalid',[]))->toThrow(RuntimeException::class,'UNAVAILABLE');
 	$this->db->beginTransaction();
@@ -306,57 +327,53 @@ it('records one observed breach and recovery and hides other device evidence',fu
 		->and(SyslogAlertApi::history($c,42,0,time() + 1))->toHaveCount(2);
 });
 
-it('creates disabled structured rules and uses stored history for reports',function () {
+it('reserves configuration writes for a later contract',function () {
+	$writes = ['rules.create', 'rules.update', 'rules.disable', 'reports.save', 'reports.schedule', 'searches.save', 'searches.delete'];
+	expect(array_intersect(syslog_api_capabilities()['operations'],$writes))->toBeEmpty();
+});
+
+it('validates structured rules and uses stored history for reports',function () {
 	$c = $this->caller;
 	$d = $this->document;
 
 	foreach (['removal', 'alert'] as $kind) {
-		$id = SyslogRuleApi::create($c,$kind,'scheduled',$d);
-		expect(SyslogRuleApi::update($c,$kind,$id,'renamed',$d,true))->toBe($id)
-			->and(SyslogRuleApi::disable($c,$kind,$id))->toBeTrue()->and(SyslogRuleApi::disable($c,$kind,$id))->toBeFalse();
+		expect(SyslogRuleApi::validate($c,$kind,$d))->toBeTrue()
+			->and(SyslogRuleApi::validate($c,$kind,[]))->toBeFalse();
 	}
 
 	expect(SyslogReportApi::validate($c,$d))->toBeTrue()->and(SyslogReportApi::validate($c,[]))->toBeFalse();
-	$id = SyslogReportApi::save($c,'daily',$d);
-	SyslogReportApi::schedule($c,$id,86400,3600,8);
-	expect(SyslogReportApi::get($c,$id)['timepart'])->toBe(3600)
+	$this->db->prepare("INSERT INTO `log-store`.syslog_reports (id,name,message,enabled,type,timespan,timepart,lastsent)
+		VALUES (1,'daily',?,'on','filter',86400,3600,0)")->execute([json_encode($d)]);
+	expect(SyslogReportApi::get($c,1)['timepart'])->toBe(3600)
 		->and(SyslogReportApi::preview($c,42,$d)['count'])->toBe(2)
-		->and(SyslogReportApi::generate($c,42,$id,110,200)['count'])->toBe(1);
+		->and(SyslogReportApi::generate($c,42,1,110,200)['count'])->toBe(1);
 });
 
-it('rejects malformed rules, stale edits and bad report schedules',function () {
+it('rejects malformed rules, inaccessible reports and bad previews',function () {
 	$c = $this->caller;
 	$d = $this->document;
 
-	foreach ([fn () =>SyslogRuleApi::create($c,'report','x',$d), fn () => SyslogRuleApi::create($c,'alert','x',[]),
-		fn () =>SyslogRuleApi::update($c,'alert',0,'x',$d,true), fn ()    => SyslogRuleApi::disable($c,'unknown',1),
-		fn () =>SyslogRuleApi::create($c,'report','x',$d), fn ()          => SyslogRuleApi::validate($c,'report',$d),
-		fn () =>SyslogReportApi::save($c,'x',[]), fn ()                   => SyslogReportApi::save($c,'',$d),
-		fn () =>SyslogReportApi::preview($c,42,[]), fn ()                 => SyslogReportApi::preview($c,42,$d,11),
-		fn () =>SyslogReportApi::schedule($c,1,0,0,0)] as $invalid) {
+	foreach ([fn () =>SyslogRuleApi::validate($c,'report',$d),
+		fn () =>SyslogReportApi::preview($c,42,[]), fn () => SyslogReportApi::preview($c,42,$d,11)] as $invalid) {
 		expect($invalid)->toThrow(InvalidArgumentException::class);
 	}
-	expect(fn () =>SyslogReportApi::get($c,3))->toThrow(RuntimeException::class,'NOT_FOUND')
-		->and(fn () =>SyslogRuleApi::update($c,'alert',100,'x',$d,false))->toThrow(RuntimeException::class,'NOT_FOUND');
+	expect(fn () =>SyslogReportApi::get($c,3))->toThrow(RuntimeException::class,'NOT_FOUND');
 	test_override('syslog_db_fetch_assoc_prepared',static fn () =>[]);
 	expect(fn () =>SyslogReportApi::preview($c,42,$d))->toThrow(RuntimeException::class,'UNAVAILABLE');
 	test_override('read_config_option',static fn ($key) =>$key === 'auth_method' ? 1 : 'on');
-	expect(fn () =>SyslogRuleApi::create($c,'alert','x',$d))->toThrow(RuntimeException::class,'FORBIDDEN');
+	expect(fn () =>SyslogRuleApi::validate($c,'alert',$d))->toThrow(RuntimeException::class,'FORBIDDEN');
 });
 
 it('honors personal ownership and group grants on saved searches',function () {
 	$c  = $this->caller;
-	$id = SyslogSearchApi::save($c,'one','cron');
+	$this->db->prepare("INSERT INTO `log-store`.syslog_saved_searches VALUES (1,'one','cron',1,0,?,'',1)")->execute([get_username($c['user_id'])]);
 	$this->db->exec("INSERT INTO `log-store`.syslog_saved_searches VALUES (2,'other','db',1,0,'someone','',1);
 		INSERT INTO `log-store`.syslog_saved_searches_perm VALUES(2,'group',7)");
-	expect(SyslogSearchApi::list($c))->toHaveCount(1);
+	expect(SyslogSearchApi::list($c))->toHaveCount(1)
+		->and(SyslogSearchApi::list($c,1))->toBeEmpty();
 	test_override('db_fetch_assoc_prepared',static fn () =>[['group_id'=>7]]);
 	expect(SyslogSearchApi::list($c))->toHaveCount(2)
-		->and(SyslogSearchApi::save($c,'renamed','cron',$id))->toBe($id)
-		->and(fn () =>SyslogSearchApi::save($c,'bad','db',2))->toThrow(RuntimeException::class,'NOT_FOUND')
-		->and(fn () =>SyslogSearchApi::save($c,'','x'))->toThrow(InvalidArgumentException::class)
-		->and(fn () =>SyslogSearchApi::save($c,'long',str_repeat('a',8193)))->toThrow(InvalidArgumentException::class)
-		->and(SyslogSearchApi::delete($c,2))->toBeFalse()->and(SyslogSearchApi::delete($c,$id))->toBeTrue();
+		->and(array_column(SyslogSearchApi::list($c,1),'name'))->toBe(['other']);
 });
 
 it('keeps retention settings independent and distinguishes recovery, idle and unknown intervals',function () {
@@ -387,7 +404,7 @@ it('keeps retention settings independent and distinguishes recovery, idle and un
 });
 
 it('previews stored rows without depending on server conversion of the 2038 boundary',function () {
-	$this->db->sqliteCreateFunction('FROM_UNIXTIME', static fn ($t) => (int)$t >= 2147483647 ? null : gmdate('Y-m-d H:i:s',(int)$t));
+	($this->sqliteFunction)('FROM_UNIXTIME', static fn ($t) => (int)$t >= 2147483647 ? null : gmdate('Y-m-d H:i:s',(int)$t));
 	$preview = SyslogReportApi::preview($this->caller,42,$this->document);
 	expect($preview['count'])->toBe(2)->and(array_column($preview['rows'],'seq'))->toBe([3, 2]);
 });
@@ -395,11 +412,11 @@ it('previews stored rows without depending on server conversion of the 2038 boun
 it('agrees with the viewer on scoped messages, grouping, ties and date boundaries',function () {
 	$viewer = syslog_test_extract_function('syslog.php','get_syslog_messages');
 	$db     = $this->db;
-	$db->sqliteCreateFunction('UNIX_TIMESTAMP',static fn () => time(),0);
-	$db->sqliteCreateFunction('DATE_FORMAT',static fn ($date,$format) => gmdate('YmdHis',strtotime($date . ' UTC')) . '000000',2);
-	$db->sqliteCreateFunction('LPAD',static fn ($n,$width,$fill) => str_pad((string)$n,$width,$fill,STR_PAD_LEFT),3);
-	$db->sqliteCreateFunction('CONCAT',static fn (...$parts) => implode('',$parts));
-	$db->sqliteCreateFunction('RIGHT',static fn ($text,$width) => substr($text,-$width),2);
+	($this->sqliteFunction)('UNIX_TIMESTAMP',static fn () => time(),0);
+	($this->sqliteFunction)('DATE_FORMAT',static fn ($date,$format) => gmdate('YmdHis',strtotime($date . ' UTC')) . '000000',2);
+	($this->sqliteFunction)('LPAD',static fn ($n,$width,$fill) => str_pad((string)$n,$width,$fill,STR_PAD_LEFT),3);
+	($this->sqliteFunction)('CONCAT',static fn (...$parts) => implode('',$parts));
+	($this->sqliteFunction)('RIGHT',static fn ($text,$width) => substr($text,-$width),2);
 	test_override('get_order_string',static fn () => ' ORDER BY logtime DESC,seq DESC');
 	// RIGHT is a reserved word in SQLite. Quote only the function name.
 	test_override('syslog_db_fetch_assoc',static fn ($sql) => $db->query(str_replace('RIGHT(','"RIGHT"(',$sql))->fetchAll(PDO::FETCH_ASSOC));
@@ -415,5 +432,125 @@ it('agrees with the viewer on scoped messages, grouping, ties and date boundarie
 		$GLOBALS['request'] = [];
 		$actual             = SyslogMessageApi::search($this->caller,$this->filter + ['grouped'=>$grouped]);
 		expect($expected)->toHaveCount($grouped ? 2 : 3)->and($compare($actual['rows']))->toBe($compare($expected));
+	}
+});
+
+it('validates all shared caller fixtures and rechecks device rights for each page', function () {
+	$cases = json_decode(file_get_contents(dirname(__DIR__) . '/Fixtures/api-callers.json'), true, flags: JSON_THROW_ON_ERROR);
+
+	foreach ($cases['valid'] as $context) {
+		expect(SyslogMessageApi::count($context, $this->filter))->toBe(3);
+	}
+
+	foreach ($cases['invalid'] as $context) {
+		expect(fn () => SyslogMessageApi::count($context, $this->filter))
+			->toThrow(InvalidArgumentException::class, 'INVALID_ARGUMENT');
+	}
+
+	expect(fn () => SyslogMessageApi::count($cases['denied'], $this->filter))->toThrow(RuntimeException::class, 'FORBIDDEN')
+		->and(fn () => SyslogMessageApi::count($cases['other_collector'], $this->filter))->toThrow(RuntimeException::class, 'NOT_FOUND')
+		->and(array_column(SyslogDeviceApi::resolve($cases['valid']['service'], 42), 'host'))->toBe(['edge', 'Edge Router']);
+	$cursor = SyslogMessageApi::search($this->caller, ['limit' => 1] + $this->filter)['cursor'];
+	test_override('is_realm_allowed', static fn () => false);
+	expect(fn () => SyslogMessageApi::search($this->caller, ['cursor' => $cursor] + $this->filter))->toThrow(RuntimeException::class, 'FORBIDDEN');
+});
+
+it('does not acknowledge a transaction when the driver rejects starting or committing it', function () {
+	$db = new class('sqlite::memory:') extends PDO {
+		public bool $start = false;
+
+		public function beginTransaction(): bool {
+			return $this->start && parent::beginTransaction();
+		}
+
+		public function commit(): bool {
+			return false;
+		}
+	};
+	$GLOBALS['syslog_cnn'] = $db;
+	$db->exec('CREATE TABLE persisted (id INT)');
+	$write = fn () => syslog_api_atomic(fn () => $db->exec('INSERT INTO persisted VALUES (1)'));
+	expect($write)->toThrow(RuntimeException::class, 'UNAVAILABLE');
+	$db->start = true;
+	expect($write)->toThrow(RuntimeException::class, 'UNAVAILABLE')
+		->and($db->inTransaction())->toBeFalse()
+		->and($db->query('SELECT COUNT(*) FROM persisted')->fetchColumn())->toBe(0);
+	test_override('syslog_db_affected_rows', static fn () => false);
+	expect(fn () => syslog_api_write('DELETE FROM syslog_incoming', []))->toThrow(RuntimeException::class, 'UNAVAILABLE');
+});
+
+it('denies retention for another poller and never repeats an in-batch receipt', function () {
+	expect(fn () => SyslogRetentionApi::get(['poller_id' => 2] + $this->caller))->toThrow(RuntimeException::class, 'NOT_FOUND');
+	$row     = ['id' => 'once', 'device_id' => 42, 'timestamp' => 1700000000, 'facility_id' => 3, 'priority_id' => 4, 'message' => 'scheduled', 'program' => 'cron'];
+	$results = SyslogIngestionApi::submit($this->caller, 'example', [$row, $row]);
+	expect(array_column($results, 'status'))->toBe(['accepted', 'duplicate'])
+		->and($results[0]['seq'])->toBe($results[1]['seq']);
+});
+
+it('requires transactional storage and never dispatches an uncommitted observation', function () {
+	$this->db->exec("UPDATE information_schema.TABLES SET ENGINE='MyISAM' WHERE TABLE_NAME='syslog_incoming'");
+	expect(fn () => SyslogIngestionApi::submit($this->caller, 'example', []))->toThrow(RuntimeException::class, 'UNAVAILABLE');
+	$this->db->beginTransaction();
+	expect(fn () => SyslogAlertApi::observe($this->caller, 42))->toThrow(RuntimeException::class, 'UNAVAILABLE');
+	$this->db->rollBack();
+});
+
+it('reports the last acknowledgment after the delivered rows have left the outbox', function () {
+	$this->db->exec("INSERT INTO `log-store`.syslog_status VALUES ('replication_last_success', 1700000000)");
+	$info = SyslogReplicationApi::get($this->caller);
+	expect($info['pending'])->toBe(0)->and($info['last_ack'])->toBe(1700000000);
+});
+
+it('can reinstall API storage and reports an interrupted schema change', function () {
+	syslog_load_plugin_source('includes/api/Schema.php');
+	test_override('syslog_db_execute', static fn () => false);
+	expect(syslog_create_api_tables())->toBeFalse();
+	// The DDL itself runs against both MySQL and MariaDB in the database suite.
+	test_override('syslog_db_execute', static fn () => true);
+	expect(syslog_create_api_tables())->toBeTrue();
+});
+
+it('reuses the interval identity across retries and emits a collector delay only once', function () {
+	$end = intdiv(time() - 1, 60) * 60;
+	$this->db->exec("INSERT INTO `log-store`.syslog_status VALUES('last_start_time'," . ($end - 60) . "),('last_end_time',$end),('last_record_count',30)");
+	$events = [];
+	test_override('api_plugin_hook_function', static function ($name, $payload) use (&$events) {
+		$events[] = [$name, $payload['id']];
+
+		return $payload;
+	});
+	$current = ['poller_id' => 3, 'status' => 'current'];
+	$delayed = SyslogCollectorApi::observe($this->caller, 3, $current);
+	expect(SyslogCollectorApi::observe($this->caller, 3, $delayed)['status'])->toBe('delayed')
+		->and($events)->toBe([['syslog_collector_delayed', 3]]);
+	$this->db->exec('DELETE FROM `log-store`.syslog_incoming');
+	$sample = SyslogCollectorApi::sample($this->caller, 42, $end);
+	expect($sample['value'])->toBe(0)
+		->and($sample['sample_id'])->toBe("syslog:3:42:critical_messages_per_minute:$end")
+		->and(SyslogCollectorApi::sample($this->caller, 42, $end))->toBe($sample)
+		->and(SyslogCollectorApi::sample($this->caller, 42, $end, 'messages_received')['sample_id'])->not->toBe($sample['sample_id']);
+});
+
+it('preserves event receipts after a time zone change or a device rename', function () {
+	$record = ['device_id' => 42, 'id' => 'tz', 'timestamp' => 1700000000, 'facility_id' => 3, 'priority_id' => 4, 'message' => 'scheduled', 'program' => 'cron'];
+	$submit = fn () => SyslogIngestionApi::submit($this->caller, 'example', [$record])[0];
+	$before = date_default_timezone_get();
+
+	try {
+		date_default_timezone_set('UTC');
+		// Receipt for this device and payload from the original v1 prototype.
+		$this->db->exec("INSERT INTO `log-store`.syslog_api_receipts VALUES
+			('61df0e4906633017baf40f5f350bfac3ae704ae3d5ff0a86678884c5c41554e5','example','4dcb5d924f5d6477be9c30610c9041d2fcc55b69fccf32df855ae13c900ee8c6',9,1700000000)");
+		$legacy = SyslogIngestionApi::submit($this->caller, 'example', [['id' => 'legacy'] + $record]);
+		expect($legacy[0])->toMatchArray(['seq' => '9', 'status' => 'duplicate']);
+		$created = $submit();
+		expect($created['status'])->toBe('accepted');
+		date_default_timezone_set('Asia/Kathmandu');
+		expect($submit())->toBe(array_replace($created, ['status' => 'duplicate']));
+		date_default_timezone_set('UTC');
+		$this->db->exec("UPDATE host SET hostname='edge-new' WHERE id=42");
+		expect($submit())->toBe(array_replace($created, ['status' => 'duplicate']));
+	} finally {
+		date_default_timezone_set($before);
 	}
 });

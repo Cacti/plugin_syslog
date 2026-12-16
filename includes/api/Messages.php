@@ -34,8 +34,8 @@ final class SyslogMessageApi {
 		}
 
 		[$from,$params] = self::scope($context,$filter);
-		$matches        = syslog_api_rows("SELECT m.seq,m.logtime,m.message,h.host,p.program,m.priority_id,m.facility_id
-			$from AND m.seq=? LIMIT 2",[...$params, $sequence]);
+		$matches        = syslog_api_rows("SELECT syslog.seq,syslog.logtime,syslog.message,h.host,syslog_programs.program,syslog.priority_id,syslog.facility_id
+			$from AND syslog.seq=? LIMIT 2",[...$params, $sequence]);
 
 		if (count($matches) !== 1) {
 			throw new RuntimeException('NOT_FOUND');
@@ -69,12 +69,9 @@ final class SyslogMessageApi {
 		}
 
 		$params = syslog_api_device($context, $filter['device_id']);
-		$db     = syslog_api_database();
-		$table  = $view === 'main' ? 'syslog' : 'syslog_removed';
-		$sql    = " FROM $db.`$table` AS m
-			INNER JOIN $db.syslog_hosts AS h ON h.host_id = m.host_id
-			LEFT JOIN $db.syslog_programs AS p ON p.program_id = m.program_id
-			WHERE h.host IN (?, ?) AND m.logtime >= FROM_UNIXTIME(?) AND m.logtime < FROM_UNIXTIME(?)";
+		syslog_api_database();
+		$sql = ' ' . syslog_message_source($view === 'removed', true) . '
+			WHERE h.host IN (?, ?) AND syslog.logtime >= FROM_UNIXTIME(?) AND syslog.logtime < FROM_UNIXTIME(?)';
 		$params[] = $filter['since'];
 		$params[] = $filter['until'];
 
@@ -96,10 +93,10 @@ final class SyslogMessageApi {
 				$params[]   = self::LEVELS[$level];
 			}
 
-			$sql .= ' AND m.priority_id IN (' . implode(',', $bindings) . ')';
+			$sql .= ' AND syslog.priority_id IN (' . implode(',', $bindings) . ')';
 		}
 
-		foreach (['host' => 'h.host', 'program' => 'p.program', 'facility_id' => 'm.facility_id'] as $field => $column) {
+		foreach (['host' => 'h.host', 'program' => 'syslog_programs.program', 'facility_id' => 'syslog.facility_id'] as $field => $column) {
 			if (array_key_exists($field, $filter)) {
 				$value = $filter[$field];
 
@@ -130,11 +127,11 @@ final class SyslogMessageApi {
 			throw new InvalidArgumentException('INVALID_ARGUMENT');
 		}
 
-		$fields = 'h.host, p.program, m.facility_id, m.priority_id, m.message';
+		$fields = 'h.host, syslog_programs.program, syslog.facility_id, syslog.priority_id, syslog.message';
 		$sql    = $grouped
-			? "SELECT $fields, MAX(m.logtime) AS logtime, MIN(m.seq) AS seq, COUNT(*) AS occurrence_count
-				$from GROUP BY m.host_id, m.program_id, MD5(m.message), $fields"
-			: "SELECT $fields, m.logtime, m.seq $from";
+			? "SELECT $fields, MAX(syslog.logtime) AS logtime, MIN(syslog.seq) AS seq, COUNT(*) AS occurrence_count
+				$from GROUP BY syslog.host_id, syslog.program_id, MD5(syslog.message), $fields"
+			: "SELECT $fields, syslog.logtime, syslog.seq $from";
 
 		if ($cursor !== null) {
 			if (!is_string($cursor['logtime'] ?? null) || !is_string($cursor['seq'] ?? null)
@@ -143,8 +140,8 @@ final class SyslogMessageApi {
 				throw new InvalidArgumentException('INVALID_ARGUMENT');
 			}
 
-			$time = $grouped ? 'MAX(m.logtime)' : 'm.logtime';
-			$seq  = $grouped ? 'MIN(m.seq)' : 'm.seq';
+			$time = $grouped ? 'MAX(syslog.logtime)' : 'syslog.logtime';
+			$seq  = $grouped ? 'MIN(syslog.seq)' : 'syslog.seq';
 			$sql .= ($grouped ? ' HAVING ' : ' AND ') . "($time < ? OR ($time = ? AND $seq < CAST(? AS UNSIGNED)))";
 			array_push($params, $cursor['logtime'], $cursor['logtime'], $cursor['seq']);
 		}
@@ -186,9 +183,9 @@ final class SyslogMessageApi {
 	public static function aggregate(array $context, array $filter, string $dimension): array {
 		$column = match ($dimension) {
 			'host'        => 'h.host',
-			'program'     => 'p.program',
-			'facility_id' => 'm.facility_id',
-			'severity'    => 'm.priority_id',
+			'program'     => 'syslog_programs.program',
+			'facility_id' => 'syslog.facility_id',
+			'severity'    => 'syslog.priority_id',
 			default       => throw new InvalidArgumentException('INVALID_ARGUMENT')
 		};
 

@@ -7119,6 +7119,28 @@ function syslog_threshold_evaluate(array &$alert, int $batch_count, string $host
 	return $count;
 }
 
+/**
+ * Select a single finalized message source for both the viewer and the API.
+ *
+ * @param bool $removed Read the separate removed-message history
+ * @param bool $hosts Resolve host names for device-scoped callers
+ * @return string The FROM and JOIN clauses using the viewer's aliases
+ */
+function syslog_message_source(bool $removed, bool $hosts = false): string {
+	global $syslogdb_default;
+
+	$table = $removed ? 'syslog_removed' : 'syslog';
+	$from  = "FROM `$syslogdb_default`.`$table` AS syslog
+		LEFT JOIN `$syslogdb_default`.`syslog_programs` AS syslog_programs
+		ON syslog.program_id = syslog_programs.program_id";
+
+	if ($hosts) {
+		$from .= " INNER JOIN `$syslogdb_default`.`syslog_hosts` AS h ON h.host_id = syslog.host_id";
+	}
+
+	return $from;
+}
+
 /** Indexed active-state lookup; NULL identities from older history display No. */
 function syslog_message_breach_sql(): string {
 	global $syslogdb_default;

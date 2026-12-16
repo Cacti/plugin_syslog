@@ -8,6 +8,7 @@
 */
 
 require_once(__DIR__ . '/progress.php');
+require_once(__DIR__ . '/api/Schema.php');
 
 // Schema and migration helpers.
 
@@ -740,6 +741,11 @@ function syslog_setup_table_new(array $options, bool $repair = false): void {
 	$precision   = syslog_resolve_logtime_precision(isset($options['logtime_precision']) ? (string) $options['logtime_precision'] : '');
 	$logtime_col = syslog_logtime_sql_type($precision);
 
+	// Keep the existing queue available. The final schema check rejects an incomplete repair.
+	if (!syslog_create_api_tables()) {
+		cacti_log('ERROR: Could not initialize the Syslog API tables.', false, 'SYSLOG');
+	}
+
 	// set table construction settings for the remote pollers
 	$granularity = ($options['partitioning'] ?? read_config_option('syslog_partition_granularity')) === 'hour' ? 'hour' : 'day';
 
@@ -1094,7 +1100,8 @@ function syslog_ensure_table_structures(): bool {
 		'syslog_remove', 'syslog_reports', 'syslog_status', 'syslog_programs',
 		'syslog_hosts', 'syslog_facilities', 'syslog_priorities', 'syslog_host_facilities',
 		'syslog_removed', 'syslog_logs', 'syslog_device_rule', 'syslog_recommendations',
-		'syslog_replication_output', 'syslog_replication_recovery'
+		'syslog_replication_output', 'syslog_replication_recovery',
+		'syslog_api_providers', 'syslog_api_receipts', 'syslog_api_episodes'
 	];
 
 	if ((int) $config['poller_id'] <= 1) {

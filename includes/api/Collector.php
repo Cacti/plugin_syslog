@@ -36,7 +36,7 @@ function syslog_api_column(string $key, string $default): string {
 }
 
 final class SyslogRuleApi {
-	use SyslogRuleChanges;
+	use SyslogRuleValidation;
 
 	/**
 	 * Preview a structured alert or removal filter for one authorized device.
@@ -104,18 +104,23 @@ final class SyslogRuleApi {
 final class SyslogCollectorApi {
 	use SyslogCollectorMetrics;
 
+	/** @var array<string,int|null> Last successful end timestamp per configured database and collector. */
+	private static array $last = [];
+
 	/**
 	 * @param  array<string, mixed> $context
 	 * @return array<string, mixed>
 	 */
 	public static function getHealth(array $context, int $poller): array {
-		global $config;
+		global $config, $syslogdb_default;
 
 		syslog_api_authorize($context, 'Syslog Administration');
 
 		if ($poller < 1 || $poller !== (int) $config['poller_id'] || ($context['poller_id'] ?? $poller) !== $poller) {
 			throw new RuntimeException('NOT_FOUND');
 		}
+
+		$key = $poller . ':' . (is_string($syslogdb_default) ? $syslogdb_default : '');
 
 		try {
 			$db    = syslog_api_database();
@@ -124,15 +129,16 @@ final class SyslogCollectorApi {
 				UNIX_TIMESTAMP(MIN($field)) AS oldest,
 				(SELECT `value` FROM $db.syslog_status WHERE name = ?) AS last_end,
 				(SELECT `value` FROM $db.syslog_status WHERE name = ?) AS processed,
-				(SELECT `value` FROM $db.syslog_status WHERE name = ?) AS started
-				FROM $db.syslog_incoming", ['last_end_time', 'last_record_count', 'last_start_time']);
+				(SELECT `value` FROM $db.syslog_status WHERE name = ?) AS started,
+				(SELECT `value` FROM $db.syslog_status WHERE name = ?) AS runtime
+				FROM $db.syslog_incoming", ['last_end_time', 'last_record_count', 'last_start_time', 'polling_runtime_last']);
 
 			if (!$rows) {
 				throw new RuntimeException('UNAVAILABLE');
 			}
 		} catch (RuntimeException $error) {
 			return ['poller_id' => $poller, 'status' => 'unavailable', 'pending' => null, 'messages_per_second'=>null,
-				'oldest_seconds'   => null, 'last_end' => null, 'processed' => null];
+				'oldest_seconds'   => null, 'last_end' => self::$last[$key] ?? null, 'processed' => null];
 		}
 
 		$row    = $rows[0];
@@ -142,10 +148,19 @@ final class SyslogCollectorApi {
 		$stale  = (int) read_config_option('syslog_stale_threshold') ?: SYSLOG_COLLECTOR_STALE_SECONDS;
 		$status = !$end ? 'unknown' : (($now - $end > $stale || $age > $stale) ? 'delayed' : 'current');
 
-		return ['poller_id'   => $poller, 'status' => $status, 'pending' => (int) $row['pending'],
-			'messages_per_second'=> !empty($row['started']) && $end > (int)$row['started'] && $row['processed'] !== null
-				? (int)$row['processed'] / ($end - (int)$row['started']) : null,
-			'oldest_seconds'   => $age, 'last_end' => $end ?: null,
-			'processed'        => $row['processed'] === null ? null : (int) $row['processed']];
+		self::$last[$key] = $end ?: null;
+		$runtime          = (float) $row['runtime'];
+
+		if (!$runtime && !empty($row['started'])) {
+			$runtime = $end - (int) $row['started'];
+		}
+
+		$processed = is_numeric($row['processed']) ? (int) $row['processed'] : null;
+
+		return [
+			'poller_id'           => $poller, 'status' => $status, 'pending' => (int) $row['pending'],
+			'messages_per_second' => $end && $runtime > 0 && $processed !== null ? $processed / $runtime : null,
+			'oldest_seconds'      => $age, 'last_end' => $end ?: null, 'processed' => $processed
+		];
 	}
 }
