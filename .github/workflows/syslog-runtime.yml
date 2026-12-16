@@ -1,0 +1,116 @@
+name: Syslog runtime
+
+on:
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: syslog-runtime-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runtime:
+    name: Cacti ${{ matrix.core }} / ${{ matrix.browser }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - core: develop
+            ref: c655b6212abe74c7b3d9f19038a65f23f51114d6
+            php: '8.5'
+            browser: chromium
+          - core: 1.2.x
+            ref: 1.2.x
+            php: '8.3'
+            browser: firefox
+    services:
+      db:
+        image: mariadb:11.8@sha256:6422478cb8e159f080fb1d8ccf65101e26fe51385787fde7d16c3b165a331f15
+        env:
+          MYSQL_ROOT_HOST: localhost
+          MYSQL_ROOT_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+          MYSQL_DATABASE: cacti
+          MYSQL_USER: cactiuser
+          MYSQL_PASSWORD: cactiuser
+        ports:
+          - 127.0.0.1:3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Cacti/cacti
+          ref: ${{ matrix.ref }}
+          path: cacti
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: cacti/plugins/syslog
+          persist-credentials: false
+      - uses: shivammathur/setup-php@5ce7e2e576dd15b63ab967b972e95cf477a3a6a0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: intl, mysql, gd, ldap, gmp, xml, curl, mbstring, sqlite3
+          coverage: none
+          ini-values: post_max_size=32M, upload_max_filesize=16M, date.timezone=UTC
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Install browser
+        working-directory: cacti/plugins/syslog/tests/E2E/playwright
+        run: |
+          npm ci --ignore-scripts
+          npx --no-install playwright install ${{ matrix.browser }}
+      - name: Install Cacti and Syslog in the disposable database
+        working-directory: cacti
+        run: |
+          sudo apt-get update -o Dir::Etc::sourcelist=sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-
+          sudo apt-get install -y rrdtool fping snmp
+          if [[ '${{ matrix.core }}' == develop ]]; then
+            composer install --no-dev --no-interaction --no-progress
+          fi
+          umask 077
+          printf '[client]\nuser=cactiuser\npassword=cactiuser\nhost=127.0.0.1\n' > "$HOME/.my.cnf"
+          docker exec "${{ job.services.db.id }}" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mariadb -uroot -e "GRANT SELECT ON mysql.time_zone_name TO cactiuser"'
+          mysql cacti < cacti.sql
+          mysql cacti -e "REPLACE INTO settings (name, value) VALUES ('path_php_binary', '$(command -v php)')"
+          sed 's/localhost/127.0.0.1/g' include/config.php.dist > include/config.php
+          sed '/^\/\/[$]syslog_install_options/s@^//@@' plugins/syslog/config.php.dist > plugins/syslog/config.php
+          php cli/install_cacti.php --accept-eula --install --force
+          php cli/plugin_manage.php --plugin=syslog --install --enable --allperms
+          test "$(mysql -NB cacti -e "SELECT status FROM plugin_config WHERE directory='syslog'")" = 1
+      - name: Run poller and live pipeline
+        working-directory: cacti
+        run: |
+          php poller.php --poller=1 --force
+          grep -F 'SYSTEM STATS' log/cacti.log
+          # The poller launches Syslog asynchronously. The fixture must start
+          # after that processor logs its result and releases the master lock.
+          for attempt in {1..60}; do
+            if grep -q 'SYSTEM SYSLOG STATS' log/cacti.log && ! pgrep -f '[/]syslog_process\.php' >/dev/null; then
+              break
+            fi
+            if [[ "$attempt" == 60 ]]; then
+              echo "Background Syslog processor did not finish" >&2
+              exit 1
+            fi
+            sleep 1
+          done
+          SYSLOG_TEST_LIVE=1 php plugins/syslog/tests/regression/live_pipeline_test.php
+      - name: Run authenticated browser workflows
+        env:
+          SYSLOG_TEST_LIVE: '1'
+          E2E_BROWSER: ${{ matrix.browser }}
+        run: |
+          php -S 127.0.0.1:8090 > "$RUNNER_TEMP/syslog-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8090/cacti/
+          bash cacti/plugins/syslog/tests/E2E/playwright/run-e2e.sh --ci
