@@ -275,3 +275,16 @@ it('never asks DNS when lookups are disabled, whatever the budget', function ($b
 		->and($state->updates)->toBe([['unresolved-v6-one.example.net', 'v6-one.example.net', 100]])
 		->and(array_filter($state->logs, static fn($line) => str_contains($line, 'budget')))->toBe([]);
 })->with([0, 60]);
+
+it('keeps a device description on retry without skipping a real hostname beginning with unresolved', function () {
+	$devices = ['203.0.113.5' => 'Core Router', 'unresolved-edge' => 'Edge Router'];
+	$options = ['syslog_no_dns' => 'on'];
+	$first = resolve_hosts_setup([['host' => '203.0.113.5']], $options, $devices);
+	syslog_resolve_incoming_hosts(2);
+
+	expect($first->updates)->toBe([['Core Router', '203.0.113.5', 2]]);
+	$retry = resolve_hosts_setup([['host' => 'Core Router'], ['host' => 'unresolved-edge']], $options, $devices);
+	test_override('db_fetch_cell_prepared', static fn($sql, $params) => str_contains($sql, 'WHERE description = ?') && in_array($params[0], $devices, true));
+	syslog_resolve_incoming_hosts(2);
+	expect($retry->updates)->toBe([['Edge Router', 'unresolved-edge', 2]]);
+});

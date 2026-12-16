@@ -223,6 +223,9 @@ jobs:
       run: echo -n "${{ env.CACTI }}" | sudo tee ${{ github.workspace }}/cacti/plugins/syslog/tests/.cacti-version > /dev/null
 
     - name: Run Pest Unit Tests
+      env:
+        SYSLOG_TEST_MYSQL_DSN: 'mysql:host=127.0.0.1;port=3306'
+        SYSLOG_TEST_MYSQL_PASSWORD: cactiroot
       run: |
         cd ${{ github.workspace }}/cacti
         "$CACTI_PEST_BIN" --configuration=plugins/syslog/phpunit.xml \
