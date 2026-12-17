@@ -8,3 +8,12 @@
 *.jpeg binary
 *.gif binary
 *.ico binary
+*.gz binary
+
+# Development-only paths stay out of `git archive` and release tarballs.
+/.gitattributes  export-ignore
+/.github/        export-ignore
+/.gitignore      export-ignore
+/AGENTS.md       export-ignore
+/phpunit.xml     export-ignore
+/tests/          export-ignore
