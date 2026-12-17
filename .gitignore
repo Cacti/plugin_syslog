@@ -44,9 +44,6 @@ config.php
 # Nested .omc
 locales/po/.omc/**
 
-# Ignore language files
-locales/po/*.mo
-
 # Ignore visual studio code
 .vscode/**
 
@@ -60,8 +57,8 @@ coverage/**
 .claude/**
 .devcontainer/devcontainer.json
 node_modules/**
-package-lock.json
-package.json
+/package-lock.json
+/package.json
 vendor/**
 composer.json
 composer.lock
@@ -70,6 +67,7 @@ phpstan-baseline.neon
 phpstan-stubs.php
 /tests/E2E/playwright/artifacts/
 graphify-out/**
-locales/po/*.po
-locales/LC_MESSAGES/*.mo
 .claude-artifacts/**
+
+# `npm ci` in the Playwright suite (CI) installs here, not at the repo root.
+/tests/E2E/playwright/node_modules/
