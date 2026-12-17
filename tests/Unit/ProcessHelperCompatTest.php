@@ -50,9 +50,9 @@ it('treats the current process as sharing its own identity', function () {
 });
 
 it('returns null when the target process has no readable cmdline', function () {
-	// No reader argument exercises the real /proc reader against a PID that
-	// cannot exist, so the identity check cannot be established.
-	expect(syslog_compat_pid_identity_matches(2147483646))->toBeNull();
+	$reader = static fn ($pid) => $pid === getmypid() ? "php\0" . __FILE__ : false;
+
+	expect(syslog_compat_pid_identity_matches(2147483646, $reader))->toBeNull();
 });
 
 it('matches identical injected script identities', function () {

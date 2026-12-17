@@ -54,6 +54,7 @@
 * issue#595: Keep message and alert retention independent and preserve message identities during transfer and recovery
 * issue#597: Stop on failed schema changes before recording an upgrade and retain indefinite installation settings
 * issue#599: Preserve valid sort, page, filter and graph settings across viewer changes
+* issue#604: Stabilize the inert-script HTTP test with an available port and complete responses, and make unreadable process-command-line coverage deterministic
 * feature#537: Make the Remote Data Collector delivery batch size a setting; it was fixed at 100 records per poller cycle, so busy collectors could never drain their outbox; it now defaults to 1000
 * feature#569: Show alarms raised on Remote Data Collectors in the Main Collector Alert Log; each remote copies its new alarms to the Main Collector exactly once, in batches, and retries after a failed delivery
 * feature#601: Search and count the messages stored for one device from a script with cli/search_messages.php, or from another plugin with the SyslogMessage class, under a Cacti user's permissions
