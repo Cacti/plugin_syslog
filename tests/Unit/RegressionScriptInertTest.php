@@ -73,13 +73,24 @@ it('seeds messages only into a database that is named on the command line', func
 ]);
 
 it('answers 404 with an empty body when requested over the web', function ($directory, $file) {
-	$port   = random_int(20000, 60000);
+	$reservation = stream_socket_server('tcp://127.0.0.1:0', $errorCode, $errorMessage);
+	expect($reservation)->not->toBeFalse();
+
+	$address = stream_socket_get_name($reservation, false);
+	fclose($reservation);
+
+	$port   = (int) substr($address, strrpos($address, ':') + 1);
 	$server = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . $port, '-t', dirname(__DIR__) . '/' . $directory], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, null, inert_environment());
+	expect($server)->not->toBeFalse();
 	$status = 0;
 	$body   = null;
 
 	try {
 		for ($attempt = 0; $attempt < 50 && $body === null; $attempt++) {
+			if (!proc_get_status($server)['running']) {
+				break;
+			}
+
 			set_error_handler(static fn() => true);
 			$socket = fsockopen('127.0.0.1', $port, $errno, $errstr, 0.2);
 			restore_error_handler();
@@ -94,8 +105,16 @@ it('answers 404 with an empty body when requested over the web', function ($dire
 			$response = stream_get_contents($socket);
 			fclose($socket);
 
-			[$head, $body] = array_pad(explode("\r\n\r\n", $response, 2), 2, '');
-			$status        = (int) substr($head, 9, 3);
+			[$head, $body] = array_pad(explode("\r\n\r\n", $response === false ? '' : $response, 2), 2, '');
+
+			if (!preg_match('/^HTTP\/\d(?:\.\d)?\s+(\d{3})(?:\s|$)/', $head, $matches)) {
+				$body = null;
+				usleep(100000);
+
+				continue;
+			}
+
+			$status = (int) $matches[1];
 		}
 	} finally {
 		proc_terminate($server);
