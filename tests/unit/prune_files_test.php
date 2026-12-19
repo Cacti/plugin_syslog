@@ -34,8 +34,8 @@ function syslog_prune_fixture(array $manifest): string {
 
 	mkdir($plugin . '/include', 0777, true);
 	file_put_contents($plugin . '/include/old.php', "<?php\n");
-	mkdir($plugin . '/tests/Unit', 0777, true);
-	file_put_contents($plugin . '/tests/Unit/SomeTest.php', "<?php\n");
+	mkdir($plugin . '/tests/unit', 0777, true);
+	file_put_contents($plugin . '/tests/unit/SomeTest.php', "<?php\n");
 	file_put_contents($plugin . '/config.php', "<?php\n");
 	mkdir($plugin . '/includes', 0777, true);
 	file_put_contents($plugin . '/INFO', "[info]\n");

@@ -152,7 +152,7 @@ it('rejects invalid recovery batch counts before starting Docker', function ($co
 		'SYSLOG_TEST_PHP_IMAGE' => 'unused',
 		'SYSLOG_TEST_BATCHES'   => $count,
 	]);
-	$script = dirname(__DIR__) . '/E2E/upgrade-recovery.sh';
+	$script = dirname(__DIR__) . '/e2e/upgrade-recovery.sh';
 	$run = proc_open(['bash', $script], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $environment);
 	$stdout = stream_get_contents($pipes[1]);
 	$stderr = stream_get_contents($pipes[2]);

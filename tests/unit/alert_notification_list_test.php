@@ -22,7 +22,7 @@ it('mails an alert to its notification list only while the list is enabled', fun
 	syslog_load_plugin_source('includes/functions.php');
 	$GLOBALS['syslogdb_default']       = 'syslogdb';
 	$GLOBALS['config']['poller_id']    = 1;
-	$GLOBALS['config']['base_path']    = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['config']['base_path']    = dirname(__DIR__) . '/fixtures/threshold_notifications';
 	$GLOBALS['severities']             = [3 => 'Error'];
 	$GLOBALS['syslog_levels']          = [3 => 'Error'];
 	$GLOBALS['syslog_facilities']      = [1 => 'User'];

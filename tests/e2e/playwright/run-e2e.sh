@@ -9,7 +9,7 @@ PW_PREFIX=(
   --ipc=host
   -e E2E_SCHEME=http
   -e E2E_HOST=cacti_web
-  -v "${ROOT_DIR}/tests/E2E/playwright:/work" \
+  -v "${ROOT_DIR}/tests/e2e/playwright:/work" \
   -w /work
 )
 
@@ -45,7 +45,7 @@ node_check() {
   local script="$1"
   shift
   if [[ $mode == --ci ]]; then
-    env "$@" node "plugins/syslog/tests/E2E/playwright/$script" >/dev/null
+    env "$@" node "plugins/syslog/tests/e2e/playwright/$script" >/dev/null
     return
   fi
 

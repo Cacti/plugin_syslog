@@ -96,15 +96,15 @@ docker exec cacti_web sh -lc 'touch /var/www/html/cacti/log/cacti.log && chown w
 docker exec cacti_web php cli/install_cacti.php --accept-eula --install --force
 docker exec cacti_web php cli/plugin_manage.php --plugin=syslog --install --enable --allperms
 
-docker cp "${ROOT_DIR}/tests/E2E/worker-master-stats.php" cacti_web:/tmp/worker-master-stats.php
+docker cp "${ROOT_DIR}/tests/e2e/worker-master-stats.php" cacti_web:/tmp/worker-master-stats.php
 docker exec -e SYSLOG_WORKER_E2E=1 cacti_web php /tmp/worker-master-stats.php
 
 docker run --rm \
   --network cacti-syslog-e2e_default \
   --ipc=host \
-  -v "${ROOT_DIR}/tests/E2E/playwright:/work" \
+  -v "${ROOT_DIR}/tests/e2e/playwright:/work" \
   -w /work \
   "${PW_IMAGE}" \
   npm install
 
-"${ROOT_DIR}/tests/E2E/playwright/run-e2e.sh"
+"${ROOT_DIR}/tests/e2e/playwright/run-e2e.sh"
