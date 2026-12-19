@@ -132,7 +132,7 @@ it('answers 404 with an empty body when requested over the web', function ($dire
 		$path = substr($file->getPathname(), strlen($root));
 
 		// Pest files need the Pest runner, and index.php only redirects.
-		if ($file->getExtension() === 'php' && $path !== 'index.php' && !preg_match('~^(Unit|Security)/~', $path)) {
+		if ($file->getExtension() === 'php' && $path !== 'index.php' && !preg_match('~^(unit|security|integration)/~i', $path)) {
 			$cases[$path] = [dirname($path), basename($path)];
 		}
 	}

@@ -128,6 +128,13 @@ function db_fetch_row_prepared($sql, $params = [], $log = true, $connection = fa
 
 	return $query ? ($query->fetch() ?: []) : false;
 }
+if (!function_exists('db_fetch_cell')) {
+	function db_fetch_cell($sql, $col = '', $log = true, $connection = false) {
+		$query = db_run($sql, []);
+
+		return $query ? $query->fetchColumn() : false;
+	}
+}
 function db_fetch_cell_prepared($sql, $params = [], $col = '', $log = true, $connection = false) {
 	$query = db_run($sql, $params);
 
