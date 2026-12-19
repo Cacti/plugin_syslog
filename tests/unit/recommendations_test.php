@@ -352,7 +352,7 @@ it('exports an empty compressed document that imports successfully', function ()
 it('reports unavailable or failing zlib operations without returning a successful document', function ($mode, $disabled, $expected) {
 	$process = new \Symfony\Component\Process\Process([
 		PHP_BINARY, '-d', 'disable_functions=' . $disabled,
-		dirname(__DIR__) . '/Fixtures/recommendations_zlib.php', $mode
+		dirname(__DIR__) . '/fixtures/recommendations_zlib.php', $mode
 	]);
 	$process->mustRun();
 

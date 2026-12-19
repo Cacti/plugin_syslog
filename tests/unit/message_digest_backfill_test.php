@@ -7,7 +7,7 @@
  +-------------------------------------------------------------------------+
 */
 
-// Range, failure and completion cases live in DigestMigrationTest.php.
+// Range, failure and completion cases live in digest_migration_test.php.
 afterEach(function () {
 	syslog_test_reset_globals();
 });

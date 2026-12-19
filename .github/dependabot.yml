@@ -17,7 +17,7 @@ updates:
       prefix: ci
       include: scope
   - package-ecosystem: npm
-    directory: /tests/E2E/playwright
+    directory: /tests/e2e/playwright
     target-branch: develop
     schedule:
       interval: weekly

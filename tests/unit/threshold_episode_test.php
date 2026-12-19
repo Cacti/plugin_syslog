@@ -77,7 +77,7 @@ it('fails closed when storing the rolling count fails after cleanup', function (
 });
 
 it('composes threshold notifications with the rolling count in text and HTML', function ($html) {
-	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/fixtures/threshold_notifications';
 	$GLOBALS['severities'] = [0 => 'Warning'];
 	$GLOBALS['syslog_levels'] = [3 => 'Error'];
 	$GLOBALS['syslog_facilities'] = [1 => 'User'];
@@ -93,7 +93,7 @@ it('composes threshold notifications with the rolling count in text and HTML', f
 })->with([false, true]);
 
 it('evaluates device and shared threshold rules through the poller', function ($level) {
-	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/fixtures/threshold_notifications';
 	$rule = ['id' => 7, 'name' => 'Threshold', 'method' => 1, 'level' => $level, 'num' => 5, 'type' => 'messagec', 'message' => 'error', 'maintenance_mode' => 'disabled', 'email' => '', 'notify' => 0, 'repeat_alert' => 0];
 	test_override('syslog_db_fetch_assoc', static fn($sql) => str_contains($sql, 'syslog_status') ? [] : [$rule]);
 	test_override('syslog_db_fetch_assoc_prepared', static fn($sql) => str_contains($sql, 'syslog_threshold_recovery_queue') ? [] : [['host' => 'router', 'count' => 1]]);

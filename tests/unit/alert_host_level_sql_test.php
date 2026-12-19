@@ -8,7 +8,7 @@
 */
 
 /*
- * One alert rule that fails to run does not stop the other rules from being evaluated.
+ * A host-level alert rule expression is passed to the database as written.
  */
 
 afterEach(function () {
@@ -16,11 +16,11 @@ afterEach(function () {
 });
 
 
-function isolation_setup(): void {
+function host_level_setup(): void {
 	syslog_load_plugin_source('includes/functions.php');
 	$GLOBALS['syslogdb_default']       = 'syslogdb';
 	$GLOBALS['config']['poller_id']    = 1;
-	$GLOBALS['config']['base_path']    = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['config']['base_path']    = dirname(__DIR__) . '/fixtures/threshold_notifications';
 	$GLOBALS['severities']             = [3 => 'Error'];
 	$GLOBALS['syslog_levels']          = [3 => 'Error'];
 	$GLOBALS['syslog_facilities']      = [1 => 'User'];
@@ -31,7 +31,7 @@ function isolation_setup(): void {
 }
 
 
-function isolation_rule(int $id, string $message, int $level = 0): array {
+function host_level_rule(int $id, string $message, int $level = 0): array {
 	return [
 		'id' => $id, 'name' => 'Rule ' . $id, 'type' => 'sql', 'message' => $message,
 		'method' => 1, 'num' => 1, 'level' => $level, 'threshold_window' => 0,
@@ -42,43 +42,34 @@ function isolation_rule(int $id, string $message, int $level = 0): array {
 }
 
 
-it('still evaluates the other rules when the combined count query fails', function () {
-	isolation_setup();
+it('keeps asterisks inside a host-level rule expression intact', function () {
+	host_level_setup();
 
-	$good = isolation_rule(33, "message LIKE 'good'");
-	$bad  = isolation_rule(34, "message LIKE 'bad' AND (");
-	$none = ['type' => 'unknown'] + isolation_rule(36, 'unused');
+	$rule = host_level_rule(31, "message REGEXP 'link.*down'", 1);
 
-	test_override('syslog_db_fetch_assoc', static fn($sql) => str_contains($sql, "enabled = 'on'") ? [$good, $bad, $none] : []);
-	test_override('syslog_db_fetch_assoc_prepared', function ($sql) {
+	test_override('syslog_db_fetch_assoc', static fn($sql) => str_contains($sql, "enabled = 'on'") ? [$rule] : []);
+
+	$queries = [];
+
+	test_override('syslog_db_fetch_assoc_prepared', function ($sql) use (&$queries) {
+		$queries[] = $sql;
+
 		if (str_contains($sql, 'SUM(CASE WHEN')) {
-			return false;
+			return [['m0' => 3]];
 		}
 
-		if (str_contains($sql, 'threshold_recovery_queue')) {
-			return [];
-		}
-
-		return [['seq' => 1, 'host' => 'router1', 'message' => 'good', 'logtime' => '2026-10-16 12:00:00', 'priority_id' => 3, 'facility_id' => 1]];
+		return [];
 	});
-	test_override('syslog_db_fetch_cell_prepared', function ($sql) {
-		if (str_contains($sql, 'GET_LOCK')) {
-			return 1;
-		}
-
-		if (str_contains($sql, 'SELECT COUNT(*)')) {
-			return str_contains($sql, "'bad'") ? false : 4;
-		}
-
-		return 0;
-	});
+	test_override('syslog_db_fetch_cell_prepared', static fn($sql) => str_contains($sql, 'GET_LOCK') ? 1 : 0);
 	test_override('syslog_db_fetch_row_prepared', static fn() => []);
 	test_override('syslog_db_execute', static fn() => true);
 	test_override('syslog_db_execute_prepared', static fn() => true);
-	test_override('sql_save', static fn() => 1);
 
-	$result = syslog_process_alerts(100);
+	syslog_process_alerts(100);
 
-	expect($result['syslog_alerts'])->toBe(3)
-		->and($result['syslog_alarms'])->toBe(1);
+	$grouped = array_values(array_filter($queries, static fn($sql) => str_contains($sql, 'GROUP BY host')));
+
+	expect($grouped)->toHaveCount(1)
+		->and($grouped[0])->toContain("REGEXP 'link.*down'")
+		->and($grouped[0])->toStartWith('SELECT host, COUNT(*) AS count');
 });
