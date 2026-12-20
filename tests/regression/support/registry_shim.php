@@ -36,6 +36,7 @@ $pdo        = new PDO($dsn, 'root', getenv('SYSLOG_TEST_MYSQL_PASSWORD') ?: '', 
 	PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
 	PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
 ]);
+$pdo->exec("SET SESSION sql_mode = REPLACE(REPLACE(@@SESSION.sql_mode, 'NO_ZERO_IN_DATE', ''), 'NO_ZERO_DATE', '')");
 $config   = ['poller_id' => 1];
 $affected = 0;
 $checks   = 0;
@@ -127,6 +128,13 @@ function db_fetch_row_prepared($sql, $params = [], $log = true, $connection = fa
 	$query = db_run($sql, $params);
 
 	return $query ? ($query->fetch() ?: []) : false;
+}
+if (!function_exists('db_fetch_cell')) {
+	function db_fetch_cell($sql, $col = '', $log = true, $connection = false) {
+		$query = db_run($sql, []);
+
+		return $query ? $query->fetchColumn() : false;
+	}
 }
 function db_fetch_cell_prepared($sql, $params = [], $col = '', $log = true, $connection = false) {
 	$query = db_run($sql, $params);

@@ -60,7 +60,7 @@ it('reads legacy report match types from the stored table', function (string $ty
 ]);
 
 it('processes Filter Builder reports with their bound values ahead of the time window', function () {
-	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/fixtures/threshold_notifications';
 	$GLOBALS['forcer']              = true;
 
 	test_override('read_config_option', static fn () => '');
@@ -195,7 +195,7 @@ it('reports report-preview failures without guessing at results', function (arra
 ]);
 
 it('escapes the report Email Body Text and records the run after its query succeeds', function () {
-	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/fixtures/threshold_notifications';
 	$GLOBALS['forcer']              = true;
 
 	test_override('read_config_option', static fn ($key) => $key === 'syslog_html' ? 'on' : '');
@@ -225,7 +225,7 @@ it('escapes the report Email Body Text and records the run after its query succe
 });
 
 it('skips a report with no email address instead of failing the poller run', function ($email) {
-	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/fixtures/threshold_notifications';
 	$GLOBALS['forcer']              = true;
 
 	test_override('read_config_option', static fn ($key) => $key === 'syslog_html' ? 'on' : '');
@@ -266,7 +266,7 @@ it('skips a report with no email address instead of failing the poller run', fun
 ]);
 
 it('sends a report to its notification list as well as its own addresses', function ($email, $list, $table, $expected, $enabled = 'on') {
-	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/fixtures/threshold_notifications';
 	$GLOBALS['forcer']              = true;
 
 	test_override('read_config_option', static fn ($key) => $key === 'syslog_html' ? 'on' : '');
@@ -312,7 +312,7 @@ it('sends a report to its notification list as well as its own addresses', funct
 ]);
 
 it('retries a failed first report run on the next unforced poll', function () {
-	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/fixtures/threshold_notifications';
 	$GLOBALS['forcer']              = false;
 
 	$lastsent = 0;
@@ -359,7 +359,7 @@ it('retries a failed first report run on the next unforced poll', function () {
 });
 
 it('counts a report as sent only when the mailer accepts it', function (string $error, int $sent) {
-	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/fixtures/threshold_notifications';
 	$GLOBALS['forcer']              = true;
 
 	test_override('read_config_option', static fn ($key) => $key === 'syslog_html' ? 'on' : '');

@@ -64,7 +64,7 @@ jobs:
         with:
           node-version: '22'
       - name: Install browser
-        working-directory: cacti/plugins/syslog/tests/E2E/playwright
+        working-directory: cacti/plugins/syslog/tests/e2e/playwright
         run: |
           npm ci --ignore-scripts
           npx --no-install playwright install ${{ matrix.browser }}
@@ -113,4 +113,4 @@ jobs:
           server=$!
           trap 'kill "$server" || true' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:8090/cacti/
-          bash cacti/plugins/syslog/tests/E2E/playwright/run-e2e.sh --ci
+          bash cacti/plugins/syslog/tests/e2e/playwright/run-e2e.sh --ci

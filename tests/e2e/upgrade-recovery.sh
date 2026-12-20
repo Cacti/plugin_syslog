@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run from a full Syslog clone with v4.2 and v5.0 tags. Tests committed HEAD.
 # CACTI_REPO=/path/to/cacti CACTI_REF=origin/1.2.x SYSLOG_TEST_PHP_IMAGE=my-cli:8.3 \
-#   bash tests/E2E/upgrade-recovery.sh
+#   bash tests/e2e/upgrade-recovery.sh
 # Preload mariadb:11.8 and a Linux Cacti CLI image with mysql, tar and timeout.
 # Set SYSLOG_TEST_BATCHES=1..1000 to repeat the 1,000-message retry workload.
 set -euo pipefail

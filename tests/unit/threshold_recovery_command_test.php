@@ -19,7 +19,7 @@ function threshold_command_context(string $command): array {
 
 it('gives breach and recovery scripts the same identity and escapes command arguments', function () {
 	$file = tempnam(sys_get_temp_dir(), 'syslog-command-');
-	$command = PHP_BINARY . ' ' . escapeshellarg(dirname(__DIR__) . '/Fixtures/threshold_command.php') . ' ' . escapeshellarg($file) . ' <HOSTNAME> <MESSAGE>';
+	$command = PHP_BINARY . ' ' . escapeshellarg(dirname(__DIR__) . '/fixtures/threshold_command.php') . ' ' . escapeshellarg($file) . ' <HOSTNAME> <MESSAGE>';
 	$context = threshold_command_context($command);
 	$hostname = 'router; echo unsafe';
 	putenv('SYSLOG_EVENT=original');
@@ -40,7 +40,7 @@ it('gives breach and recovery scripts the same identity and escapes command argu
 
 it('reports failed and missing commands without leaking transition variables', function () {
 	$file = tempnam(sys_get_temp_dir(), 'syslog-command-');
-	$context = threshold_command_context(PHP_BINARY . ' ' . escapeshellarg(dirname(__DIR__) . '/Fixtures/threshold_command.php') . ' ' . escapeshellarg($file) . ' --fail');
+	$context = threshold_command_context(PHP_BINARY . ' ' . escapeshellarg(dirname(__DIR__) . '/fixtures/threshold_command.php') . ' ' . escapeshellarg($file) . ' --fail');
 	try {
 		expect(syslog_execute_alert_command($context['alert'], $context['results'], 'router', 'clear'))->toBeFalse();
 		expect(getenv('SYSLOG_EVENT'))->toBeFalse();
@@ -67,7 +67,7 @@ it('snapshots the recovery command and matched device context before marking a b
 it('does not raise an alarm when its recovery context cannot be saved', function () {
 	$context = threshold_command_context('/bin/true');
 	$alert = $context['alert'] + ['method' => 1, 'level' => 1, 'num' => 5, 'recovery_command' => '/bin/true', 'repeat_alert' => 0, 'notify' => 0, 'email' => ''];
-	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/fixtures/threshold_notifications';
 	test_override('syslog_db_fetch_assoc_prepared', static fn() => [$context['results'] + ['seq' => 9, 'host' => 'router']]);
 	test_override('syslog_db_execute_prepared', static fn() => false);
 	expect(syslog_process_alert($alert, 'SELECT * FROM syslog_incoming', [], 5, 'router'))->toBe(0);

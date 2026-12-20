@@ -239,8 +239,8 @@ $unmeasured_allowlist = [
 	// Web and CLI entry points: each chdir()s and includes auth.php (or runs
 	// at the top level) before defining anything, so they cannot be loaded
 	// into the isolated unit process. Their only coverage-relevant content is
-	// the CWD-independent include chain, which tests/Security/
-	// IncludePathNormalizationTest.php verifies by static inspection instead.
+	// the CWD-independent include chain, which tests/security/
+	// include_path_normalization_test.php verifies by static inspection instead.
 	'syslog.php',
 	'syslog_alerts.php',
 	'syslog_removal.php',
@@ -260,7 +260,7 @@ $unmeasured_allowlist = [
 	// Cacti, so it cannot be loaded into the isolated unit process; like the
 	// other CLI entry points it is intentionally absent from Clover.
 	'cli/upgrade_partitioning.php',
-	// Runs at the top level; tests/Unit/SyslogMessageTest.php runs it in a
+	// Runs at the top level; tests/unit/syslog_message_test.php runs it in a
 	// separate process with stand-ins for Cacti.
 	'cli/search_messages.php',
 	// Setup modules are loaded by Cacti hook paths rather than directly by the
