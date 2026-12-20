@@ -29,7 +29,7 @@ context.notifyExists = false;
 destination = 'syslog';
 updateVisibility(context.$, context.notifyExists);
 assert.equal(visibility['#row_notify'], false);
-const fixture = path.join(root, 'tests/Fixtures/threshold_rule_commands.php');
+const fixture = path.join(root, 'tests/fixtures/threshold_rule_commands.php');
 const cacti = process.env.CACTI_PATH || path.resolve(root, '../cacti');
 const php = process.env.PHP_BINARY || 'php';
 const installed = execFileSync(php, [fixture, cacti, 'installed'], {encoding: 'utf8'});

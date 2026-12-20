@@ -205,7 +205,7 @@ it('sends fallback email only when Alarm Manager does not accept a message alert
 	$GLOBALS['severities'] = [2 => 'Warning'];
 	$GLOBALS['syslog_levels'] = [3 => 'Error'];
 	$GLOBALS['syslog_facilities'] = [1 => 'User'];
-	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/fixtures/threshold_notifications';
 	$sent = 0;
 	$rule = array_replace(alarmmanager_test_rule(), ['method' => 0, 'num' => 1, 'type' => 'messagec', 'message' => 'fixture',
 		'repeat_alert' => 0, 'notify' => 0, 'email' => 'ops@example.com', 'body' => '', 'command' => '', 'open_ticket' => '',

@@ -22,7 +22,7 @@ it('consolidates enabled alert rules into one staging-scan query and skips rules
 	syslog_load_plugin_source('includes/functions.php');
 	$GLOBALS['syslogdb_default'] = 'syslogdb';
 	$GLOBALS['config']['poller_id'] = 1;
-	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/fixtures/threshold_notifications';
 	$GLOBALS['syslog_incoming_config'] = [
 		'textField' => 'message', 'hostField' => 'host', 'programField' => 'program',
 		'facilityField' => 'facility_id', 'priorityField' => 'priority_id',
@@ -105,7 +105,7 @@ it('hands a passing consolidated count to Phase 2 which then reaches the thresho
 	syslog_load_plugin_source('includes/functions.php');
 	$GLOBALS['syslogdb_default'] = 'syslogdb';
 	$GLOBALS['config']['poller_id'] = 1;
-	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/fixtures/threshold_notifications';
 	$GLOBALS['syslog_incoming_config'] = [
 		'textField' => 'message', 'hostField' => 'host', 'programField' => 'program',
 		'facilityField' => 'facility_id', 'priorityField' => 'priority_id',
@@ -166,7 +166,7 @@ it('covers host-grouped, method-0, and empty-results branches of Phase 2', funct
 	syslog_load_plugin_source('includes/functions.php');
 	$GLOBALS['syslogdb_default'] = 'syslogdb';
 	$GLOBALS['config']['poller_id'] = 1;
-	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/Fixtures/threshold_notifications';
+	$GLOBALS['config']['base_path'] = dirname(__DIR__) . '/fixtures/threshold_notifications';
 	$GLOBALS['syslog_incoming_config'] = [
 		'textField' => 'message', 'hostField' => 'host', 'programField' => 'program',
 		'facilityField' => 'facility_id', 'priorityField' => 'priority_id',

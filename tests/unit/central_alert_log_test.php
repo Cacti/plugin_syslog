@@ -167,7 +167,7 @@ it('checks local re-alerts at the selected reporting level', function (string $h
 	syslog_load_plugin_source('includes/functions.php');
 
 	// The main collector's own threshold alarm on one error message.
-	$GLOBALS['config'] = ['poller_id' => 1, 'base_path' => dirname(__DIR__) . '/Fixtures/threshold_notifications'] + $GLOBALS['config'];
+	$GLOBALS['config'] = ['poller_id' => 1, 'base_path' => dirname(__DIR__) . '/fixtures/threshold_notifications'] + $GLOBALS['config'];
 	$fields = ['textField' => 'message', 'hostField' => 'host', 'programField' => 'program', 'facilityField' => 'facility_id', 'priorityField' => 'priority_id'];
 
 	foreach (['syslogdb_default' => 'syslogdb', 'severities' => [3 => 'Error'], 'syslog_levels' => [3 => 'Error'],
