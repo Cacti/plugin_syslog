@@ -96,7 +96,7 @@ $start_timestamp = time();
 // If Syslog Collection is Disabled, Exit Here
 if (read_config_option('syslog_enabled') == '') {
 	print "NOTE: Syslog record transferral and alerting/reporting is disabled.  Exiting\n";
-	exit -1;
+	exit(1);
 }
 
 // Share the processing master's lock so this never runs beside syslog_process.php.
