@@ -437,7 +437,7 @@ function syslogEnableColumnResize(workspace) {
 			message.style.removeProperty('width');
 			if (indicator) $(indicator).outerWidth(20);
 			var fixed = cells.filter(function(cell) { return cell !== message && cell !== indicator; });
-			var available = Math.max(main.clientWidth, parseFloat(getComputedStyle(table).minWidth) || 0) - chrome;
+			var available = Math.max(main.clientWidth, Number.parseFloat(getComputedStyle(table).minWidth) || 0) - chrome;
 			var budget = available - minimumMessage - (indicator ? 20 : 0);
 			var total = fixed.reduce(function(sum, cell) { return sum + $(cell).outerWidth(); }, 0);
 			if (total > budget) {
@@ -791,7 +791,7 @@ function initSyslogSearchDates(container) {
 				var dialog = input.closest ? input.closest('.ui-dialog') : null;
 				if (dialog) {
 					setTimeout(function() {
-						var z = parseInt(window.getComputedStyle(dialog).zIndex, 10);
+						var z = Number.parseInt(window.getComputedStyle(dialog).zIndex, 10);
 						if (z) {
 							var picker = document.getElementById('ui-datepicker-div');
 							if (picker) picker.style.zIndex = z + 50;
@@ -1111,7 +1111,7 @@ function applyFilter() {
 
 /** Reload results with the current filter, keeping the active page. */
 function refreshResults() {
-	postSyslog({page: parseInt($('#page').val(), 10) || 1, refresh: $('#refresh').val(), trimval: $('#trimval').val()});
+	postSyslog({page: Number.parseInt($('#page').val(), 10) || 1, refresh: $('#refresh').val(), trimval: $('#trimval').val()});
 }
 
 function exportRecords() {
@@ -1166,7 +1166,7 @@ function savedSearchPost(data, done) {
 			alert(result.error);
 			return;
 		}
-		if (done) done(parseInt(result.id, 10));
+		if (done) done(Number.parseInt(result.id, 10));
 	}).fail(function(xhr, textStatus) {
 		// Navigation aborts pending requests ($.ajaxQ.abortAll); not a failure.
 		if (textStatus === 'abort') return;
@@ -1176,7 +1176,7 @@ function savedSearchPost(data, done) {
 
 function savedSearchActive() {
 	var value = $('#saved_search').val();
-	return value && value !== '0' ? parseInt(value, 10) : 0;
+	return value && value !== '0' ? Number.parseInt(value, 10) : 0;
 }
 
 /** Only the server's own permission stamp may take Delete away; missing flag defers to it. */
@@ -1210,7 +1210,7 @@ function initSavedSearches() {
 	}
 	dropdown.dataset.active = dropdown.value;
 	$('#saved_search').on('change', function() {
-		var id = parseInt(this.value, 10);
+		var id = Number.parseInt(this.value, 10);
 		if (!id) return;
 		postSyslog({saved: id});
 	});

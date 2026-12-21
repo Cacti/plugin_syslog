@@ -117,8 +117,8 @@ function syslogDashboardPanelCard(panel) {
 /** Apply a panel's persisted grid span and chart height to its card. */
 function syslogDashboardApplySize(panel, card) {
 	var chart = card.querySelector('.syslogChart');
-	var span = Math.min(Math.max(parseInt(panel.width, 10) || 1, 1), syslogDashboardWidthMax);
-	var height = parseInt(panel.height, 10) || 0;
+	var span = Math.min(Math.max(Number.parseInt(panel.width, 10) || 1, 1), syslogDashboardWidthMax);
+	var height = Number.parseInt(panel.height, 10) || 0;
 
 	card.style.gridColumn = 'span ' + span;
 
@@ -163,15 +163,15 @@ function syslogDashboardBindResize(handle, card, panel, axis) {
 		var gridStyle = getComputedStyle(grid);
 		var chartStyle = getComputedStyle(chart);
 		var columns = (gridStyle.gridTemplateColumns || '').split(' ').filter(Boolean);
-		var colWidth = columns.length ? parseFloat(columns[0]) : card.getBoundingClientRect().width;
-		var colGap = parseFloat(gridStyle.columnGap) || 0;
-		var padY = parseFloat(chartStyle.paddingTop) + parseFloat(chartStyle.paddingBottom);
+		var colWidth = columns.length ? Number.parseFloat(columns[0]) : card.getBoundingClientRect().width;
+		var colGap = Number.parseFloat(gridStyle.columnGap) || 0;
+		var padY = Number.parseFloat(chartStyle.paddingTop) + Number.parseFloat(chartStyle.paddingBottom);
 		var startX = event.clientX;
 		var startY = event.clientY;
 		var startWidth = card.getBoundingClientRect().width;
 		var startHeight = chart.clientHeight - padY;
-		var span = Math.min(Math.max(parseInt(panel.width, 10) || 1, 1), syslogDashboardWidthMax);
-		var height = parseInt(panel.height, 10) || 0;
+		var span = Math.min(Math.max(Number.parseInt(panel.width, 10) || 1, 1), syslogDashboardWidthMax);
+		var height = Number.parseInt(panel.height, 10) || 0;
 
 		handle.setPointerCapture(event.pointerId);
 
@@ -203,9 +203,9 @@ function syslogDashboardBindResize(handle, card, panel, axis) {
 
 			// Sizes at the default height are stored as 0 (follow default).
 			var savedHeight = axis === 'both' && Math.abs(height - syslogDashboardHeightDefault) < 13 ? 0 : height;
-			var currentWidth = parseInt(panel.width, 10) || 1;
+			var currentWidth = Number.parseInt(panel.width, 10) || 1;
 
-			if (span === currentWidth && savedHeight === (parseInt(panel.height, 10) || 0)) {
+			if (span === currentWidth && savedHeight === (Number.parseInt(panel.height, 10) || 0)) {
 				return;
 			}
 
@@ -435,7 +435,7 @@ function syslogDashboardInitDrag(card, panel) {
 		if (!document.querySelector('.syslogDashboardCardDragging')) return;
 		event.preventDefault();
 
-		var draggedId = parseInt(event.dataTransfer.getData('text/plain'), 10);
+		var draggedId = Number.parseInt(event.dataTransfer.getData('text/plain'), 10);
 		var targetId = panel.id;
 
 		card.classList.remove('syslogDashboardCardDropBefore', 'syslogDashboardCardDropAfter');
@@ -662,7 +662,7 @@ if (window.jQuery) window.jQuery(function() {
 	});
 
 	$('#syslog_dashboard_rename').click(function() {
-		var id = parseInt($('#syslog_dashboard_select').val(), 10);
+		var id = Number.parseInt($('#syslog_dashboard_select').val(), 10);
 		if (!id) return;
 
 		var current = $('#syslog_dashboard_select').find(':selected').text();
@@ -674,7 +674,7 @@ if (window.jQuery) window.jQuery(function() {
 	});
 
 	$('#syslog_dashboard_delete').click(function() {
-		var id = parseInt($('#syslog_dashboard_select').val(), 10);
+		var id = Number.parseInt($('#syslog_dashboard_select').val(), 10);
 		if (!id) return;
 		if (!window.confirm(syslogDashboard.text.deleteDashboardConfirm)) return;
 
@@ -686,7 +686,7 @@ if (window.jQuery) window.jQuery(function() {
 	// Share/unshare the selected dashboard with all syslog users; the server
 	// re-verifies the Share Dashboards permission and ownership.
 	$('#syslog_dashboard_share').click(function() {
-		var id = parseInt($('#syslog_dashboard_select').val(), 10);
+		var id = Number.parseInt($('#syslog_dashboard_select').val(), 10);
 		if (!id) return;
 
 		syslogDashboardPost({action: 'dashboard_global', id: id}, function() {
@@ -696,7 +696,7 @@ if (window.jQuery) window.jQuery(function() {
 
 	// Clone a shared dashboard into the viewer's own list.
 	$('#syslog_dashboard_copy').click(function() {
-		var id = parseInt($('#syslog_dashboard_select').val(), 10);
+		var id = Number.parseInt($('#syslog_dashboard_select').val(), 10);
 		if (!id) return;
 
 		var current = $('#syslog_dashboard_select').find(':selected').text();
@@ -708,7 +708,7 @@ if (window.jQuery) window.jQuery(function() {
 	});
 
 	$('#syslog_dashboard_select').on('change', function() {
-		syslogDashboardLoad({dashboard_id: parseInt(this.value, 10) || 0});
+		syslogDashboardLoad({dashboard_id: Number.parseInt(this.value, 10) || 0});
 	});
 
 	$('#syslog_dashboard_timespan').on('change', function() {
@@ -779,7 +779,7 @@ if (window.jQuery) window.jQuery(function() {
 	$('#syslog_dashboard_grid').on('click', '.syslogDashboardCardButton', function(event) {
 		event.preventDefault();
 		var action = this.dataset.action;
-		var panelId = parseInt(this.closest('.syslogDashboardCard').id.replace('syslog_panel_', ''), 10);
+		var panelId = Number.parseInt(this.closest('.syslogDashboardCard').id.replace('syslog_panel_', ''), 10);
 		if (!panelId) return;
 
 		if (action === 'refresh') {
