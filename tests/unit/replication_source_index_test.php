@@ -18,7 +18,7 @@ afterEach(function () {
 	syslog_test_reset_globals();
 });
 
-function replication_index_setup(bool $index_exists, bool $alter_ok = true): stdClass {
+function replication_index_setup(bool $index_exists, bool $alter_ok = true, bool $built_elsewhere = false): stdClass {
 	$GLOBALS['config']['poller_id'] = 1;
 	$GLOBALS['syslogdb_default'] = 'syslogdb';
 	$GLOBALS['syslog_cnn'] = new stdClass();
@@ -27,18 +27,29 @@ function replication_index_setup(bool $index_exists, bool $alter_ok = true): std
 	syslog_load_plugin_source('includes/schema.php');
 
 	$state = new stdClass();
-	$state->added = [];
+	$state->added  = [];
+	$state->tables = [];
+	$state->logged = [];
 
 	test_override('syslog_db_table_exists', static fn() => true);
 	test_override('syslog_db_column_exists', static fn() => true);
 	test_override('syslog_db_add_column', static fn() => true);
 	test_override('db_update_table', static fn() => true);
-	test_override('syslog_db_fetch_cell_prepared', static function ($sql, $params) use ($index_exists) {
-		return ($params[2] ?? '') === 'replication_source' ? (int) $index_exists : 1;
+	test_override('cacti_log', static function ($message) use ($state) {
+		$state->logged[] = $message;
 	});
-	test_override('syslog_db_execute', static function ($sql) use ($state, $alter_ok) {
+	// Another session's build of the index commits while this one's ALTER waits.
+	test_override('syslog_db_fetch_cell_prepared', static function ($sql, $params) use ($index_exists, $built_elsewhere, $state) {
+		return ($params[2] ?? '') === 'replication_source' ? (int) ($index_exists || ($built_elsewhere && in_array($params[1], $state->tables, true))) : 1;
+	});
+	test_override('db_execute', static function ($sql) use ($state, $alter_ok) {
 		if (preg_match('/ALTER TABLE `syslogdb`\.`(\w+)`\s+ADD (UNIQUE )?INDEX `replication_source`/', $sql, $match)) {
-			$state->added[] = $match[1] . ($match[2] ?? '' ? ' (unique)' : '');
+			$state->tables[] = $match[1];
+			$state->added[]  = $match[1] . ($match[2] ?? '' ? ' (unique)' : '');
+
+			if (!$alter_ok) {
+				$GLOBALS['database_last_error'] = "DB Exec Failed!, Error 1061: Duplicate key name 'replication_source'";
+			}
 
 			return $alter_ok;
 		}
@@ -67,5 +78,14 @@ it('fails schema repair when the index cannot be added', function () {
 	$state = replication_index_setup(false, false);
 
 	expect(syslog_ensure_table_structures())->toBeFalse()
-		->and($state->added)->toBe(['syslog']);
+		->and($state->added)->toBe(['syslog'])
+		->and($state->logged[0] ?? '')->toContain('Unable to add the replication_source index to syslog');
+});
+
+it('accepts an index another session finished building while its ALTER waited', function () {
+	$state = replication_index_setup(false, false, true);
+
+	expect(syslog_ensure_table_structures())->toBeTrue()
+		->and($state->added)->toBe(['syslog', 'syslog_removed', 'syslog_logs (unique)'])
+		->and($state->logged)->toBe([]);
 });

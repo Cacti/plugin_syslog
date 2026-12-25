@@ -572,14 +572,20 @@ function syslog_connect(): bool {
 	if ($connected && ((int) $config['poller_id'] <= 1 || read_config_option('syslog_remote_enabled') === 'on')
 		&& !$schema_inprocess && !$schema_ready && !defined('IN_PLUGIN_INSTALL') && !defined('SYSLOG_DEFER_SCHEMA_REPAIR')
 		&& api_plugin_is_enabled('syslog')) {
-		$schema_inprocess = true;
+		require_once(__DIR__ . '/includes/installer.php');
 
-		try {
-			require_once(__DIR__ . '/includes/schema.php');
-			$schema_ready = syslog_ensure_table_structures();
-			$connected    = $schema_ready;
-		} finally {
-			$schema_inprocess = false;
+		// cli/syslog_schema.php repairs the schema itself; repairing beside it
+		// would build the same indexes again and fail once its build commits.
+		if (!syslog_upgrade_background_running()) {
+			$schema_inprocess = true;
+
+			try {
+				require_once(__DIR__ . '/includes/schema.php');
+				$schema_ready = syslog_ensure_table_structures();
+				$connected    = $schema_ready;
+			} finally {
+				$schema_inprocess = false;
+			}
 		}
 	}
 
