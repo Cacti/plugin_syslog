@@ -12,6 +12,7 @@
 * issue#502: Read the processing master's worker state on the primary database, so a read/write splitting proxy such as MaxScale no longer makes the master report running workers as failed or remove the registration of a worker that just finished
 * issue#518: The Upgrade Advisor counts syslog_removed as well as syslog against the background upgrade threshold, so a large syslog_removed table beside a small syslog table is no longer upgraded inside the web request
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
+* issue#619: Mark remote Data Collectors for a sync after Syslog is enabled, so they do not keep it disabled
 * issue#536: Add the missing replication source index on syslog and syslog_removed during upgrades from 4.x, which made message transfer scan the whole archive for every incoming row; the schema CLI audit now reports the index when it is missing
 * issue#538: Fix Strip Domains: trim each listed domain, remove only the matching trailing domain instead of everything after the first dot, stop matching look-alike names such as notexample.com, and ignore empty entries that stripped every host
 * issue#539: Limit the message transfer's duplicate checks to the incoming batch's time range so they read only the matching partitions instead of every partition, with an hour of margin each side so the hour repeated when daylight saving ends is still covered
