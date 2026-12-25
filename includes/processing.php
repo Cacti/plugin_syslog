@@ -190,6 +190,15 @@ function syslog_poller_bottom(): void {
 	if ((int) ($config['poller_id'] ?? 1) <= 1) {
 		include_once(dirname(__DIR__) . '/includes/intropage.php');
 		syslog_intropage_sync();
+
+		// Set when the plugin was installed or enabled; it is enabled by now.
+		if (read_config_option('syslog_remote_sync_pending', true) === 'on') {
+			require_once(dirname(__DIR__) . '/includes/installer.php');
+
+			if (syslog_request_remote_sync() !== null) {
+				set_config_option('syslog_remote_sync_pending', '');
+			}
+		}
 	}
 
 	if (syslog_config_safe()) {

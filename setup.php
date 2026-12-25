@@ -344,6 +344,8 @@ function plugin_syslog_uninstall(): void {
  * @return bool True when either config file is present, false otherwise.
  */
 function plugin_syslog_check_config(): bool {
+	global $config;
+
 	// Here we will check to ensure everything is configured
 	if (!file_exists(__DIR__ . '/config_local.php') && !file_exists(__DIR__ . '/config.php')) {
 		raise_message('syslog_info', __('Please rename either your config.php.dist or config_local.php.dist files in the syslog directory, and change setup your database before installing.', 'syslog'), MESSAGE_LEVEL_ERROR);
@@ -368,8 +370,10 @@ function plugin_syslog_check_config(): bool {
 		return false;
 	}
 
-	require_once(__DIR__ . '/includes/installer.php');
-	syslog_request_remote_sync();
+	// Cacti marks the plugin enabled only after this returns, so the poller marks the remotes later.
+	if ((int) ($config['poller_id'] ?? 1) === 1) {
+		set_config_option('syslog_remote_sync_pending', 'on');
+	}
 
 	return true;
 }
