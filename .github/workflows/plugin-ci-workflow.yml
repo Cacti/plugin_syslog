@@ -98,7 +98,7 @@ jobs:
         path: alarmmanager
 
     - name: Install PHP ${{ matrix.php }}
-      uses: shivammathur/setup-php@5ce7e2e576dd15b63ab967b972e95cf477a3a6a0 # main (PHP 8.6 stable; after 2.40.0)
+      uses: shivammathur/setup-php@03f1790a3e1665de6b6f61cf3d7c08852bad595a # main (PHP 8.6 stable; after 2.40.0)
       with:
         php-version: ${{ matrix.php }}
         tools: composer:2.10.3
@@ -448,7 +448,7 @@ jobs:
         path: alarmmanager
 
     - name: Install PHP 8.4
-      uses: shivammathur/setup-php@5ce7e2e576dd15b63ab967b972e95cf477a3a6a0 # main (PHP 8.6 stable; after 2.40.0)
+      uses: shivammathur/setup-php@03f1790a3e1665de6b6f61cf3d7c08852bad595a # main (PHP 8.6 stable; after 2.40.0)
       with:
         php-version: '8.4'
         extensions: intl, mysql, gmp, mbstring
@@ -511,7 +511,7 @@ jobs:
         path: cacti/plugins/syslog
 
     - name: Install PHP 8.4
-      uses: shivammathur/setup-php@5ce7e2e576dd15b63ab967b972e95cf477a3a6a0 # main (PHP 8.6 stable; after 2.40.0)
+      uses: shivammathur/setup-php@03f1790a3e1665de6b6f61cf3d7c08852bad595a # main (PHP 8.6 stable; after 2.40.0)
       with:
         php-version: '8.4'
         tools: composer:2.10.3
