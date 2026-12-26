@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-14 17:59-0500\n"
+"POT-Creation-Date: 2026-12-26 22:35+0000\n"
 "PO-Revision-Date: 2026-11-26 18:57+0000\n"
 "Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
 "Language-Team: Serbian <developers@cacti.net>\n"
@@ -419,6 +419,34 @@ msgstr "Правило нема израз за поклапање за тест
 #: includes/functions.php
 msgid "The match expression is too long to test."
 msgstr "Израз за поклапање је предугачак за тестирање."
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Begins with"
+msgid "begins with"
+msgstr "Почиње са"
+
+#: includes/functions.php syslog.php
+msgid "contains"
+msgstr "садржи"
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Ends with"
+msgid "ends with"
+msgstr "Завршава се са"
+
+#: includes/functions.php
+msgid "AND"
+msgstr ""
+
+#: includes/functions.php
+msgid "OR"
+msgstr ""
+
+#: includes/functions.php
+msgid "NOT"
+msgstr ""
 
 #: includes/functions.php lib/syslog_dashboard.php lib/syslog_thresholds.php
 #: syslog.php
@@ -2741,10 +2769,6 @@ msgstr "Измени"
 #: syslog.php
 msgid "Save for all"
 msgstr "Сачувај за све"
-
-#: syslog.php
-msgid "contains"
-msgstr "садржи"
 
 #: syslog.php
 msgid "does not contain"
