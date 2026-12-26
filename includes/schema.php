@@ -1380,6 +1380,9 @@ function syslog_replication_source_index_exists(string $table): bool {
  * repairing the schema beside cli/syslog_schema.php: until it commits the
  * index is not listed, and this statement then fails on the name it took.
  * The index existing afterwards is the result wanted, so that is no error.
+ * Core keeps the failed statement's error in $database_last_error, which the
+ * CLI audit treats as a failure, so the value from before the ALTER is put
+ * back; an earlier real error is kept.
  *
  * @param string $table syslog, syslog_removed or syslog_logs.
  * @param string $sql   The ALTER TABLE statement that adds the index.
@@ -1390,7 +1393,15 @@ function syslog_replication_source_index_add(string $table, string $sql): bool {
 	return syslog_schema_progress_sql($sql, static function () use ($table, $sql): bool {
 		global $syslog_cnn, $database_last_error;
 
-		if (db_execute($sql, false, $syslog_cnn) || syslog_replication_source_index_exists($table)) {
+		$previous_error = $database_last_error ?? '';
+
+		if (db_execute($sql, false, $syslog_cnn)) {
+			return true;
+		}
+
+		if (syslog_replication_source_index_exists($table)) {
+			$database_last_error = $previous_error;
+
 			return true;
 		}
 

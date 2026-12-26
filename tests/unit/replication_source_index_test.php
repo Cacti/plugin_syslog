@@ -84,8 +84,18 @@ it('fails schema repair when the index cannot be added', function () {
 
 it('accepts an index another session finished building while its ALTER waited', function () {
 	$state = replication_index_setup(false, false, true);
+	$GLOBALS['database_last_error'] = '';
 
 	expect(syslog_ensure_table_structures())->toBeTrue()
 		->and($state->added)->toBe(['syslog', 'syslog_removed', 'syslog_logs (unique)'])
-		->and($state->logged)->toBe([]);
+		->and($state->logged)->toBe([])
+		->and($GLOBALS['database_last_error'])->toBe('');
+});
+
+it('keeps an earlier database error after accepting an index built elsewhere', function () {
+	replication_index_setup(false, false, true);
+	$GLOBALS['database_last_error'] = 'earlier failure';
+
+	expect(syslog_ensure_table_structures())->toBeTrue()
+		->and($GLOBALS['database_last_error'])->toBe('earlier failure');
 });
