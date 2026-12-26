@@ -4,19 +4,7 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 msgid ""
-msgstr ""
-"Project-Id-Version: \n"
-"Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-14 17:59-0500\n"
-"PO-Revision-Date: 2026-11-26 05:53+0000\n"
-"Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
-"Language-Team: Swedish <https://translate.cacti.net/projects/cacti/syslog/sv/>\n"
-"Language: sv-SE\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.11.4\n"
+msgstr "Project-Id-Version: \nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-14 17:59-0500\nPO-Revision-Date: 2026-12-26 12:11+0000\nLast-Translator: Daniel Nylander <daniel@danielnylander.se>\nLanguage-Team: Swedish <https://translate.cacti.net/projects/cacti/syslog/sv/>\nLanguage: sv-SE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
 
 #: includes/functions.php includes/settings.php
 #, php-format
@@ -151,7 +139,7 @@ msgstr "Info"
 
 #: includes/functions.php includes/recommendations.php
 msgid "Debug"
-msgstr "Felsökning"
+msgstr "debug"
 
 #: includes/functions.php includes/recommendations.php
 msgid "Informational"
@@ -163,11 +151,11 @@ msgstr "Ogiltig begäran. Försök igen."
 
 #: includes/functions.php
 msgid "Only users with both the Syslog Administration and Cacti Settings permissions can save SQL Expression rules or change alert commands."
-msgstr ""
+msgstr "Endast användare med både Syslog-administrations- och Cacti-inställningsbehörighet kan spara SQL-uttrycksregler eller ändra varningar."
 
 #: includes/functions.php
 msgid "Place substitution tokens such as <MESSAGE> outside quotes and backticks, after a space, =, comma or colon, and never after a backslash. A command with tokens may not use $( ), ${ }, backticks, here-documents or line breaks. Each value is quoted automatically."
-msgstr ""
+msgstr "Placera ersättningsvärden som <MESSAGE> utanför citattecken och backticks, efter ett mellanslag, =, komma eller punkt, och aldrig efter en backslash. En kommando med ersättningsvärden kan inte använda $( ), ${ }, backticks, here-documents eller radbrytningar. Varje värde är automatiskt citatlagt."
 
 #: includes/functions.php
 msgid "Save Failed.  Remote Data Collectors in Sync Mode are not allowed to Save Rules.  Save from the Main Cacti Server instead."
@@ -249,27 +237,23 @@ msgid "Synchronization has failed or queued records exceed the allowed delay."
 msgstr "Synkroniseringen har misslyckats eller poster i kön överskrider den tillåtna fördröjningen."
 
 #: includes/functions.php
-#, fuzzy
-#| msgid "Waiting for a completed processing run."
 msgid "Every remote collector is completing processing runs."
-msgstr "Väntar på att en bearbetningskörning ska slutföras."
+msgstr "Varje fjärrsamling är klar med bearbetning."
 
 #: includes/functions.php
-#, fuzzy, php-format
-#| msgid "No remote collector records have been received yet."
+#, php-format
 msgid "No remote collector has reported a processing run yet: %s."
-msgstr "Inga poster från fjärrdatainsamlare har tagits emot ännu."
+msgstr "Inga fjärrsamlingar har rapporterat en bearbetning ännu: %s."
 
 #: includes/functions.php
 #, php-format
 msgid "Every remote collector that has reported is completing processing runs; no run reported yet from %s."
-msgstr ""
+msgstr "Varje fjärrsamling som har rapporterat är klar med bearbetning; inga bearbetningar har rapporterats från %s ännu."
 
 #: includes/functions.php
-#, fuzzy, php-format
-#| msgid "No processing run has completed for more than %d seconds."
+#, php-format
 msgid "Remote collector %s has not reported a completed processing run for more than %d seconds."
-msgstr "Ingen bearbetningskörning har slutförts på över %d sekunder."
+msgstr "Fjärrsamlingen %s har inte rapporterat en klar bearbetning i mer än %d sekunder."
 
 #: includes/functions.php
 msgid "Partition maintenance is not blocked."
@@ -412,7 +396,7 @@ msgstr "Åtkomst nekas."
 
 #: includes/functions.php
 msgid "Only users with both the Syslog Administration and Cacti Settings permissions can test SQL Expression rules."
-msgstr ""
+msgstr "Endast användare med både Syslog-administrations- och Cacti-inställningsbehörighet kan testa SQL-uttrycksregler."
 
 #: includes/functions.php
 msgid "The rule has no match expression to test."
@@ -602,63 +586,61 @@ msgstr "%d tecken"
 
 #: includes/installer.php
 msgid "it could not connect to the Syslog database"
-msgstr ""
+msgstr "Det gick inte att ansluta till Syslog-databasen"
 
 #: includes/installer.php
 msgid "a Syslog processing run, batch transfer or partition rebuild was still active"
-msgstr ""
+msgstr "En Syslog-behandling, en batchförskjutning eller en ombyggnad av partitioner var fortfarande aktiverad"
 
 #: includes/installer.php
-#, fuzzy
-#| msgid "partition creation failed"
 msgid "a schema migration failed"
-msgstr "det gick inte att skapa partition"
+msgstr "En schema-migration misslyckades"
 
 #: includes/installer.php
 msgid "the final table check found missing tables or a database error"
-msgstr ""
+msgstr "Den sista tabellkontrollen visade saknade tabeller eller ett databasfel"
 
 #: includes/installer.php
 msgid "the upgrade process stopped before it finished"
-msgstr ""
+msgstr "Uppgraderingsprocessen avbröts innan den färdig var"
 
 #: includes/installer.php
 msgid "of an unknown error"
-msgstr ""
+msgstr "av ett okänt fel"
 
 #: includes/installer.php
 msgid "A Syslog schema upgrade is already running in the background. Once it is complete, click Refresh on the Upgrade Advisor to finish enabling the plugin."
-msgstr ""
+msgstr "En uppdatering av Syslog-schema körs redan i bakgrunden. När den är klar, klicka på Uppdatera i Uppgraderingsrådgivaren för att slutföra aktiveringen av insticksmodulen."
 
 #: includes/installer.php
 #, php-format
 msgid "The Syslog schema upgrade could not start in the background because the PHP Binary Path in Settings > Paths is not set to an executable file. Run %s from a shell instead."
-msgstr ""
+msgstr "Syslog-schema-uppdateringen kunde inte startas i bakgrunden eftersom PHP-binärfilvägen i Inställningar > Vägar inte är satt till en körbar fil. Kör %s istället från en shell."
 
 #: includes/installer.php
 #, php-format
 msgid "The Syslog schema upgrade could not start in the background because the web server user cannot create or write its progress log %s. Make that file, or its directory, writable by the web server user, or run %s from a shell instead."
-msgstr ""
+msgstr "Syslog-schemauppdateringen kunde inte startas i bakgrunden eftersom webbserveranvändaren inte kan skapa eller skriva till sin framgångslogg %s. Gör att filen eller dess katalog är skrivbar för webbserveranvändaren, eller kör %s från en shell istället."
 
 #: includes/installer.php
 #, php-format
 msgid "The Syslog schema upgrade was launched in the background but did not start. Check %s and the Cacti log, or run %s from a shell."
-msgstr ""
+msgstr "Syslog-schemauppdateringen startades i bakgrunden men kunde inte startas. Kontrollera %s och Cacti-loggen, eller kör %s från en shell."
 
 #: includes/installer.php
 #, php-format
 msgid "The Syslog schema upgrade was launched in the background but did not start, and no progress log was created. Check the Cacti log, or run %s from a shell."
-msgstr ""
+msgstr "Syslog-schemauppdateringen startades i bakgrunden men kunde inte startas, och ingen framgångslogg skapades. Kontrollera Cacti-loggen, eller kör %s från en shell."
 
 #: includes/installer.php
 #, php-format
 msgid "The Syslog schema upgrade failed because %s, so the plugin was not upgraded. Check %s and the Cacti log."
-msgstr ""
+msgstr "Syslog-schemauppdateringen misslyckades eftersom %s, så insticksmodulen uppdaterades inte. Kontrollera %s och Cacti-loggen."
 
 #: includes/installer.php
 #, php-format
 msgid "The Syslog schema upgrade was started successfully in the background. Its progress is written to %s. Once it is complete, click Refresh on the Upgrade Advisor to finish enabling the plugin."
-msgstr ""
+msgstr "Syslog-schemauppdateringen startades lyckades i bakgrunden. Fortsättningen är skrivet till %s. När den är klar, klicka på Uppdatera i Upgrade Advisor för att slutföra aktiveringen av pluginen."
 
 #: includes/installer.php
 msgid "Syslog Upgrade Advisor"
@@ -672,33 +654,31 @@ msgstr "Uppgradera Syslog från %s till %s? Befintliga meddelanden och regler be
 #: includes/installer.php
 #, php-format
 msgid "The last Syslog schema upgrade to %s failed at %s because %s, so the plugin was not upgraded. Check %s and the Cacti log, correct the cause, then click Upgrade to try again."
-msgstr ""
+msgstr "Den senaste Syslog-schemauppdateringen till %s misslyckades vid %s eftersom %s, så insticksmodulen uppdaterades inte. Kontrollera %s och Cacti-loggen, rätta orsaken, sedan klicka på Uppdatera för att försöka igen."
 
 #: includes/installer.php
 #, php-format
 msgid "A Syslog schema upgrade is registered as process %s, but the PHP serving this page has neither posix_kill() nor a readable /proc, so it cannot tell whether that process is still running, and another upgrade cannot be started here. If it is running, wait for it to finish, then click Refresh. If no such process is running, the upgrade was interrupted: run %s from a shell, with a PHP that has the posix extension, which replaces the stale registration and upgrades the schema, then click Refresh."
-msgstr ""
+msgstr "En Syslog-schemauppdatering är registrerad som process %s, men PHP som serverar denna sida har inte posix_kill() eller en läsbar /proc, så den kan inte avgöra om processen fortfarande kör, och en annan uppdatering kan inte startas här. Om den kör, vänta tills den är klar, sedan klicka på Uppdatera. Om ingen sådan process kör, så avbröts uppdateringen: kör %s från en shell med PHP som har posix-utökning, vilket ersätter den gamla registreringen och uppdaterar schema, sedan klicka på Uppdatera."
 
 #: includes/installer.php
 #, php-format
 msgid "A Syslog schema upgrade is running in the background, so another upgrade cannot be started. Its progress is written to %s. Once it is complete, click Refresh to finish enabling the plugin."
-msgstr ""
+msgstr "En Syslog-schemauppdatering körs i bakgrunden, så en annan uppdatering kan inte startas. Fortsättningen är skrivet till %s. När den är klar, klicka på Uppdatera för att slutföra aktiveringen av pluginen."
 
 #: includes/installer.php
 #, php-format
 msgid "The syslog or syslog_removed table holds more than %s records, so clicking Upgrade runs the upgrade in the background, where web server and PHP time limits cannot interrupt it. Its progress is written to %s, and no other upgrade can be started while it runs. Once it is complete, click Refresh to finish enabling the plugin."
-msgstr ""
+msgstr "Syslog- eller syslog_removed-tabellen innehåller mer än %s poster, så att klicka på Uppgradera startar uppgraderingen i bakgrunden, där webbservern och PHP-tidsgränser inte kan avbryta den. Förloppet skrivs till %s, och ingen annan uppgradering kan startas under körning. När den är klar, klicka på Uppdatera för att slutföra aktiveringen av insticksmodulen."
 
 #: includes/installer.php
-#, fuzzy
-#| msgid "Notes"
 msgid "Note:"
-msgstr "Anteckningar"
+msgstr "Anteckning:"
 
 #: includes/installer.php
 #, php-format
 msgid "You can also upgrade from a shell, which avoids web server timeouts on large tables. Run it as the web server user so it can write to the Cacti log: %s"
-msgstr ""
+msgstr "Du kan också uppgradera från ett skal för att undvika att webbserverns tidsgräns nås för stora tabeller. Kör kommandot som webbserverns användare så att det kan skriva till Cacti-loggen. %s"
 
 #: includes/installer.php
 msgid "What upgrade/install type do you wish to use"
@@ -769,10 +749,8 @@ msgid "Remote Data Collector Rules Sync"
 msgstr "Synkronisering av regler för fjärrdatainsamlare"
 
 #: includes/installer.php includes/settings.php
-#, fuzzy
-#| msgid "If your Remote Data Collectors have their own Syslog databases and process thrie messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
 msgid "If your Remote Data Collectors have their own Syslog databases and process their messages independently, check this checkbox if you wish the Main Cacti databases Alerts, Removal and Report rules to be sent to the Remote Cacti System."
-msgstr "Om fjärrdatainsamlarna har egna Syslog-databaser och bearbetar meddelandena självständigt, markera den här rutan för att skicka huvuddatabasens larm-, borttagnings- och rapportregler till fjärrsystemet."
+msgstr "Om dina fjärrdatainsamlare har egna Syslog-databaser och bearbetar meddelandena självständigt, markera den här rutan om du vill att huvuddatabasens larm-, borttagnings- och rapportregler ska skickas till fjärrsystemet."
 
 #: includes/installer.php includes/settings.php
 msgid "Store Records on Remote Collector"
@@ -889,7 +867,7 @@ msgstr "Avbryt"
 
 #: includes/installer.php
 msgid "Check again whether the background upgrade has finished, and finish enabling the plugin if it has"
-msgstr ""
+msgstr "Kontrollera igen om bakgrundsuppgraderingen är klar, och slutför aktiveringen av insticksmodulen om den är klar."
 
 #: includes/installer.php lib/syslog_dashboard.php lib/syslog_status.php
 #: lib/syslog_thresholds.php syslog.php
@@ -897,96 +875,80 @@ msgid "Refresh"
 msgstr "Uppdatera"
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "Records processed in latest run"
 msgid "Records processed and runtimes of the latest Syslog processing run."
-msgstr "Poster som bearbetades i senaste körningen"
+msgstr "Poster som bearbetades i senaste körningen och körningstider."
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "Distributed synchronization"
 msgid "Distributed Syslog synchronization state and recovery queue."
-msgstr "Distribuerad synkronisering"
+msgstr "Distribuerad synkronisering och återställningskön."
 
 #: includes/intropage.php
 msgid "Last batch received from each Remote Data Collector."
-msgstr ""
+msgstr "Senaste batch som fångats från varje fjärrdatainsamlare."
 
 #: includes/intropage.php
 msgid "Syslog incoming queue, table size and retention settings."
-msgstr ""
+msgstr "Syslog-inkommande kö, tabellstorlek och behållningsinställningar."
 
 #: includes/intropage.php
 msgid "Date coverage and dMaxValue partition use of the Syslog tables."
-msgstr ""
+msgstr "Datumomfattning och användning av dMaxValue-partitioner i Syslog-tabeller."
 
 #: includes/intropage.php
 msgid "Latest Syslog partition maintenance attempt and recovery progress."
-msgstr ""
+msgstr "Senaste försöket till underhåll av Syslog-partitioner och återställningsförlopp."
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "Recent partition maintenance activity"
 msgid "Recent Syslog partition maintenance runs and their outcomes."
-msgstr "Senaste partitionsunderhållsaktivitet"
+msgstr "Senaste Syslog-partitionsunderhållsåtgärder och deras resultat."
 
 #: includes/intropage.php
 msgid "Syslog processing, backlog, synchronization and partition health."
-msgstr ""
+msgstr "Syslog-behandling, backlog, synkronisering och partitionens hälsa."
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "Configured worker processes"
 msgid "Running and configured Syslog worker processes."
-msgstr "Konfigurerade arbetsprocesser"
+msgstr "Körande och konfigurerade Syslog-arbetsprocesser."
 
 #: includes/intropage.php
 msgid "Records and hosts handled by each Syslog worker process."
-msgstr ""
+msgstr "Antal poster och värdar som hanteras av varje Syslog-arbetsprocess."
 
 #: includes/intropage.php
 msgid "Start time, duration and records of each Syslog processing phase."
-msgstr ""
+msgstr "Starttid, varaktighet och antal poster per Syslog-behandlingsfase."
 
 #: includes/intropage.php
 msgid "Alert and removal rules processed and fired by Syslog."
-msgstr ""
+msgstr "Varningar och borttagningsskript som behandlats och aktiverats av Syslog."
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "Recent partition maintenance activity"
 msgid "Recent partition maintenance"
 msgstr "Senaste partitionsunderhållsaktivitet"
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "Syslog Status"
 msgid "Open Syslog Status"
-msgstr "Syslog-status"
+msgstr "Öppna Syslog-status"
 
 #: includes/intropage.php
 msgid "This card is too large to show here."
-msgstr ""
+msgstr "Den här karten är för stor för att visa här."
 
 #: includes/intropage.php
 msgid "This Syslog Status card no longer exists."
-msgstr ""
+msgstr "Detta Syslog-statuskort finns inte längre."
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "The Syslog retention is invalid."
 msgid "The Syslog database is unavailable."
-msgstr "Lagringstiden för Syslog är ogiltig."
+msgstr "Syslog-databasen är inte tillgänglig."
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "Chart library unavailable on this Cacti installation."
 msgid "This card is not in use on this installation."
-msgstr "Diagrambiblioteket är inte tillgängligt i den här Cacti-installationen."
+msgstr "Detta kort används inte i denna installation."
 
 #: includes/intropage.php
 msgid "You do not have permission to view Syslog."
-msgstr ""
+msgstr "Du har inte behörighet att visa Syslog."
 
 #: includes/navigation.php includes/settings.php
 msgid "Syslog"
@@ -1051,35 +1013,32 @@ msgstr "den varken har någon förklaring eller någon rekommenderad åtgärd"
 
 #: includes/recommendations.php
 msgid "a program is only used together with a pattern"
-msgstr ""
+msgstr "Ett program används endast tillsammans med ett mönster"
 
 #: includes/recommendations.php
-#, fuzzy
-#| msgid "the identifier is longer than 190 characters"
 msgid "the program is longer than 64 characters or contains spaces"
-msgstr "identifieraren är längre än 190 tecken"
+msgstr "Programmet är längre än 64 tecken eller innehåller mellanslag"
 
 #: includes/recommendations.php
 msgid "the program may only have a * wildcard at its start or end"
-msgstr ""
+msgstr "Programmet kan endast innehålla ett * som wildcard vid start eller slut"
 
 #: includes/recommendations.php
-#, fuzzy, php-format
-#| msgid "the identifier is longer than 190 characters"
+#, php-format
 msgid "the pattern is longer than %d characters"
-msgstr "identifieraren är längre än 190 tecken"
+msgstr "Mönstret är längre än %d tecken"
 
 #: includes/recommendations.php
 msgid "the pattern contains control characters or line breaks (write them as escapes such as \\t)"
-msgstr ""
+msgstr "Mönstret innehåller kontrolltecken eller radavbrott (skriv dem som escape-tecken såsom \\t)"
 
 #: includes/recommendations.php
 msgid "the pattern is not a valid regular expression"
-msgstr ""
+msgstr "Mönstret är inte ett giltigt reguljär uttryck"
 
 #: includes/recommendations.php
 msgid "the pattern matches an empty message, so it would match every message"
-msgstr ""
+msgstr "Mönstret matchar ett tomt meddelande, så det skulle matcha varje meddelande"
 
 #: includes/recommendations.php
 msgid "it is not a JSON object"
@@ -1210,10 +1169,8 @@ msgid "Max Report Records"
 msgstr "Maximalt antal rapportposter"
 
 #: includes/settings.php
-#, fuzzy
-#| msgid "For Threshold based Alerts, what is the maximum number that you wish to show in the report.  This is used to limit the size of the html log and Email."
 msgid "For Threshold and Individual Alerts, the maximum number of matching messages to show in the report.  This is used to limit the size of the html log and Email."
-msgstr "Högsta antal tröskelbaserade larm som ska visas i rapporten. Detta begränsar storleken på HTML-loggen och e-postmeddelandet."
+msgstr "Högsta antal matchande meddelanden som ska visas i rapporten. Detta används för att begränsa storleken på HTML-loggen och e-postmeddelandet för tröskel- och individuella larm."
 
 #: includes/settings.php
 msgid "Maximum Syslog Processing Processes"
@@ -1465,11 +1422,11 @@ msgstr "Undertryck en avisering med samma matchade meddelandeuppsättning under 
 
 #: includes/settings.php
 msgid "Main Collector Delivery Batch Size"
-msgstr ""
+msgstr "Leveransstorlek för huvudinsamlaren"
 
 #: includes/settings.php
 msgid "Maximum number of Syslog events a Remote Data Collector sends to the Main Collector in one database transaction. While the Main Collector is reachable, one batch is sent per poller cycle, so this must be larger than the number of messages the collector receives per cycle or its outbox will keep growing. Larger batches hold Main Collector locks longer."
-msgstr ""
+msgstr "Högsta antal Syslog-meddelanden som en fjärrsamlingssamling skickar till huvudsamlingen per databastransaktion. Under förutsättning att huvudsamlingen är tillgänglig skickas en batch per pollercykel, så detta måste vara större än antalet meddelanden som samlingen får per cykel annars kommer utbokningen att växa oändligt. Större batcher håller huvudsamlingens lås längre."
 
 #: includes/settings.php
 msgid "Remote Syslog Recovery"
@@ -1480,18 +1437,14 @@ msgid "Maximum Recovery Records Per Execution"
 msgstr "Högsta antal återställningsposter per körning"
 
 #: includes/settings.php
-#, fuzzy
-#| msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction remains capped at 100 records. Increase gradually while observing Main Collector load and lock waits."
 msgid "Maximum number of retained remote Syslog events sent to the Main Collector by one recovery worker execution. Each central database transaction is limited by the Main Collector Delivery Batch Size. Increase gradually while observing Main Collector load and lock waits."
-msgstr "Högsta antal bevarade Syslog-händelser från fjärrsystem som en återställningsprocess skickar till huvudinsamlaren per körning. Varje central databastransaktion begränsas till 100 poster. Öka gradvis medan du övervakar belastningen på huvudinsamlaren och väntan på lås."
+msgstr "Högsta antalet bevarade Syslog-händelser från fjärrsystem som en återställningsprocess skickar till huvudinsamlaren per körning. Varje central databastransaktion begränsas till 100 poster. Öka gradvis medan du övervakar belastningen på huvudinsamlaren och väntan på lås."
 
 #: includes/settings.php
 msgid "Recovery Pause Between Batches"
 msgstr "Återställningspaus mellan batchar"
 
 #: includes/settings.php
-#, fuzzy
-#| msgid "Pause between each 100-record Main Collector delivery transaction. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
 msgid "Pause between Main Collector delivery transactions. A longer pause lowers Main Collector pressure; a shorter pause speeds backlog convergence."
 msgstr "Paus mellan leveranstransaktioner med 100 poster till huvudinsamlaren. En längre paus minskar belastningen på huvudinsamlaren, medan en kortare paus snabbare minskar kön."
 
@@ -1779,7 +1732,7 @@ msgstr "En titel med högst 128 tecken krävs."
 
 #: lib/syslog_dashboard.php lib/syslog_status.php
 msgid "Drag to reorder card"
-msgstr "Dra för att ändra kortens ordning"
+msgstr "Dra för att ändra ordning på kortet"
 
 #: lib/syslog_dashboard.php
 msgid "Refresh Panel"
@@ -2346,10 +2299,8 @@ msgid "Processing"
 msgstr "Bearbetning"
 
 #: lib/syslog_status.php
-#, fuzzy
-#| msgid "Remote collector receipts"
 msgid "Remote collectors"
-msgstr "Kvitton från fjärrdatainsamlare"
+msgstr "Fjärrinsamlare"
 
 #: lib/syslog_status.php
 msgid "Synchronization"
@@ -2493,7 +2444,7 @@ msgstr "Inga tider för bearbetningsfaserna har registrerats ännu. De visas eft
 
 #: lib/syslog_status.php
 msgid "Last run"
-msgstr "Senaste körning"
+msgstr "Sista körningen"
 
 #: lib/syslog_status.php
 msgid "Rules processed"
@@ -2518,7 +2469,7 @@ msgstr "Utlöstes vid senaste körningen"
 #: lib/syslog_status.php
 #, php-format
 msgid "+%s more"
-msgstr ""
+msgstr "+%s mer"
 
 #: lib/syslog_status.php
 msgid "Show more"
@@ -2530,7 +2481,7 @@ msgstr "Visa mindre"
 
 #: lib/syslog_status.php
 msgid "Open in a dialog"
-msgstr "Öppna i dialogruta"
+msgstr "Öppna i en dialogruta"
 
 #: lib/syslog_status.php
 msgid "Remove from page"
@@ -2599,7 +2550,7 @@ msgstr "Aria-lagring kan inte användas när något alternativ för fjärrdatain
 
 #: setup.php
 msgid "Use Plugin Management to choose which Syslog data to remove."
-msgstr ""
+msgstr "Använd Hantering av insticksmoduler för att välja vilka Syslog-data som ska tas bort."
 
 #: setup.php
 msgid "Top 10 Hosts"
@@ -2643,7 +2594,7 @@ msgstr "Okänt kort."
 
 #: syslog.php
 msgid "Add card"
-msgstr "Lägg till kort"
+msgstr "Lägg till kreditkort"
 
 #: syslog.php
 msgid "Add a status card…"
@@ -2655,7 +2606,7 @@ msgstr "Vy för Syslog-larm"
 
 #: syslog.php
 msgid "The search was not saved. The Cacti log shows the database error."
-msgstr ""
+msgstr "Sökningen sparades inte. Cacti-loggen visar databasfel."
 
 #: syslog.php
 msgid "A valid saved search is required."
@@ -2870,7 +2821,7 @@ msgstr "Överskridande"
 
 #: syslog.php
 msgid "Threshold breached"
-msgstr "Tröskelvärde överskridet"
+msgstr "Tröskelvärdet har överskridits"
 
 #: syslog.php
 msgid "Messages"
@@ -3025,16 +2976,13 @@ msgid "Enter a positive whole number of minutes, hours, or days for threshold re
 msgstr "Ange ett positivt helt antal minuter, timmar eller dagar för tröskelvärdets återhämtning."
 
 #: syslog_alerts.php syslog_reports.php
-#, fuzzy
-#| msgid "The SQL Syntax Entered is invalid.  Please correct your SQL.<br>"
 msgid "The SQL Syntax Entered is invalid.  Please correct your SQL."
-msgstr "Den SQL-syntax som angetts är ogiltig.  Vänligen korrigera din SQL.<br>"
+msgstr "Den angivna SQL-syntaksen är ogiltig. Vänligen rätta din SQL."
 
 #: syslog_alerts.php syslog_reports.php
-#, fuzzy, php-format
-#| msgid "The Pre-processed SQL is:<br><br> %s"
+#, php-format
 msgid "The Pre-processed SQL is: %s"
-msgstr "Den förbehandlade SQL är:<br><br> %s"
+msgstr "Den förbehandlade SQL är: %s"
 
 #: syslog_alerts.php syslog_removal.php
 #, php-format
@@ -3759,8 +3707,7 @@ msgid "Use priority exception"
 msgstr "Använd prioritetsundantag"
 
 #: syslog_recommendations.php
-#, fuzzy, php-format
-#| msgid "The recommendation was not saved because %s. Enter an identifier without spaces and at least an explanation or a recommended action."
+#, php-format
 msgid "The recommendation was not saved because %s. Enter an identifier without spaces, at least an explanation or a recommended action, and, for a pattern recommendation, a valid pattern."
 msgstr "Rekommendationen sparades inte eftersom %s. Ange en identifierare utan mellanslag och minst en förklaring eller en rekommenderad åtgärd."
 
@@ -3814,8 +3761,6 @@ msgid "Import Recommendations from Local File"
 msgstr "Importera rekommendationer från lokal fil"
 
 #: syslog_recommendations.php
-#, fuzzy
-#| msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference."
 msgid "Select a .json or .json.gz file on your local machine. Use the Export function to see the expected format: a list of records with vendor, identifier, component, severity, message, explanation, recommended_action and reference, plus regex and program for pattern recommendations."
 msgstr "Välj en .json- eller .json.gz-fil på din lokala dator. Använd exportfunktionen för att se förväntat format: en lista med poster innehållande vendor, identifier, component, severity, message, explanation, recommended_action och reference."
 
@@ -3872,22 +3817,20 @@ msgid "Identifier"
 msgstr "Identifierare"
 
 #: syslog_recommendations.php
-#, fuzzy
-#| msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. See How Recommendations Are Matched on the list page."
 msgid "The message code to look for, for example %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN or 4625. It must equal a whole word of the syslog message (letters, digits and _ . - /); a leading % is literal and must match as written. The match is not case sensitive. For a pattern recommendation it only names the record. See How Recommendations Are Matched on the list page."
 msgstr "Meddelandekoden som ska sökas efter, till exempel %LINK-3-UPDOWN, RPD_OSPF_NBRDOWN eller 4625. Den måste motsvara ett helt ord i syslog-meddelandet (bokstäver, siffror och _ . - /); ett inledande % tolkas bokstavligt och måste matcha exakt som det är skrivet. Matchningen är inte skiftlägeskänslig. Se Hur rekommendationer matchas på listsidan."
 
 #: syslog_recommendations.php
 msgid "Optional. A PCRE regular expression, without delimiters, that the message must match, for example Failed password for (invalid user )?\\S+ from. When set, the recommendation is matched by this pattern instead of by its identifier. The match is case sensitive unless the pattern starts with (?i), and the pattern must not match an empty message."
-msgstr ""
+msgstr "Valfritt. En PCRE-regex utan delare som meddelandet måste matcha, till exempel Failed password for (invalid user )?\\S+ from. När den är satt matchas rekommendationen enligt detta mönster istället för dess identifierare. Matchningen är skiftlägeskänslig om mönster inte börjar med (?i), och mönster får inte matcha ett tomt meddelande."
 
 #: syslog_recommendations.php
 msgid "Pattern"
-msgstr ""
+msgstr "Mönster"
 
 #: syslog_recommendations.php
 msgid "Optional, and only used with a pattern. The syslog program the message must come from, for example sshd. The match is not case sensitive. A * at the start or end matches any text there: postfix* matches postfix/smtpd and *systemd* matches systemd-logind."
-msgstr ""
+msgstr "Valfritt, och endast används tillsammans med ett mönster. Det program som meddelandet måste komma från, till exempel sshd. Matchningen är inte skiftlägeskänslig. En * vid början eller slut matchar vilket text som helst där: postfix* matchar postfix/smtpd och *systemd* matchar systemd-logind."
 
 #: syslog_recommendations.php
 msgid "Component"
@@ -3930,10 +3873,8 @@ msgid "A lightbulb before the message marks matching recommendations on the Syst
 msgstr "En glödlampa före meddelandet markerar matchande rekommendationer på flikarna Systemloggar och Larmloggar. Klicka på meddelandet för att läsa dem i detaljpanelen. Hovring skickar aldrig någon begäran till servern."
 
 #: syslog_recommendations.php
-#, fuzzy
-#| msgid "Only the <b>Identifier</b> column is used for matching. The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
 msgid "For an identifier recommendation only the <b>Identifier</b> column is used for matching; a pattern recommendation is matched by its <b>Pattern</b> instead (see the last item). The vendor, component, severity, message and explanation are shown in the details flyout but are never searched."
-msgstr "Endast kolumnen <b>Identifierare</b> används för matchning. Leverantör, komponent, allvarlighetsgrad, meddelande och förklaring visas i informationspanelen men genomsöks aldrig."
+msgstr "Endast kolumnen <b>Identifierare</b> används för matchning. En rekommendation med ett <b>Mönster</b> matchas enligt denna regel istället (se det sista punkten). Leverantör, komponent, allvarlighetsgrad, meddelande och förklaring visas i informationspanelen men genomsöks aldrig."
 
 #: syslog_recommendations.php
 msgid "The first 2,048 characters of the message are split into words. A word is a run of letters, digits and the characters _ . - / that may start with %. Every other character, such as a space, colon, comma or bracket, ends a word. In <code>%LINK-3-UPDOWN: Interface Gi0/1, changed state to down</code> the words are <code>%LINK-3-UPDOWN</code>, <code>Interface</code>, <code>Gi0/1</code>, <code>changed</code>, <code>state</code>, <code>to</code> and <code>down</code>."
@@ -3957,15 +3898,13 @@ msgstr "Identifierare som innehåller andra tecken, såsom platshållaren <code>
 
 #: syslog_recommendations.php
 msgid "A recommendation with a <b>Pattern</b> is matched by that regular expression instead of by its identifier, and only against messages from its <b>Program</b> when one is set. It applies to every sender except a Cacti device recognised as a different vendor. Pattern recommendations are shown after identifier recommendations, when fewer than three identifiers match; those with a recommended action come first, then the oldest."
-msgstr ""
+msgstr "En rekommendation med ett <b>Mönster</b> matchas enligt det regelbundna uttrycket istället för dess identifierare, och endast mot meddelanden från dess <b>Program</b> när ett sådant är satt. Den gäller för alla skickare utom en Cacti-enhet som identifieras som en annan leverantör. Mönsterrekommendationer visas efter identifierarerekommendationer när färre än tre identifierare matchar; de med en rekommenderad åtgärd kommer först, sedan de som är äldsta."
 
 #: syslog_recommendations.php
 msgid "How Recommendations Are Matched"
 msgstr "Hur rekommendationer matchas"
 
 #: syslog_recommendations.php
-#, fuzzy
-#| msgid "Match Type"
 msgid "Match By"
 msgstr "Typ av matchning"
 
