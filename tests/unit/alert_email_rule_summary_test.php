@@ -20,7 +20,7 @@ afterEach(function () {
 	syslog_test_reset_globals();
 });
 
-function alert_email_summary_send(string $type, string $html): array {
+function alert_email_summary_send(string $type, string $html, string $event = 'link down'): array {
 	syslog_load_plugin_source('includes/functions.php');
 	$GLOBALS['syslogdb_default']       = 'syslogdb';
 	$GLOBALS['config']['poller_id']    = 1;
@@ -36,7 +36,7 @@ function alert_email_summary_send(string $type, string $html): array {
 	test_override('read_config_option', static fn ($key) => ['syslog_html' => $html][$key] ?? '');
 	test_override('syslog_db_fetch_assoc', static fn () => []);
 	test_override('syslog_db_fetch_assoc_prepared', static fn () => [
-		['seq' => 1, 'host' => 'core-sw1', 'message' => 'link down', 'logtime' => '2026-01-01 00:00:00', 'priority_id' => 3, 'facility_id' => 1],
+		['seq' => 1, 'host' => 'core-sw1', 'message' => $event, 'logtime' => '2026-01-01 00:00:00', 'priority_id' => 3, 'facility_id' => 1],
 	]);
 	test_override('sql_save', static fn () => 1);
 
@@ -64,7 +64,7 @@ function alert_email_summary_document(): string {
 	return json_encode(['version' => 1, 'conditions' => [
 		['join' => 'AND', 'negative' => false, 'field' => 'host', 'operator' => '=', 'value' => 'core-sw1'],
 		['join' => 'AND', 'negative' => false, 'rows' => [
-			['join' => 'AND', 'negative' => false, 'field' => 'message', 'operator' => 'contains', 'value' => 'link <down>'],
+			['join' => 'AND', 'negative' => false, 'field' => 'message', 'operator' => 'contains', 'value' => 'link < "down" & up'],
 			['join' => 'OR', 'negative' => true, 'field' => 'priority_id', 'operator' => '=', 'value' => '7'],
 		]],
 	]]);
@@ -74,16 +74,17 @@ it('shows the readable rule as the HTML Match String', function () {
 	$mails = alert_email_summary_send('filter', 'on');
 
 	expect($mails)->toHaveCount(1);
-	expect($mails[0][6])->toContain('<td>Host = &quot;core-sw1&quot; AND (Message contains &quot;link &lt;down&gt;&quot; OR NOT Priority = 7)</td>')
+	expect($mails[0][6])->toContain('<td>Host = &quot;core-sw1&quot; AND (Message contains &quot;link &lt; &quot;down&quot; &amp; up&quot; OR NOT Priority = 7)</td>')
 		->not->toContain('{&quot;version');
 });
 
-it('shows the readable rule as plain text in a text email', function () {
-	$mails = alert_email_summary_send('filter', '');
+it('shows a readable rule and the unchanged event text in the same plain-text email', function () {
+	$event = 'payload: &amp; &lt;down&gt; &quot;Q&quot;';
+	$mails = alert_email_summary_send('filter', '', $event);
 
 	expect($mails)->toHaveCount(1);
-	expect($mails[0][7])->toContain('Message String: Host = "core-sw1" AND (Message contains "link <down>" OR NOT Priority = 7)')
-		->not->toContain('&quot;')
+	expect($mails[0][7])->toContain('Message String: Host = "core-sw1" AND (Message contains "link < "down" & up" OR NOT Priority = 7)')
+		->toContain($event)
 		->not->toContain('version');
 });
 
