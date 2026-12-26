@@ -12,6 +12,10 @@
  * flat "A; B; C" list (no AND/OR or grouping) in the Removal and Reports lists.
  */
 
+beforeEach(function () {
+	syslog_test_reset_globals();
+});
+
 afterEach(function () {
 	syslog_test_reset_globals();
 });

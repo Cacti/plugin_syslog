@@ -1732,7 +1732,8 @@ function syslog_sendemail(string $to, array $from, string $subject, string $mess
 		if (read_config_option('syslog_html') == 'on') {
 			$errors .= mailer($from, $nonsms, '', '', '', $subject, $message, __('Please use an HTML Email Client', 'syslog'));
 		} else {
-			$message = strip_tags(str_replace('<br>', "\n", $message));
+			// The body is built escaped because the alert log shows it as HTML; plain text must not carry entities.
+			$message = html_entity_decode(strip_tags(str_replace('<br>', "\n", $message)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 			$errors .= mailer($from, $nonsms, '', '', '', $subject, '', $message, html: false);
 		}
 	}
@@ -7707,7 +7708,7 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 					$message .= '<td>' . $severities[$alert['severity']] . '</td>';
 					$message .= '<td>' . $alert['num'] . '</td>';
 					$message .= '<td>' . (int) $count . '</td>';
-					$message .= '<td>' . html_escape($alert['message']) . '</td></tr></table><br>';
+					$message .= '<td>' . html_escape(($alert['type'] ?? '') === 'filter' ? syslog_filter_rule_summary($alert['message']) : $alert['message']) . '</td></tr></table><br>';
 				} else {
 					if ($alert['body'] == '') {
 						if ($hostname != '') {
@@ -7747,7 +7748,7 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 					$message .= __('Severity:', 'syslog') . ' ' . $severities[$alert['severity']] . PHP_EOL;
 					$message .= __('Threshold:', 'syslog') . ' ' . $alert['num'] . PHP_EOL;
 					$message .= __('Count:', 'syslog') . ' ' . (int) $count . PHP_EOL;
-					$message .= __('Message String:', 'syslog') . ' ' . html_escape($alert['message']) . PHP_EOL;
+					$message .= __('Message String:', 'syslog') . ' ' . html_escape(($alert['type'] ?? '') === 'filter' ? syslog_filter_rule_summary($alert['message']) : $alert['message']) . PHP_EOL;
 				} else {
 					if ($alert['body'] == '') {
 						if ($hostname != '') {
