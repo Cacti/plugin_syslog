@@ -5494,50 +5494,85 @@ function syslog_rule_test_action(string $rule_type): string {
 }
 
 /**
- * syslog_filter_rule_summary - Human readable one-line summary of a
- * versioned filter document for list pages.
+ * Describe a versioned filter document in plain English for the rule lists.
  *
- * @param string $json The versioned filter document
+ * @param string $json The stored rule text.
  *
- * @return string The summary, or the raw string when not a filter document
+ * @return array{summary: string, hover: string} A one-line summary and the indented hover markup, or the raw text and '' when the text is not a filter document.
  */
-function syslog_filter_rule_summary($json) {
-	$document = json_decode((string) $json, true);
+function syslog_filter_rule_display(string $json): array {
+	$document = json_decode($json, true);
 
 	if (!is_array($document) || !isset($document['conditions']) || !is_array($document['conditions'])) {
-		return $json;
+		return ['summary' => $json, 'hover' => ''];
 	}
 
-	$fields = syslog_search_fields();
-	$parts  = [];
+	$fields    = syslog_search_fields();
+	$operators = ['contains' => __('contains', 'syslog'), 'begins' => __('begins with', 'syslog'), 'ends' => __('ends with', 'syslog')];
+	$choices   = null;
+	$lines     = [];
+	$found     = false;
 
-	$walk = function ($conditions) use (&$walk, &$parts, $fields) {
-		if (!is_array($conditions)) {
-			return;
-		}
+	$walk = function (array $conditions, int $depth) use (&$walk, &$lines, &$choices, &$found, $fields, $operators): string {
+		$parts = [];
 
 		foreach ($conditions as $condition) {
 			if (!is_array($condition)) {
 				continue;
 			}
 
-			if (isset($condition['rows'])) {
-				$walk($condition['rows']);
+			$prefix = cacti_sizeof($parts) ? (strtoupper((string) ($condition['join'] ?? '')) === 'OR' ? __('OR', 'syslog') : __('AND', 'syslog')) . ' ' : '';
+			$prefix .= !empty($condition['negative']) ? __('NOT', 'syslog') . ' ' : '';
 
-				continue;
-			}
+			if (isset($condition['rows']) && is_array($condition['rows'])) {
+				$lines[] = [$depth, $prefix . '('];
+				$inner   = $walk($condition['rows'], $depth + 1);
+				$lines[] = [$depth, ')'];
+				$parts[] = $prefix . '(' . $inner . ')';
+			} elseif (isset($condition['field'], $condition['operator'], $condition['value']) && is_scalar($condition['value'])) {
+				$field = (string) $condition['field'];
+				$value = (string) $condition['value'];
 
-			if (isset($condition['field'], $condition['operator'], $condition['value'])) {
-				$label    = $fields[$condition['field']] ?? $condition['field'];
-				$negative = !empty($condition['negative']) ? '!' : '';
-				$parts[]  = $negative . $label . ' ' . $condition['operator'] . ' ' . $condition['value'];
+				if ($field === 'facility_id' || $field === 'priority_id') {
+					// shortcut: up to two reference lookups per list row that uses facility/priority; pass choices in if rule lists ever page beyond a few dozen rows.
+					$choices ??= array_map(fn ($list) => array_column($list, 1, 0), syslog_search_choices());
+					$label   = $fields[substr($field, 0, -3)] ?? $field;
+					$value   = $choices[$field][$value] ?? $value;
+				} else {
+					$label = $fields[$field] ?? $field;
+					$value = '"' . $value . '"';
+				}
+
+				$text    = $prefix . $label . ' ' . ($operators[$condition['operator']] ?? $condition['operator']) . ' ' . $value;
+				$lines[] = [$depth, $text];
+				$parts[] = $text;
+				$found   = true;
 			}
 		}
+
+		return implode(' ', $parts);
 	};
 
-	$walk($document['conditions']);
+	$summary = $walk($document['conditions'], 0);
 
-	return cacti_sizeof($parts) ? implode('; ', $parts) : $json;
+	if (!$found) {
+		return ['summary' => $json, 'hover' => ''];
+	}
+
+	$hover = array_map(fn ($line) => str_repeat('&nbsp;', 4 * $line[0]) . html_escape($line[1]), $lines);
+
+	return ['summary' => $summary, 'hover' => implode('<br>', $hover)];
+}
+
+/**
+ * Human readable one-line summary of a versioned filter document for list pages.
+ *
+ * @param string $json The versioned filter document.
+ *
+ * @return string The summary, or the raw string when not a filter document.
+ */
+function syslog_filter_rule_summary($json) {
+	return syslog_filter_rule_display((string) $json)['summary'];
 }
 
 /**
