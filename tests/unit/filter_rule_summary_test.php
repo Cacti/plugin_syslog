@@ -77,9 +77,11 @@ function filter_rule_summary_capture_cell(?array &$cell): void {
 		return false;
 	});
 	test_override('read_config_option', fn ($name) => $name === 'max_title_length' ? 40 : '');
+	// Cacti's real html_escape() never double-encodes (the bootstrap stub does).
+	test_override('html_escape', fn ($string) => htmlspecialchars(str_replace('`', '&#96;', (string) $string), ENT_QUOTES | ENT_HTML5, 'UTF-8', false));
 }
 
-it('prints a trimmed, escaped filter cell with a double-escaped hover', function () {
+it('prints a trimmed, escaped filter cell whose hover renders values as text', function () {
 	syslog_load_plugin_source('includes/functions.php');
 	filter_rule_summary_priorities();
 	$cell     = null;
@@ -92,8 +94,15 @@ it('prints a trimmed, escaped filter cell with a double-escaped hover', function
 	expect($id)->toBe(5);
 	expect($contents)->toBe(html_escape(title_trim(syslog_filter_rule_display($document)['summary'], 40)));
 	expect($contents)->not->toMatch('/&[a-z]*\.\.\./');
-	expect($title)->toBe(html_escape(syslog_filter_rule_display($document)['hover']));
+
+	// Core strips raw quotes from the title; the browser decodes the attribute once, then the tooltip renders it as HTML.
 	expect($title)->not->toContain('"')->not->toContain("'")->not->toContain('<');
+	$tooltip_html = html_entity_decode($title, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+	expect(strip_tags($tooltip_html, '<br>'))->toBe($tooltip_html);
+	$rendered = explode("\n", html_entity_decode(str_replace('<br>', "\n", $tooltip_html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+	expect($rendered)->toContain(str_repeat("\u{00a0}", 4) . 'Message contains "link "down" <b>"')
+		->toContain(str_repeat("\u{00a0}", 4) . 'OR NOT Priority = debug (7)')
+		->toContain('OR NOT (');
 });
 
 it('leaves non-filter rules unformatted and without a hover', function () {

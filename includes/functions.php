@@ -5586,8 +5586,13 @@ function syslog_rule_search_cell(array $rule): void {
 	$display = $rule['type'] === 'filter' ? syslog_filter_rule_display((string) $rule['message']) : ['summary' => (string) $rule['message'], 'hover' => ''];
 	$max     = (int) read_config_option('max_title_length') ?: 80;
 
-	// Trim before escaping so an entity is never cut in half; core strips raw quotes from the title and its tooltip decodes it once more.
-	form_selectable_cell(html_escape(title_trim($display['summary'], $max)), $rule['id'], '', '', html_escape($display['hover']));
+	// Trim before escaping so an entity is never cut in half.
+	$summary = html_escape(title_trim($display['summary'], $max));
+
+	// The tooltip renders the decoded title as HTML, so the already-escaped hover is escaped once more. Cacti's html_escape() never double-encodes.
+	$title = htmlspecialchars($display['hover'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+	form_selectable_cell($summary, $rule['id'], '', '', $title);
 }
 
 /**
