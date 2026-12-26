@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-14 17:59-0500\n"
+"POT-Creation-Date: 2026-12-26 22:35+0000\n"
 "PO-Revision-Date: 2026-11-26 05:53+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Bulgarian <https://translate.cacti.net/projects/cacti/syslog/bg/>\n"
@@ -421,6 +421,34 @@ msgstr "Правилото няма израз за съвпадение за т
 #: includes/functions.php
 msgid "The match expression is too long to test."
 msgstr "Изразът за съвпадение е твърде дълъг за тестване."
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Begins with"
+msgid "begins with"
+msgstr "Започва с"
+
+#: includes/functions.php syslog.php
+msgid "contains"
+msgstr "съдържа"
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Ends with"
+msgid "ends with"
+msgstr "завършва с"
+
+#: includes/functions.php
+msgid "AND"
+msgstr ""
+
+#: includes/functions.php
+msgid "OR"
+msgstr ""
+
+#: includes/functions.php
+msgid "NOT"
+msgstr ""
 
 #: includes/functions.php lib/syslog_dashboard.php lib/syslog_thresholds.php
 #: syslog.php
@@ -2743,10 +2771,6 @@ msgstr "Редактирай"
 #: syslog.php
 msgid "Save for all"
 msgstr "Запазване за всички"
-
-#: syslog.php
-msgid "contains"
-msgstr "съдържа"
 
 #: syslog.php
 msgid "does not contain"
