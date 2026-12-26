@@ -4,7 +4,19 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 msgid ""
-msgstr "Project-Id-Version: Cacti\nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-14 17:59-0500\nPO-Revision-Date: 2026-12-18 17:18+0000\nLast-Translator: Ekaterine papava <papava.e@gtu.ge>\nLanguage-Team: Georgian <https://translate.cacti.net/projects/cacti/syslog/ka/>\nLanguage: ka-GE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
+msgstr ""
+"Project-Id-Version: Cacti\n"
+"Report-Msgid-Bugs-To: developers@cacti.net\n"
+"POT-Creation-Date: 2026-12-26 22:35+0000\n"
+"PO-Revision-Date: 2026-12-18 17:18+0000\n"
+"Last-Translator: Ekaterine papava <papava.e@gtu.ge>\n"
+"Language-Team: Georgian <https://translate.cacti.net/projects/cacti/syslog/ka/>\n"
+"Language: ka-GE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 5.11.4\n"
 
 #: includes/functions.php includes/settings.php
 #, php-format
@@ -405,6 +417,34 @@ msgstr "წესს არ აქვს შესამოწმებელი
 #: includes/functions.php
 msgid "The match expression is too long to test."
 msgstr "დამთხვევის გამოსახულება ზედმეტად გრძელია შესამოწმებლად."
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Begins with"
+msgid "begins with"
+msgstr "იწყება"
+
+#: includes/functions.php syslog.php
+msgid "contains"
+msgstr "შეიცავს"
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Ends with"
+msgid "ends with"
+msgstr "მთავრდება"
+
+#: includes/functions.php
+msgid "AND"
+msgstr ""
+
+#: includes/functions.php
+msgid "OR"
+msgstr ""
+
+#: includes/functions.php
+msgid "NOT"
+msgstr ""
 
 #: includes/functions.php lib/syslog_dashboard.php lib/syslog_thresholds.php
 #: syslog.php
@@ -2696,10 +2736,6 @@ msgstr "ჩასწორება"
 #: syslog.php
 msgid "Save for all"
 msgstr "ყველასთვის შენახვა"
-
-#: syslog.php
-msgid "contains"
-msgstr "შეიცავს"
 
 #: syslog.php
 msgid "does not contain"
