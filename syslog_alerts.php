@@ -1311,7 +1311,7 @@ function syslog_alerts(): void {
 			form_selectable_cell(($alert['method'] == 1 ? $alert['num'] : __('N/A', 'syslog')), $alert['id']);
 			form_selectable_cell((($alert['enabled'] == 'on') ? __('Yes', 'syslog') : __('No', 'syslog')), $alert['id']);
 			form_selectable_cell($message_types[$alert['type']], $alert['id']);
-			form_selectable_cell(title_trim(html_escape($alert['message']),60), $alert['id']);
+			syslog_rule_search_cell($alert);
 			$email = (string) ($alert['email'] ?? '');
 			form_selectable_cell((substr_count($email, ',') ? __('Multiple', 'syslog') : html_escape($email)), $alert['id']);
 			form_selectable_cell(date('Y-m-d H:i:s', $alert['date']), $alert['id']);

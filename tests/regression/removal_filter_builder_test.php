@@ -34,6 +34,18 @@ function syslog_db_fetch_assoc_prepared($sql, $params = []) {
 	return [];
 }
 
+function syslog_db_fetch_assoc($sql, $log = true) {
+	return [];
+}
+
+function __($text, ...$args) {
+	return $text;
+}
+
+function html_escape($string) {
+	return htmlspecialchars((string) $string, ENT_QUOTES, 'UTF-8');
+}
+
 function cacti_sizeof($array) {
 	return is_countable($array) ? count($array) : 0;
 }
@@ -92,7 +104,7 @@ removal_filter_assert(syslog_get_removal_rule_sql($invalid, 'syslog_incoming') =
 removal_filter_assert(!empty($GLOBALS['syslog_rule_filter_error']), 'Invalid filters must provide a validation reason.');
 
 $summary = syslog_filter_rule_summary($document);
-removal_filter_assert($summary === 'Host = router01; Message contains failed%_\' OR 1=1; !Priority ID = 7', 'Summaries must render nested conditions in order, got: ' . $summary);
+removal_filter_assert($summary === 'Host = "router01" AND (Message contains "failed%_\' OR 1=1" OR NOT Priority = 7)', 'Summaries must keep connectors and groups, got: ' . $summary);
 removal_filter_assert(syslog_filter_rule_summary('plain match') === 'plain match', 'Non-filter values must pass through unchanged.');
 
 print "removal_filter_builder_test passed\n";

@@ -928,7 +928,7 @@ function syslog_report(): void {
 			form_selectable_cell(filter_value(title_trim($report['name'], read_config_option('max_title_length')), get_request_var('filter'), $config['url_path'] . 'plugins/syslog/syslog_reports.php?action=edit&id=' . $report['id']), $report['id']);
 			form_selectable_cell((($report['enabled'] == 'on') ? __('Yes', 'syslog') : __('No', 'syslog')), $report['id']);
 			form_selectable_cell($message_types[$report['type']], $report['id']);
-			form_selectable_ecell(($report['type'] == 'filter' ? syslog_filter_rule_summary($report['message']) : $report['message']), $report['id']);
+			syslog_rule_search_cell($report);
 			form_selectable_cell($syslog_freqs[$report['timespan']], $report['id']);
 			$timepart = syslog_report_timepart_seconds($report['timepart']);
 			form_selectable_cell($syslog_times[$timepart] ?? gmdate('H:i', $timepart), $report['id']);
