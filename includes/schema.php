@@ -1270,7 +1270,7 @@ function syslog_ensure_table_structures(): bool {
 			: 'ADD INDEX `replication_source` (`replication_source_poller_id`, `replication_source_event_id`)';
 
 		if (!syslog_replication_source_index_exists($table)
-			&& !syslog_db_execute("ALTER TABLE `$syslogdb_default`.`$table` $index")) {
+			&& !syslog_replication_source_index_add($table, "ALTER TABLE `$syslogdb_default`.`$table` $index")) {
 			return false;
 		}
 	}
@@ -1371,4 +1371,31 @@ function syslog_replication_source_index_exists(string $table): bool {
 		'',
 		false
 	);
+}
+
+/**
+ * Add the replication source index to a table.
+ *
+ * Another session can be building the same index, for example a poller run
+ * repairing the schema beside cli/syslog_schema.php: until it commits the
+ * index is not listed, and this statement then fails on the name it took.
+ * The index existing afterwards is the result wanted, so that is no error.
+ *
+ * @param string $table syslog, syslog_removed or syslog_logs.
+ * @param string $sql   The ALTER TABLE statement that adds the index.
+ *
+ * @return bool Whether the table has the index.
+ */
+function syslog_replication_source_index_add(string $table, string $sql): bool {
+	return syslog_schema_progress_sql($sql, static function () use ($table, $sql): bool {
+		global $syslog_cnn, $database_last_error;
+
+		if (db_execute($sql, false, $syslog_cnn) || syslog_replication_source_index_exists($table)) {
+			return true;
+		}
+
+		cacti_log("SYSLOG ERROR: Unable to add the replication_source index to $table: " . ($database_last_error ?? 'unknown error'), false, 'SYSTEM');
+
+		return false;
+	});
 }
