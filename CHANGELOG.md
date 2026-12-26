@@ -11,6 +11,7 @@
 * security#543: Answer 404 for test scripts opened over the web, and let tests/seed_syslog.php write only with --confirm=<database>
 * issue#502: Read the processing master's worker state on the primary database, so a read/write splitting proxy such as MaxScale no longer makes the master report running workers as failed or remove the registration of a worker that just finished
 * issue#518: The Upgrade Advisor counts syslog_removed as well as syslog against the background upgrade threshold, so a large syslog_removed table beside a small syslog table is no longer upgraded inside the web request
+* issue#614: A schema upgrade no longer fails with "Duplicate key name 'replication_source'" when another session finishes building the same index first, and page loads and the poller no longer repair the schema while cli/syslog_schema.php is upgrading it
 * issue#534: Show one picker for each user and group sharing field in dashboards and saved searches
 * issue#619: Mark remote Data Collectors for a sync after Syslog is enabled, so they do not keep it disabled
 * issue#536: Add the missing replication source index on syslog and syslog_removed during upgrades from 4.x, which made message transfer scan the whole archive for every incoming row; the schema CLI audit now reports the index when it is missing

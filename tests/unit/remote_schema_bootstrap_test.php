@@ -22,7 +22,7 @@
  +-------------------------------------------------------------------------+
 */
 
-it('initializes collector schema before returning a usable connection without recursive repair', function ($poller, $enabled, $repair_ok, $expected, $calls, $legacy_main = false, $plugin_enabled = true, $lifecycle = false) {
+it('initializes collector schema before returning a usable connection without recursive repair', function ($poller, $enabled, $repair_ok, $expected, $calls, $legacy_main = false, $plugin_enabled = true, $lifecycle = false, $upgrading = false) {
 	$source = plugin_test_read_source('setup.php');
 	preg_match('/^function syslog_connect\(\): bool \{.*?^\}/ms', $source, $match);
 	$dir = sys_get_temp_dir() . '/syslog-connect-' . bin2hex(random_bytes(6));
@@ -30,6 +30,7 @@ it('initializes collector schema before returning a usable connection without re
 	foreach (['functions.php', 'database.php', 'recommendations.php'] as $name) {
 		file_put_contents($dir . '/includes/' . $name, '<?php');
 	}
+	file_put_contents($dir . '/includes/installer.php', '<?php function syslog_upgrade_background_running() { return ' . var_export($upgrading, true) . '; }');
 	file_put_contents($dir . '/includes/schema.php', '<?php function syslog_ensure_table_structures() { $GLOBALS["repairs"]++; if (!syslog_connect()) { throw new RuntimeException("Recursive connection failed"); } return ' . var_export($repair_ok, true) . '; }');
 	file_put_contents($dir . '/config.php', '<?php $use_cacti_db = true;');
 	$body = str_replace('__DIR__', var_export($dir, true), $match[0]);
@@ -60,6 +61,9 @@ it('initializes collector schema before returning a usable connection without re
 	[3, 'on', true, true, 0, false, false],
 	[1, 'on', true, true, 0, false, true, true],
 	[3, 'on', true, true, 0, false, true, true],
+	// A running cli/syslog_schema.php upgrade repairs the schema, so a page load or poller hook leaves it alone.
+	[1, 'on', true, true, 0, false, true, false, true],
+	[3, 'on', true, true, 0, false, true, false, true],
 ]);
 
 

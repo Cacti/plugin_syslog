@@ -70,6 +70,17 @@ function syslog_db_execute($sql, ...$args) {
 	return run_sql($sql);
 }
 
+// Like core, a failed statement leaves its error in $database_last_error.
+function db_execute($sql, $log = true, $db_conn = false) {
+	if (run_sql($sql)) {
+		return true;
+	}
+
+	$GLOBALS['database_last_error'] = $GLOBALS['last_error'];
+
+	return false;
+}
+
 function syslog_db_execute_prepared($sql, $params = [], ...$args) {
 	return run_sql($sql, $params);
 }
