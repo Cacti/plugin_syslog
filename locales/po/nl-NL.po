@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-14 17:59-0500\n"
+"POT-Creation-Date: 2026-12-26 22:35+0000\n"
 "PO-Revision-Date: 2026-11-26 10:50+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Dutch <https://translate.cacti.net/projects/cacti/syslog/nl/>\n"
@@ -421,6 +421,34 @@ msgstr "De regel heeft geen overeenkomstexpressie om te testen."
 #: includes/functions.php
 msgid "The match expression is too long to test."
 msgstr "De overeenkomstexpressie is te lang om te testen."
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Begins with"
+msgid "begins with"
+msgstr "Begint met"
+
+#: includes/functions.php syslog.php
+msgid "contains"
+msgstr "bevat"
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Ends with"
+msgid "ends with"
+msgstr "Eindigt op"
+
+#: includes/functions.php
+msgid "AND"
+msgstr ""
+
+#: includes/functions.php
+msgid "OR"
+msgstr ""
+
+#: includes/functions.php
+msgid "NOT"
+msgstr ""
 
 #: includes/functions.php lib/syslog_dashboard.php lib/syslog_thresholds.php
 #: syslog.php
@@ -2743,10 +2771,6 @@ msgstr "Wijzig"
 #: syslog.php
 msgid "Save for all"
 msgstr "Opslaan voor iedereen"
-
-#: syslog.php
-msgid "contains"
-msgstr "bevat"
 
 #: syslog.php
 msgid "does not contain"
