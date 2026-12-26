@@ -5576,6 +5576,21 @@ function syslog_filter_rule_summary($json) {
 }
 
 /**
+ * Print the "Search String" cell of an Alert, Removal or Report rule list row.
+ *
+ * @param array $rule The rule row; uses its type, message and id.
+ *
+ * @return void
+ */
+function syslog_rule_search_cell(array $rule): void {
+	$display = $rule['type'] === 'filter' ? syslog_filter_rule_display((string) $rule['message']) : ['summary' => (string) $rule['message'], 'hover' => ''];
+	$max     = (int) read_config_option('max_title_length') ?: 80;
+
+	// Trim before escaping so an entity is never cut in half; core strips raw quotes from the title and its tooltip decodes it once more.
+	form_selectable_cell(html_escape(title_trim($display['summary'], $max)), $rule['id'], '', '', html_escape($display['hover']));
+}
+
+/**
  * Apply every enabled removal rule against the given table, either deleting
  * matching records or transferring them to the syslog_removed table.
  *

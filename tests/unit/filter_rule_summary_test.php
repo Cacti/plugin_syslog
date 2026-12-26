@@ -69,3 +69,41 @@ it('passes non-filter text through with no hover', function () {
 		expect(syslog_filter_rule_display($text))->toBe(['summary' => $text, 'hover' => '']);
 	}
 });
+
+function filter_rule_summary_capture_cell(?array &$cell): void {
+	test_override('form_selectable_cell', function (...$args) use (&$cell) {
+		$cell = $args;
+
+		return false;
+	});
+	test_override('read_config_option', fn ($name) => $name === 'max_title_length' ? 40 : '');
+}
+
+it('prints a trimmed, escaped filter cell with a double-escaped hover', function () {
+	syslog_load_plugin_source('includes/functions.php');
+	filter_rule_summary_priorities();
+	$cell     = null;
+	$document = filter_rule_summary_document();
+	filter_rule_summary_capture_cell($cell);
+
+	syslog_rule_search_cell(['type' => 'filter', 'message' => $document, 'id' => 5]);
+	[$contents, $id, , , $title] = $cell;
+
+	expect($id)->toBe(5);
+	expect($contents)->toBe(html_escape(title_trim(syslog_filter_rule_display($document)['summary'], 40)));
+	expect($contents)->not->toMatch('/&[a-z]*\.\.\./');
+	expect($title)->toBe(html_escape(syslog_filter_rule_display($document)['hover']));
+	expect($title)->not->toContain('"')->not->toContain("'")->not->toContain('<');
+});
+
+it('leaves non-filter rules unformatted and without a hover', function () {
+	syslog_load_plugin_source('includes/functions.php');
+	$cell     = null;
+	$document = filter_rule_summary_document();
+	filter_rule_summary_capture_cell($cell);
+
+	syslog_rule_search_cell(['type' => 'messagec', 'message' => $document, 'id' => 6]);
+
+	expect($cell[0])->toBe(html_escape(title_trim($document, 40)));
+	expect($cell[4])->toBe('');
+});
