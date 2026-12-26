@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-14 17:59-0500\n"
+"POT-Creation-Date: 2026-12-26 22:35+0000\n"
 "PO-Revision-Date: 2026-11-26 05:53+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Greek <https://translate.cacti.net/projects/cacti/syslog/el/>\n"
@@ -421,6 +421,34 @@ msgstr "Ο κανόνας δεν διαθέτει έκφραση αντιστο�
 #: includes/functions.php
 msgid "The match expression is too long to test."
 msgstr "Η έκφραση αντιστοίχισης είναι πολύ μεγάλη για να ελεγχθεί."
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Begins with"
+msgid "begins with"
+msgstr "αρχίζει με"
+
+#: includes/functions.php syslog.php
+msgid "contains"
+msgstr "περιέχει"
+
+#: includes/functions.php
+#, fuzzy
+#| msgid "Ends with"
+msgid "ends with"
+msgstr "τελειώνει σε"
+
+#: includes/functions.php
+msgid "AND"
+msgstr ""
+
+#: includes/functions.php
+msgid "OR"
+msgstr ""
+
+#: includes/functions.php
+msgid "NOT"
+msgstr ""
 
 #: includes/functions.php lib/syslog_dashboard.php lib/syslog_thresholds.php
 #: syslog.php
@@ -2743,10 +2771,6 @@ msgstr "Επεξεργασία"
 #: syslog.php
 msgid "Save for all"
 msgstr "Αποθήκευση για όλους"
-
-#: syslog.php
-msgid "contains"
-msgstr "περιέχει"
 
 #: syslog.php
 msgid "does not contain"
