@@ -105,14 +105,34 @@ it('prints a trimmed, escaped filter cell whose hover renders values as text', f
 		->toContain('OR NOT (');
 });
 
-it('leaves non-filter rules unformatted and without a hover', function () {
+it('leaves non-filter rules unformatted, with the full text on hover only when trimmed', function () {
 	syslog_load_plugin_source('includes/functions.php');
 	$cell     = null;
 	$document = filter_rule_summary_document();
 	filter_rule_summary_capture_cell($cell);
 
-	syslog_rule_search_cell(['type' => 'messagec', 'message' => $document, 'id' => 6]);
+	syslog_rule_search_cell(['type' => 'sql', 'message' => $document, 'id' => 6]);
 
 	expect($cell[0])->toBe(html_escape(title_trim($document, 40)));
+	$tooltip_html = html_entity_decode($cell[4], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+	expect(strip_tags($tooltip_html))->toBe($tooltip_html);
+	expect(html_entity_decode($tooltip_html, ENT_QUOTES | ENT_HTML5, 'UTF-8'))->toBe($document);
+
+	syslog_rule_search_cell(['type' => 'messagec', 'message' => 'link down', 'id' => 7]);
+
+	expect($cell[0])->toBe('link down');
 	expect($cell[4])->toBe('');
+});
+
+it('falls back to the raw text for malformed condition shapes without warnings', function () {
+	syslog_load_plugin_source('includes/functions.php');
+	$leaf = ['join' => 'AND', 'negative' => false, 'field' => 'host', 'operator' => '=', 'value' => 'a'];
+
+	foreach ([['operator' => ['=']], ['field' => ['host']], ['value' => ['a']], ['value' => null]] as $bad) {
+		$json = json_encode(['version' => 1, 'conditions' => [array_merge($leaf, $bad)]]);
+		expect(syslog_filter_rule_display($json))->toBe(['summary' => $json, 'hover' => '']);
+	}
+
+	$json = json_encode(['version' => 1, 'conditions' => [$leaf, array_merge($leaf, ['join' => ['OR'], 'value' => 'b'])]]);
+	expect(syslog_filter_rule_display($json)['summary'])->toBe('Host = "a" AND Host = "b"');
 });

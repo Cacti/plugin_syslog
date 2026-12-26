@@ -5521,7 +5521,7 @@ function syslog_filter_rule_display(string $json): array {
 				continue;
 			}
 
-			$prefix = cacti_sizeof($parts) ? (strtoupper((string) ($condition['join'] ?? '')) === 'OR' ? __('OR', 'syslog') : __('AND', 'syslog')) . ' ' : '';
+			$prefix = cacti_sizeof($parts) ? (is_string($condition['join'] ?? null) && strtoupper($condition['join']) === 'OR' ? __('OR', 'syslog') : __('AND', 'syslog')) . ' ' : '';
 			$prefix .= !empty($condition['negative']) ? __('NOT', 'syslog') . ' ' : '';
 
 			if (isset($condition['rows']) && is_array($condition['rows'])) {
@@ -5529,12 +5529,12 @@ function syslog_filter_rule_display(string $json): array {
 				$inner   = $walk($condition['rows'], $depth + 1);
 				$lines[] = [$depth, ')'];
 				$parts[] = $prefix . '(' . $inner . ')';
-			} elseif (isset($condition['field'], $condition['operator'], $condition['value']) && is_scalar($condition['value'])) {
-				$field = (string) $condition['field'];
+			} elseif (is_string($condition['field'] ?? null) && is_string($condition['operator'] ?? null) && isset($condition['value']) && is_scalar($condition['value'])) {
+				$field = $condition['field'];
 				$value = (string) $condition['value'];
 
 				if ($field === 'facility_id' || $field === 'priority_id') {
-					// shortcut: up to two reference lookups per list row that uses facility/priority; pass choices in if rule lists ever page beyond a few dozen rows.
+					// shortcut: two reference lookups per list row that uses facility/priority (the lists can show all rows); cache per request if rule counts grow into the hundreds.
 					$choices ??= array_map(fn ($list) => array_column($list, 1, 0), syslog_search_choices());
 					$label   = $fields[substr($field, 0, -3)] ?? $field;
 					$value   = $choices[$field][$value] ?? $value;
@@ -5587,7 +5587,13 @@ function syslog_rule_search_cell(array $rule): void {
 	$max     = (int) read_config_option('max_title_length') ?: 80;
 
 	// Trim before escaping so an entity is never cut in half.
-	$summary = html_escape(title_trim($display['summary'], $max));
+	$text = title_trim($display['summary'], $max);
+
+	if ($display['hover'] === '' && $text !== $display['summary']) {
+		$display['hover'] = html_escape($display['summary']);
+	}
+
+	$summary = html_escape($text);
 
 	// The tooltip renders the decoded title as HTML, so the already-escaped hover is escaped once more. Cacti's html_escape() never double-encodes.
 	$title = htmlspecialchars($display['hover'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
