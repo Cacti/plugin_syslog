@@ -12,6 +12,10 @@
  * flat "A; B; C" list (no AND/OR or grouping) in the Removal and Reports lists.
  */
 
+afterEach(function () {
+	syslog_test_reset_globals();
+});
+
 function filter_rule_summary_document(): string {
 	return json_encode(['version' => 1, 'conditions' => [
 		['join' => 'AND', 'negative' => false, 'field' => 'host', 'operator' => '=', 'value' => 'core-sw1'],
@@ -77,8 +81,6 @@ function filter_rule_summary_capture_cell(?array &$cell): void {
 		return false;
 	});
 	test_override('read_config_option', fn ($name) => $name === 'max_title_length' ? 40 : '');
-	// Cacti's real html_escape() never double-encodes (the bootstrap stub does).
-	test_override('html_escape', fn ($string) => htmlspecialchars(str_replace('`', '&#96;', (string) $string), ENT_QUOTES | ENT_HTML5, 'UTF-8', false));
 }
 
 it('prints a trimmed, escaped filter cell whose hover renders values as text', function () {
@@ -135,4 +137,17 @@ it('falls back to the raw text for malformed condition shapes without warnings',
 
 	$json = json_encode(['version' => 1, 'conditions' => [$leaf, array_merge($leaf, ['join' => ['OR'], 'value' => 'b'])]]);
 	expect(syslog_filter_rule_display($json)['summary'])->toBe('Host = "a" AND Host = "b"');
+});
+
+it('uses an html_escape stub that matches Cacti core', function () {
+	expect(html_escape('&amp; <b> \' `'))->toBe('&amp; &lt;b&gt; &apos; &#96;');
+});
+
+it('labels facility conditions with the facility name', function () {
+	syslog_load_plugin_source('includes/functions.php');
+	test_override('syslog_db_fetch_assoc', fn ($sql) => str_contains($sql, 'syslog_facilities') ? [['id' => '3', 'name' => 'daemon']] : []);
+	$json = json_encode(['version' => 1, 'conditions' => [
+		['join' => 'AND', 'negative' => false, 'field' => 'facility_id', 'operator' => '!=', 'value' => '3']]]);
+
+	expect(syslog_filter_rule_display($json)['summary'])->toBe('Facility != daemon (3)');
 });

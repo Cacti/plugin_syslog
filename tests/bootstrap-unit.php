@@ -433,7 +433,8 @@ if (!function_exists('set_user_setting')) {
 
 if (!function_exists('html_escape')) {
 	function html_escape($string) {
-		return test_call_override('html_escape', [$string], htmlspecialchars((string) $string, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+		// Match Cacti core: backticks become &#96; and existing entities are never encoded again.
+		return test_call_override('html_escape', [$string], htmlspecialchars(str_replace('`', '&#96;', (string) $string), ENT_QUOTES | ENT_HTML5, 'UTF-8', false));
 	}
 }
 
