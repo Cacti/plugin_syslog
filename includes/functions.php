@@ -7747,8 +7747,8 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 					$message .= __('Severity:', 'syslog') . ' ' . $severities[$alert['severity']] . PHP_EOL;
 					$message .= __('Threshold:', 'syslog') . ' ' . $alert['num'] . PHP_EOL;
 					$message .= __('Count:', 'syslog') . ' ' . (int) $count . PHP_EOL;
-					// Plain text: the summary goes in as written (the Alert Log escapes plain-text alerts when it shows them).
-					$message .= __('Message String:', 'syslog') . ' ' . (($alert['type'] ?? '') === 'filter' ? syslog_filter_rule_summary($alert['message']) : html_escape($alert['message'])) . PHP_EOL;
+					// Plain text: escape only '<' so strip_tags() in syslog_sendemail() cannot read a rule value as a tag and cut the mail short.
+					$message .= __('Message String:', 'syslog') . ' ' . (($alert['type'] ?? '') === 'filter' ? str_replace('<', '&lt;', syslog_filter_rule_summary($alert['message'])) : html_escape($alert['message'])) . PHP_EOL;
 				} else {
 					if ($alert['body'] == '') {
 						if ($hostname != '') {

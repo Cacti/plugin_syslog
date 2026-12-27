@@ -20,7 +20,7 @@ afterEach(function () {
 	syslog_test_reset_globals();
 });
 
-function alert_email_summary_send(string $type, string $html, string $event = 'link down'): array {
+function alert_email_summary_send(string $type, string $html, string $event = 'link down', string $value = 'link < "down" & up'): array {
 	syslog_load_plugin_source('includes/functions.php');
 	$GLOBALS['syslogdb_default']       = 'syslogdb';
 	$GLOBALS['config']['poller_id']    = 1;
@@ -48,7 +48,7 @@ function alert_email_summary_send(string $type, string $html, string $event = 'l
 	});
 
 	$rule = [
-		'id' => 41, 'name' => 'Link watch', 'type' => $type, 'message' => alert_email_summary_document(),
+		'id' => 41, 'name' => 'Link watch', 'type' => $type, 'message' => alert_email_summary_document($value),
 		'method' => 1, 'num' => 1, 'level' => 0, 'threshold_window' => 0,
 		'maintenance_mode' => 'disabled', 'email' => 'ops@example.com', 'notify' => 0,
 		'repeat_alert' => 0, 'command' => '', 'severity' => 3, 'body' => '',
@@ -60,11 +60,11 @@ function alert_email_summary_send(string $type, string $html, string $event = 'l
 	return $mails;
 }
 
-function alert_email_summary_document(): string {
+function alert_email_summary_document(string $value): string {
 	return json_encode(['version' => 1, 'conditions' => [
 		['join' => 'AND', 'negative' => false, 'field' => 'host', 'operator' => '=', 'value' => 'core-sw1'],
 		['join' => 'AND', 'negative' => false, 'rows' => [
-			['join' => 'AND', 'negative' => false, 'field' => 'message', 'operator' => 'contains', 'value' => 'link < "down" & up'],
+			['join' => 'AND', 'negative' => false, 'field' => 'message', 'operator' => 'contains', 'value' => $value],
 			['join' => 'OR', 'negative' => true, 'field' => 'priority_id', 'operator' => '=', 'value' => '7'],
 		]],
 	]]);
@@ -83,9 +83,17 @@ it('shows a readable rule and the unchanged event text in the same plain-text em
 	$mails = alert_email_summary_send('filter', '', $event);
 
 	expect($mails)->toHaveCount(1);
-	expect($mails[0][7])->toContain('Message String: Host = "core-sw1" AND (Message contains "link < "down" & up" OR NOT Priority = 7)')
+	expect($mails[0][7])->toContain('Message String: Host = "core-sw1" AND (Message contains "link &lt; "down" & up" OR NOT Priority = 7)')
 		->toContain($event)
 		->not->toContain('version');
+});
+
+it('keeps the rest of a plain-text email when a rule value has an unclosed <', function () {
+	$mails = alert_email_summary_send('filter', '', 'link down on uplink', '<alarm');
+
+	expect($mails)->toHaveCount(1);
+	expect($mails[0][7])->toContain('Message contains "&lt;alarm"')
+		->toContain('link down on uplink');
 });
 
 it('leaves a text rule unchanged in the email', function () {
