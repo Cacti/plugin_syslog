@@ -833,6 +833,25 @@ function syslog_test_load($path) {
 }
 
 /**
+ * Load the plugin functions and the globals that processing an alert needs.
+ *
+ * @return void
+ */
+function syslog_test_alert_globals() {
+	syslog_load_plugin_source('includes/functions.php');
+	$GLOBALS['syslogdb_default']       = 'syslogdb';
+	$GLOBALS['config']['poller_id']    = 1;
+	$GLOBALS['config']['base_path']    = __DIR__ . '/fixtures/threshold_notifications';
+	$GLOBALS['severities']             = [3 => 'Error'];
+	$GLOBALS['syslog_levels']          = [3 => 'Error'];
+	$GLOBALS['syslog_facilities']      = [1 => 'User'];
+	$GLOBALS['syslog_incoming_config'] = [
+		'textField'     => 'message', 'hostField' => 'host', 'programField' => 'program',
+		'facilityField' => 'facility_id', 'priorityField' => 'priority_id',
+	];
+}
+
+/**
  * Load a plugin source file relative to the plugin root, once per process.
  *
  * A plain function rather than a TestCase method: Pest's directory-wide

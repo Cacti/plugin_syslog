@@ -1690,17 +1690,29 @@ function syslog_sync_save(array $data, string $table, string $primary = ''): voi
 }
 
 /**
+ * Convert the markup of a mail body to plain text.
+ *
+ * @param string $html The text with markup.
+ *
+ * @return string The text without its tags.
+ */
+function syslog_strip_markup(string $html): string {
+	return strip_tags(str_replace('<br>', "\n", $html));
+}
+
+/**
  * Send email alert with optional SMS support.
  *
  * @param string             $to         Recipient email address (may include sms@ addresses).
  * @param array<int, string> $from       Sender email and name as a list: [email, name].
  * @param string             $subject    Email subject.
- * @param string             $message    Email message body (HTML).
+ * @param string             $message    Email message body (HTML, or plain text when $plain is true).
  * @param string             $smsmessage SMS message body.
+ * @param bool               $plain      Whether $message is already plain text, so its '<' is data and not markup.
  *
  * @return bool Whether every mail was accepted.
  */
-function syslog_sendemail(string $to, array $from, string $subject, string $message, string $smsmessage = ''): bool {
+function syslog_sendemail(string $to, array $from, string $subject, string $message, string $smsmessage = '', bool $plain = false): bool {
 	syslog_debug("Sending Alert email to '" . $to . "'");
 
 	$sms    = '';
@@ -1732,7 +1744,7 @@ function syslog_sendemail(string $to, array $from, string $subject, string $mess
 		if (read_config_option('syslog_html') == 'on') {
 			$errors .= mailer($from, $nonsms, '', '', '', $subject, $message, __('Please use an HTML Email Client', 'syslog'));
 		} else {
-			$message = strip_tags(str_replace('<br>', "\n", $message));
+			$message = $plain ? $message : syslog_strip_markup($message);
 			$errors .= mailer($from, $nonsms, '', '', '', $subject, '', $message, html: false);
 		}
 	}
@@ -7740,14 +7752,14 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 						}
 					} else {
 						$message .= '---------------------------------------------------------------------' . PHP_EOL . PHP_EOL;
-						$message .= $alert['body'] . PHP_EOL;
+						$message .= syslog_strip_markup($alert['body']) . PHP_EOL;
 					}
 
 					$message .= __('Name:', 'syslog') . ' ' . html_escape($alert['name']) . PHP_EOL;
 					$message .= __('Severity:', 'syslog') . ' ' . $severities[$alert['severity']] . PHP_EOL;
 					$message .= __('Threshold:', 'syslog') . ' ' . $alert['num'] . PHP_EOL;
 					$message .= __('Count:', 'syslog') . ' ' . (int) $count . PHP_EOL;
-					// Plain text: escape only '<' so strip_tags() in syslog_sendemail() cannot read a rule value as a tag and cut the mail short.
+					// Plain text: escape only '<' in a Filter Builder rule, so its quotes and & stay readable.
 					$message .= __('Message String:', 'syslog') . ' ' . (($alert['type'] ?? '') === 'filter' ? str_replace('<', '&lt;', syslog_filter_rule_summary($alert['message'])) : html_escape($alert['message'])) . PHP_EOL;
 				} else {
 					if ($alert['body'] == '') {
@@ -7758,7 +7770,7 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 						}
 					} else {
 						$message .= '---------------------------------------------------------------------' . PHP_EOL . PHP_EOL;
-						$message .= $alert['body'];
+						$message .= syslog_strip_markup($alert['body']);
 					}
 				}
 			}
@@ -7796,7 +7808,7 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 						</tr>';
 					} else {
 						$message .= '---------------------------------------------------------------------' . PHP_EOL . PHP_EOL;
-						$message .= __('Hostname:', 'syslog') . ' ' . html_escape($a['host']) . PHP_EOL;
+						$message .= __('Hostname:', 'syslog') . ' ' . $a['host'] . PHP_EOL;
 						$message .= __('Date:', 'syslog') . ' ' . $a['logtime'] . PHP_EOL;
 						$message .= __('Severity:', 'syslog') . ' ' . $severities[$alert['severity']] . PHP_EOL . PHP_EOL;
 						$message .= __('Level:', 'syslog') . ' ' . $syslog_levels[$a['priority_id']] . PHP_EOL . PHP_EOL;
@@ -7890,7 +7902,7 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 					 * Send the Email notification
 					 */
 					if (!syslog_alarmmanager_forward($alert, $at, (int) $count) && ($alert['email'] != '' || $smsalert != '')) {
-						syslog_sendemail(trim($alert['email']), $from, __esc('Event Alert - %s', $alert['name'], 'syslog'), $message, $smsalert);
+						syslog_sendemail(trim($alert['email']), $from, __esc('Event Alert - %s', $alert['name'], 'syslog'), $message, $smsalert, !$html);
 					}
 
 					alert_setup_environment($alert, $results, $hostlist, $hostname);
@@ -7910,7 +7922,7 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 					$smsalert = __('Sev:', 'syslog') . $severities[$alert['severity']] . __(', Count:', 'syslog') . (int) $count . __(', URL:', 'syslog') . read_config_option('base_url', true) . '/plugins/syslog/syslog.php?tab=current&id=' . $sequence;
 
 					if (!syslog_alarmmanager_forward($alert, $at, (int) $count) && $alert['email'] != '') {
-						syslog_sendemail(trim($alert['email']), $from, __esc('Event Alert - %s', $alert['name'], 'syslog'), $message, $smsalert);
+						syslog_sendemail(trim($alert['email']), $from, __esc('Event Alert - %s', $alert['name'], 'syslog'), $message, $smsalert, !$html);
 					}
 
 					alert_setup_environment($alert, $results, $hostlist, $hostname);
