@@ -26,17 +26,7 @@ afterEach(function () {
  * @return array<int|string, mixed> The arguments passed to mailer().
  */
 function alert_plain_text_send(string $html, array $rows, array $rule = [], string $hostname = ''): array {
-	syslog_load_plugin_source('includes/functions.php');
-	$GLOBALS['syslogdb_default']       = 'syslogdb';
-	$GLOBALS['config']['poller_id']    = 1;
-	$GLOBALS['config']['base_path']    = dirname(__DIR__) . '/fixtures/threshold_notifications';
-	$GLOBALS['severities']             = [3 => 'Error'];
-	$GLOBALS['syslog_levels']          = [3 => 'Error'];
-	$GLOBALS['syslog_facilities']      = [1 => 'User'];
-	$GLOBALS['syslog_incoming_config'] = [
-		'textField'     => 'message', 'hostField' => 'host', 'programField' => 'program',
-		'facilityField' => 'facility_id', 'priorityField' => 'priority_id',
-	];
+	syslog_test_alert_globals();
 
 	test_override('read_config_option', static fn ($key) => ['syslog_html' => $html][$key] ?? '');
 	test_override('syslog_db_fetch_assoc', static fn () => []);
