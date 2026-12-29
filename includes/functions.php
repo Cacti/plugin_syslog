@@ -7808,7 +7808,7 @@ function syslog_process_alert($alert, $sql, $params, $count, $hostname = '', $at
 						</tr>';
 					} else {
 						$message .= '---------------------------------------------------------------------' . PHP_EOL . PHP_EOL;
-						$message .= __('Hostname:', 'syslog') . ' ' . html_escape($a['host']) . PHP_EOL;
+						$message .= __('Hostname:', 'syslog') . ' ' . $a['host'] . PHP_EOL;
 						$message .= __('Date:', 'syslog') . ' ' . $a['logtime'] . PHP_EOL;
 						$message .= __('Severity:', 'syslog') . ' ' . $severities[$alert['severity']] . PHP_EOL . PHP_EOL;
 						$message .= __('Level:', 'syslog') . ' ' . $syslog_levels[$a['priority_id']] . PHP_EOL . PHP_EOL;

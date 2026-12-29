@@ -103,6 +103,14 @@ it('keeps the events after a host name with an unclosed <', function () {
 		->toContain('power supply 2 failed');
 });
 
+it('lists the host name of an event as it was received', function (int $method) {
+	$rows            = alert_plain_text_rows('link down');
+	$rows[0]['host'] = 'core<sw1 & co';
+
+	expect(alert_plain_text_send('', $rows, ['method' => $method])[7])->toContain('Hostname: core<sw1 & co' . PHP_EOL)
+		->toContain('power supply 2 failed');
+})->with(['individual' => 0, 'threshold' => 1]);
+
 it('strips markup from the alert body only', function (int $method) {
 	$rows = alert_plain_text_rows('config <interface> removed');
 	$text = alert_plain_text_send('', $rows, ['method' => $method, 'body' => 'Call <b>the NOC</b><br>now'])[7];
