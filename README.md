@@ -728,7 +728,9 @@ each processing run while the Main Collector is reachable, a remote collector
 removes its own receipts that are more than 7 days old, except those of messages
 still in its outbox. The delivery account needs `SELECT`, `INSERT`, `UPDATE` and
 `DELETE` on that table, and `SELECT` and `INSERT` on `syslog` and
-`syslog_removed`.
+`syslog_removed`. Grant these before you upgrade a remote collector: without them
+delivery stops at the first repeated message. The messages stay in the outbox and
+are delivered once the privileges are granted.
 
 Alarms raised on a remote collector are copied to the Main Collector's Alert
 Log after each processing run, so every collector's alarms can be viewed there.
