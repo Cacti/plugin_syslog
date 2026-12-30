@@ -385,6 +385,10 @@ function reports_load_format_file($file, &$output, &$report_tag, &$theme) {
 }
 
 function db_fetch_assoc_prepared($sql, $params = [], ...$args) {
+	if (str_contains($sql, 'syslog_replication_receipts')) {
+		return syslog_db_fetch_assoc_prepared($sql, $params);
+	}
+
 	return str_contains($sql, 'plugin_realms') ? [['id' => 1]] : [];
 }
 

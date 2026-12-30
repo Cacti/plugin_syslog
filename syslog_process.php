@@ -529,6 +529,8 @@ if ($replication_state === 'recovery') {
 		cacti_log('SYSLOG STATS: Sent ' . $sent_to_main . ' records to the Main Collector', false, 'SYSLOG');
 	}
 
+	syslog_replication_prune_receipts();
+
 	$alarms_to_main = syslog_replication_deliver_alert_log();
 
 	if ($alarms_to_main > 0) {

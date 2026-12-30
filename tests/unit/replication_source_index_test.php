@@ -60,11 +60,11 @@ function replication_index_setup(bool $index_exists, bool $alter_ok = true, bool
 	return $state;
 }
 
-it('adds the missing replication source index to both archive tables and the alert log', function () {
+it('adds the missing replication source index to both archive tables, the alert log and the receipts', function () {
 	$state = replication_index_setup(false);
 
 	expect(syslog_ensure_table_structures())->toBeTrue()
-		->and($state->added)->toBe(['syslog', 'syslog_removed', 'syslog_logs (unique)']);
+		->and($state->added)->toBe(['syslog', 'syslog_removed', 'syslog_logs (unique)', 'syslog_replication_receipts']);
 });
 
 it('leaves an existing replication source index alone', function () {
@@ -87,7 +87,7 @@ it('accepts an index another session finished building while its ALTER waited', 
 	$GLOBALS['database_last_error'] = '';
 
 	expect(syslog_ensure_table_structures())->toBeTrue()
-		->and($state->added)->toBe(['syslog', 'syslog_removed', 'syslog_logs (unique)'])
+		->and($state->added)->toBe(['syslog', 'syslog_removed', 'syslog_logs (unique)', 'syslog_replication_receipts'])
 		->and($state->logged)->toBe([])
 		->and($GLOBALS['database_last_error'])->toBe('');
 });
@@ -98,4 +98,32 @@ it('keeps an earlier database error after accepting an index built elsewhere', f
 
 	expect(syslog_ensure_table_structures())->toBeTrue()
 		->and($GLOBALS['database_last_error'])->toBe('earlier failure');
+});
+
+it('fails schema repair when the receipts cannot be upgraded', function (string $step) {
+	$state = replication_index_setup(true);
+
+	if ($step === 'column') {
+		test_override('syslog_db_add_column', static fn ($table) => $table !== 'syslog_replication_receipts');
+	} else {
+		test_override('syslog_db_fetch_cell_prepared', static fn ($sql, $params) => (int) ($params[1] !== 'syslog_replication_receipts'));
+		test_override('db_execute', static fn ($sql) => !str_contains($sql, 'syslog_replication_receipts'));
+	}
+
+	expect(syslog_ensure_table_structures())->toBeFalse();
+})->with(['column', 'index']);
+
+it('leaves the receipts of the Main Collector alone on a remote collector', function () {
+	$state = replication_index_setup(false);
+	$GLOBALS['config']['poller_id'] = 2;
+	$columns = [];
+	test_override('syslog_db_add_column', static function ($table) use (&$columns) {
+		$columns[] = $table;
+
+		return true;
+	});
+
+	expect(syslog_ensure_table_structures())->toBeTrue()
+		->and($columns)->not->toContain('syslog_replication_receipts')
+		->and($state->added)->toBe(['syslog', 'syslog_removed', 'syslog_logs (unique)']);
 });

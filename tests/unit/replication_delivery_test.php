@@ -5,6 +5,14 @@
  +-------------------------------------------------------------------------+
  */
 
+beforeEach(function () {
+	syslog_test_reset_globals();
+});
+
+afterEach(function () {
+	syslog_test_reset_globals();
+});
+
 it('delivers an exact remote outbox batch through the central receipt transaction', function () {
 	$GLOBALS['config'] = ['poller_id' => 2, 'connection' => 'recovery'];
 	$GLOBALS['database_default'] = 'main_syslog';
@@ -150,23 +158,146 @@ it('preserves remote history when the administrator enables Store Records', func
 		->and($calls)->toBeEmpty();
 });
 
-it('treats an existing central receipt as an acknowledged retry without rearchiving', function () {
+/** Deliver one event whose number the Main Collector already has a receipt for. */
+function replication_receipt_fixture(array $receipt, array $archived = [], array $event = []): array {
 	$GLOBALS['syslogdb_default'] = 'cacti';
-	$central = new stdClass();
 	$sql = [];
 
 	test_override('db_execute_prepared', function ($statement) use (&$sql) { $sql[] = $statement; return true; });
 	test_override('db_affected_rows', fn () => 0);
+	test_override('db_fetch_row_prepared', function ($statement) use ($receipt, $archived) {
+		if (str_contains($statement, 'syslog_replication_receipts')) {
+			return $receipt;
+		}
+
+		return $archived[str_contains($statement, '`syslog_removed`') ? 'syslog_removed' : 'syslog'] ?? ['copies' => '0', 'matches' => null];
+	});
 
 	syslog_load_plugin_source('includes/functions.php');
 
+	$accepted = syslog_replication_accept_central($event + [
+		'source_poller_id' => 2, 'source_event_id' => 100, 'delivery_batch_id' => 'batch', 'disposition' => 'syslog',
+		'facility_id' => 16, 'priority_id' => 6, 'program' => 'app', 'host' => 'remote-host',
+		'logtime_epoch' => '1758801600.250', 'queued_epoch' => '1758801601', 'event_digest' => str_repeat('a', 32), 'message' => 'hello',
+	], new stdClass(), 'main_syslog');
+
+	return [$accepted, implode("\n", $sql)];
+}
+
+it('treats an existing central receipt as an acknowledged retry without rearchiving', function () {
+	[$accepted, $sql] = replication_receipt_fixture(['accepted_epoch' => '1758801602', 'event_digest' => str_repeat('a', 32)]);
+
+	expect($accepted)->toBeTrue()
+		->and($sql)->toContain('INSERT IGNORE INTO `main_syslog`.`syslog_replication_receipts`')
+		->not->toContain('UPDATE `main_syslog`.`syslog_replication_receipts`')
+		->not->toContain('INSERT INTO `main_syslog`.`syslog`');
+});
+
+it('archives a different event that reuses an accepted number', function () {
+	[$accepted, $sql] = replication_receipt_fixture(['accepted_epoch' => '1758801602', 'event_digest' => str_repeat('b', 32)]);
+
+	expect($accepted)->toBeTrue()
+		->and($sql)->toContain('UPDATE `main_syslog`.`syslog_replication_receipts`')
+		->toContain('INSERT INTO `main_syslog`.`syslog`');
+});
+
+it('compares receipts of an older install with the archived message', function (array $archived, array $event, bool $stored_again) {
+	[$accepted, $sql] = replication_receipt_fixture(['accepted_epoch' => '1758801602', 'event_digest' => null], $archived, $event);
+
+	expect($accepted)->toBeTrue()
+		->and(str_contains($sql, 'INSERT INTO `main_syslog`.`syslog`'))->toBe($stored_again);
+})->with([
+	'the same message'             => [['syslog' => ['copies' => '1', 'matches' => '1']], [], false],
+	'the same message, removed'    => [['syslog_removed' => ['copies' => '1', 'matches' => '1']], [], false],
+	'another message'              => [['syslog' => ['copies' => '1', 'matches' => '0']], [], true],
+	'gone, queued before receipt'  => [[], [], false],
+	'gone, queued after receipt'   => [[], ['queued_epoch' => '1758801603'], true],
+	'Main Collector not upgraded'  => [['syslog' => ['copies' => '1', 'matches' => '0']], ['event_digest' => ''], true],
+]);
+
+it('keeps the event queued when the Main Collector cannot tell which event a receipt is for', function (array $receipt, array $archived) {
+	[$accepted, $sql] = replication_receipt_fixture($receipt, $archived);
+
+	expect($accepted)->toBeFalse()
+		->and($sql)->not->toContain('INSERT INTO `main_syslog`.`syslog`');
+})->with([
+	'receipt not readable' => [[], []],
+	'archive not readable' => [['accepted_epoch' => '1758801602', 'event_digest' => null], ['syslog' => []]],
+]);
+
+it('keeps the event queued when its reused receipt cannot be updated', function () {
+	$GLOBALS['syslogdb_default'] = 'cacti';
+	test_override('db_execute_prepared', fn ($sql) => !str_contains($sql, 'UPDATE `main_syslog`.`syslog_replication_receipts`'));
+	test_override('db_affected_rows', fn () => 0);
+	test_override('db_fetch_row_prepared', fn () => ['accepted_epoch' => '1', 'event_digest' => str_repeat('b', 32)]);
+	syslog_load_plugin_source('includes/functions.php');
+
 	expect(syslog_replication_accept_central([
-		'source_poller_id' => 2, 'source_event_id' => 100, 'disposition' => 'syslog',
-		'facility_id' => 16, 'priority_id' => 6, 'program' => 'app',
-		'host' => 'remote-host', 'logtime' => '2026-09-25 12:00:00', 'message' => 'hello',
-	], $central, 'main_syslog'))->toBeTrue()
-		->and(cacti_sizeof($sql))->toBe(1)
-		->and($sql[0])->toContain('syslog_replication_receipts');
+		'source_poller_id' => 2, 'source_event_id' => 100, 'disposition' => 'syslog', 'event_digest' => str_repeat('a', 32),
+	], new stdClass(), 'main_syslog'))->toBeFalse();
+});
+
+it('gives an event the same digest when the outbox gains millisecond precision', function () {
+	syslog_load_plugin_source('includes/functions.php');
+	$event = ['logtime_epoch' => '1758801600', 'facility_id' => '16', 'priority_id' => null, 'program' => 'app', 'host' => null, 'message' => 'hello'];
+
+	expect(syslog_replication_event_digest($event))->toMatch('/^[0-9a-f]{32}$/')
+		->toBe(syslog_replication_event_digest(['logtime_epoch' => '1758801600.000'] + $event))
+		->not->toBe(syslog_replication_event_digest(['logtime_epoch' => '1758801600.001'] + $event))
+		->not->toBe(syslog_replication_event_digest(['message' => 'other'] + $event));
+});
+
+/** Prune the receipts of poller 2 against an outbox; $old holds one list of old receipts per batch. */
+function replication_prune_fixture(array $old, $queued, bool $delete_ok = true): array {
+	$GLOBALS['config'] = ['poller_id' => 2, 'connection' => 'online'];
+	$GLOBALS['remote_db_cnn_id'] = new stdClass();
+	$GLOBALS['database_default'] = 'main_syslog';
+	$GLOBALS['syslogdb_default'] = 'remote_syslog';
+	$GLOBALS['syslog_cnn']       = new stdClass();
+	unset($GLOBALS['syslog_replication_connection_failed']);
+	$deleted = [];
+
+	test_override('read_config_option', fn ($name) => $name === 'syslog_remote_enabled' ? 'on' : '');
+	test_override('db_fetch_assoc_prepared', function ($sql, $params) use (&$old, $queued) {
+		if (str_contains($sql, '`remote_syslog`.`syslog_replication_output`')) {
+			return $queued;
+		}
+
+		expect($sql)->toContain('`main_syslog`.`syslog_replication_receipts`')->toContain('INTERVAL 7 DAY')->toContain('LIMIT 1000')
+			->and($params)->toBe([2]);
+
+		return array_map(fn ($id) => ['source_event_id' => (string) $id], array_shift($old) ?? []);
+	});
+	test_override('db_execute_prepared', function ($sql, $params) use (&$deleted, $delete_ok) {
+		expect($sql)->toContain('DELETE FROM `main_syslog`.`syslog_replication_receipts`')->toContain('INTERVAL 7 DAY');
+		$deleted[] = $params;
+
+		return $delete_ok;
+	});
+	test_override('db_affected_rows', function () use (&$deleted) { return cacti_sizeof(end($deleted)) - 1; });
+	syslog_load_plugin_source('includes/functions.php');
+
+	return [syslog_replication_prune_receipts(), $deleted];
+}
+
+it('removes old receipts in batches and keeps those of queued events', function () {
+	expect(replication_prune_fixture([[1, 2, 3], [2, 4]], [['source_event_id' => '2']]))->toBe([3, [[2, 1, 3], [2, 4]]]);
+});
+
+it('stops removing receipts when the outbox or the delete fails', function () {
+	expect(replication_prune_fixture([[1, 2]], false))->toBe([0, []])
+		->and(replication_prune_fixture([[1, 2]], [], false))->toBe([0, [[2, 1, 2]]])
+		->and(replication_prune_fixture([[1]], [['source_event_id' => '1']]))->toBe([0, []]);
+});
+
+it('removes no receipts while the Main Collector is away', function () {
+	$GLOBALS['config'] = ['poller_id' => 2, 'connection' => 'offline'];
+	$GLOBALS['remote_db_cnn_id'] = new stdClass();
+	test_override('read_config_option', fn () => 'on');
+	test_override('db_fetch_assoc_prepared', fn () => throw new RuntimeException('Nothing may be read'));
+	syslog_load_plugin_source('includes/functions.php');
+
+	expect(syslog_replication_prune_receipts())->toBe(0);
 });
 
 it('never enables central delivery on the Main Collector', function () {

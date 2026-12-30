@@ -201,7 +201,7 @@ try {
 	check($status === 1 && strpos($output, 'syslog_recommendations') !== false, 'Remote audit did not report the missing recommendations table');
 	putenv('SYSLOG_TEST_REMOTE');
 	putenv('SYSLOG_TEST_MISSING');
-	foreach (['syslog_removed', 'syslog_logs'] as $table) {
+	foreach (['syslog_removed', 'syslog_logs', 'syslog_replication_receipts'] as $table) {
 		putenv('SYSLOG_TEST_MISSING_INDEX=' . $table);
 		[$status, $output] = run_cli($fixture, ['--audit']);
 		check($status === 1 && strpos($output, "Missing indexes: $table.replication_source") !== false, "Audit did not report the missing $table replication source index");
@@ -210,7 +210,9 @@ try {
 	check(run_cli($fixture, ['--audit', '--repair'])[0] === 1, 'Audit accepted repair');
 	check(run_cli($fixture, ['--audit', '--upgrade'])[0] === 1, 'Audit accepted upgrade');
 	putenv('SYSLOG_TEST_REMOTE=1');
+	putenv('SYSLOG_TEST_MISSING_INDEX=syslog_replication_receipts');
 	check(run_cli($fixture, ['--audit'])[0] === 0, 'Remote audit required main-only tables');
+	putenv('SYSLOG_TEST_MISSING_INDEX');
 	putenv('SYSLOG_TEST_REMOTE');
 	putenv('SYSLOG_TEST_AUDIT');
 	check(run_cli($fixture)[0] === 0, 'CLI repair failed');
