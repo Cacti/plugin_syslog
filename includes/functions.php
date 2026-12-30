@@ -9326,7 +9326,7 @@ function syslog_replication_start_recovery_worker(): bool {
  * @return string
  */
 function syslog_replication_event_digest(array $event): string {
-	return md5(implode("\0", [
+	return hash('sha256', implode("\0", [
 		// The outbox can gain millisecond precision between two attempts.
 		number_format((float) $event['logtime_epoch'], 6, '.', ''),
 		(string) $event['facility_id'], (string) $event['priority_id'],

@@ -412,7 +412,7 @@ function syslog_create_replication_receipts_table(): bool {
 		`source_event_id` bigint unsigned NOT NULL,
 		`disposition` varchar(16) NOT NULL,
 		`accepted_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-		`event_digest` char(32) DEFAULT NULL COMMENT 'Tells apart events that reuse a sequence',
+		`event_digest` char(64) DEFAULT NULL COMMENT 'Tells apart events that reuse a sequence',
 		PRIMARY KEY (`source_poller_id`, `source_event_id`),
 		KEY `accepted_at` (`accepted_at`),
 		KEY `replication_source` (`source_poller_id`, `accepted_at`))
@@ -1279,7 +1279,7 @@ function syslog_ensure_table_structures(): bool {
 
 	// Receipts stored before the digest existed keep NULL and are compared with the archived message.
 	if ((int) $config['poller_id'] <= 1) {
-		if (!syslog_db_add_column('syslog_replication_receipts', ['name' => 'event_digest', 'type' => 'char(32)', 'NULL' => true])) {
+		if (!syslog_db_add_column('syslog_replication_receipts', ['name' => 'event_digest', 'type' => 'char(64)', 'NULL' => true])) {
 			return false;
 		}
 

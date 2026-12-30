@@ -178,14 +178,14 @@ function replication_receipt_fixture(array $receipt, array $archived = [], array
 	$accepted = syslog_replication_accept_central($event + [
 		'source_poller_id' => 2, 'source_event_id' => 100, 'delivery_batch_id' => 'batch', 'disposition' => 'syslog',
 		'facility_id' => 16, 'priority_id' => 6, 'program' => 'app', 'host' => 'remote-host',
-		'logtime_epoch' => '1758801600.250', 'queued_epoch' => '1758801601', 'event_digest' => str_repeat('a', 32), 'message' => 'hello',
+		'logtime_epoch' => '1758801600.250', 'queued_epoch' => '1758801601', 'event_digest' => str_repeat('a', 64), 'message' => 'hello',
 	], new stdClass(), 'main_syslog');
 
 	return [$accepted, implode("\n", $sql)];
 }
 
 it('treats an existing central receipt as an acknowledged retry without rearchiving', function () {
-	[$accepted, $sql] = replication_receipt_fixture(['accepted_epoch' => '1758801602', 'event_digest' => str_repeat('a', 32)]);
+	[$accepted, $sql] = replication_receipt_fixture(['accepted_epoch' => '1758801602', 'event_digest' => str_repeat('a', 64)]);
 
 	expect($accepted)->toBeTrue()
 		->and($sql)->toContain('INSERT IGNORE INTO `main_syslog`.`syslog_replication_receipts`')
@@ -194,7 +194,7 @@ it('treats an existing central receipt as an acknowledged retry without rearchiv
 });
 
 it('archives a different event that reuses an accepted number', function () {
-	[$accepted, $sql] = replication_receipt_fixture(['accepted_epoch' => '1758801602', 'event_digest' => str_repeat('b', 32)]);
+	[$accepted, $sql] = replication_receipt_fixture(['accepted_epoch' => '1758801602', 'event_digest' => str_repeat('b', 64)]);
 
 	expect($accepted)->toBeTrue()
 		->and($sql)->toContain('UPDATE `main_syslog`.`syslog_replication_receipts`')
@@ -229,11 +229,11 @@ it('keeps the event queued when its reused receipt cannot be updated', function 
 	$GLOBALS['syslogdb_default'] = 'cacti';
 	test_override('db_execute_prepared', fn ($sql) => !str_contains($sql, 'UPDATE `main_syslog`.`syslog_replication_receipts`'));
 	test_override('db_affected_rows', fn () => 0);
-	test_override('db_fetch_row_prepared', fn () => ['accepted_epoch' => '1', 'event_digest' => str_repeat('b', 32)]);
+	test_override('db_fetch_row_prepared', fn () => ['accepted_epoch' => '1', 'event_digest' => str_repeat('b', 64)]);
 	syslog_load_plugin_source('includes/functions.php');
 
 	expect(syslog_replication_accept_central([
-		'source_poller_id' => 2, 'source_event_id' => 100, 'disposition' => 'syslog', 'event_digest' => str_repeat('a', 32),
+		'source_poller_id' => 2, 'source_event_id' => 100, 'disposition' => 'syslog', 'event_digest' => str_repeat('a', 64),
 	], new stdClass(), 'main_syslog'))->toBeFalse();
 });
 
@@ -241,7 +241,7 @@ it('gives an event the same digest when the outbox gains millisecond precision',
 	syslog_load_plugin_source('includes/functions.php');
 	$event = ['logtime_epoch' => '1758801600', 'facility_id' => '16', 'priority_id' => null, 'program' => 'app', 'host' => null, 'message' => 'hello'];
 
-	expect(syslog_replication_event_digest($event))->toMatch('/^[0-9a-f]{32}$/')
+	expect(syslog_replication_event_digest($event))->toMatch('/^[0-9a-f]{64}$/')
 		->toBe(syslog_replication_event_digest(['logtime_epoch' => '1758801600.000'] + $event))
 		->not->toBe(syslog_replication_event_digest(['logtime_epoch' => '1758801600.001'] + $event))
 		->not->toBe(syslog_replication_event_digest(['message' => 'other'] + $event));
