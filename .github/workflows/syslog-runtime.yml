@@ -54,7 +54,7 @@ jobs:
         with:
           path: cacti/plugins/syslog
           persist-credentials: false
-      - uses: shivammathur/setup-php@03f1790a3e1665de6b6f61cf3d7c08852bad595a
+      - uses: shivammathur/setup-php@139ba38ce618c2fcadb5d47ff23e501cff98ed19
         with:
           php-version: ${{ matrix.php }}
           extensions: intl, mysql, gd, ldap, gmp, xml, curl, mbstring, sqlite3
