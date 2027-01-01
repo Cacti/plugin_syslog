@@ -412,8 +412,10 @@ function syslog_create_replication_receipts_table(): bool {
 		`source_event_id` bigint unsigned NOT NULL,
 		`disposition` varchar(16) NOT NULL,
 		`accepted_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+		`event_digest` char(64) DEFAULT NULL COMMENT 'Tells apart events that reuse a sequence',
 		PRIMARY KEY (`source_poller_id`, `source_event_id`),
-		KEY `accepted_at` (`accepted_at`))
+		KEY `accepted_at` (`accepted_at`),
+		KEY `replication_source` (`source_poller_id`, `accepted_at`))
 		ENGINE=InnoDB
 		ROW_FORMAT=Dynamic");
 }
@@ -1275,6 +1277,19 @@ function syslog_ensure_table_structures(): bool {
 		}
 	}
 
+	// Receipts stored before the digest existed keep NULL and are compared with the archived message.
+	if ((int) $config['poller_id'] <= 1) {
+		if (!syslog_db_add_column('syslog_replication_receipts', ['name' => 'event_digest', 'type' => 'char(64)', 'NULL' => true])) {
+			return false;
+		}
+
+		// Each remote collector removes its own old receipts through this index.
+		if (!syslog_replication_source_index_exists('syslog_replication_receipts')
+			&& !syslog_replication_source_index_add('syslog_replication_receipts', "ALTER TABLE `$syslogdb_default`.`syslog_replication_receipts` ADD INDEX `replication_source` (`source_poller_id`, `accepted_at`)")) {
+			return false;
+		}
+	}
+
 	if (!syslog_db_add_column('syslog_threshold_state', ['name' => 'breached_at', 'type' => 'bigint', 'unsigned' => true, 'NULL' => true])) {
 		return false;
 	}
@@ -1356,9 +1371,10 @@ function syslog_ensure_table_structures(): bool {
  *
  * The transfer's duplicate check probes it once per incoming row, and alarms
  * from Remote Data Collectors are kept once each by it, so schema repair adds
- * it and the schema CLI audit requires it.
+ * it and the schema CLI audit requires it. On the Main Collector's receipts it
+ * finds the old receipts of one remote collector.
  *
- * @param string $table syslog, syslog_removed or syslog_logs.
+ * @param string $table syslog, syslog_removed, syslog_logs or syslog_replication_receipts.
  *
  * @return bool
  */
@@ -1384,7 +1400,7 @@ function syslog_replication_source_index_exists(string $table): bool {
  * CLI audit treats as a failure, so the value from before the ALTER is put
  * back; an earlier real error is kept.
  *
- * @param string $table syslog, syslog_removed or syslog_logs.
+ * @param string $table syslog, syslog_removed, syslog_logs or syslog_replication_receipts.
  * @param string $sql   The ALTER TABLE statement that adds the index.
  *
  * @return bool Whether the table has the index.

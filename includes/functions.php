@@ -9319,6 +9319,140 @@ function syslog_replication_start_recovery_worker(): bool {
 }
 
 /**
+ * Digest of the parts of an outbox event that never change between attempts.
+ *
+ * @param array<string,mixed> $event
+ *
+ * @return string
+ */
+function syslog_replication_event_digest(array $event): string {
+	return hash('sha256', implode("\0", [
+		// The outbox can gain millisecond precision between two attempts.
+		number_format((float) $event['logtime_epoch'], 6, '.', ''),
+		(string) $event['facility_id'], (string) $event['priority_id'],
+		(string) $event['program'], (string) $event['host'], (string) $event['message']
+	]));
+}
+
+/**
+ * Whether the Main Collector's existing receipt belongs to this event, and not
+ * to an earlier event with the same number.
+ *
+ * Receipts stored before the digest existed are compared with the archived
+ * message. When that message is gone too, an event queued after the receipt was
+ * accepted cannot be the one it was written for.
+ *
+ * @param array<string,mixed> $event
+ * @param PDO                 $central
+ * @param string              $database
+ *
+ * @return bool|null Null when the Main Collector could not be read.
+ */
+function syslog_replication_receipt_is_for(array $event, $central, string $database): ?bool {
+	$digest   = (string) ($event['event_digest'] ?? '');
+	$identity = [(int) $event['source_poller_id'], (int) $event['source_event_id']];
+
+	// A locking read sees what another session committed after this transaction began.
+	$receipt = db_fetch_row_prepared('SELECT UNIX_TIMESTAMP(accepted_at) AS accepted_epoch' . ($digest === '' ? '' : ', event_digest') . "
+		FROM `$database`.`syslog_replication_receipts`
+		WHERE source_poller_id = ? AND source_event_id = ?
+		FOR UPDATE", $identity, true, $central);
+
+	if (!cacti_sizeof($receipt)) {
+		return null;
+	}
+
+	if ($digest !== '' && (string) $receipt['event_digest'] !== '') {
+		return hash_equals((string) $receipt['event_digest'], $digest);
+	}
+
+	$found = false;
+
+	foreach (['syslog', 'syslog_removed'] as $table) {
+		// A second either way allows for a Main Collector that stores whole seconds.
+		$archived = db_fetch_row_prepared("SELECT COUNT(*) AS copies,
+			SUM(logtime BETWEEN FROM_UNIXTIME(?) - INTERVAL 1 SECOND AND FROM_UNIXTIME(?) + INTERVAL 1 SECOND
+				AND LEFT(message, 255) = LEFT(?, 255)) AS matches
+			FROM `$database`.`$table`
+			WHERE replication_source_poller_id = ? AND replication_source_event_id = ?",
+			array_merge([$event['logtime_epoch'], $event['logtime_epoch'], $event['message']], $identity), true, $central);
+
+		if (!cacti_sizeof($archived)) {
+			return null;
+		}
+
+		if ((int) $archived['matches'] > 0) {
+			return true;
+		}
+
+		$found = $found || (int) $archived['copies'] > 0;
+	}
+
+	return !$found && (int) ($event['queued_epoch'] ?? 0) <= (int) $receipt['accepted_epoch'];
+}
+
+/** Days the Main Collector keeps a receipt after its event left the outbox, in case an old copy of the outbox is restored. */
+if (!defined('SYSLOG_REPLICATION_RECEIPT_DAYS')) {
+	define('SYSLOG_REPLICATION_RECEIPT_DAYS', 7);
+}
+
+/**
+ * Remove this Remote Data Collector's old receipts from the Main Collector.
+ *
+ * An event waits in the outbox for as long as the Main Collector is away, so
+ * age alone cannot show that a receipt is no longer needed. Only the remote
+ * collector knows, so it removes its own receipts and keeps those of events
+ * that are still queued.
+ *
+ * @return int The number of receipts removed.
+ */
+function syslog_replication_prune_receipts(): int {
+	global $config, $syslogdb_default;
+
+	$main = syslog_replication_delivery_is_online() ? syslog_replication_main_database() : false;
+
+	if ($main === false) {
+		return 0;
+	}
+
+	$receipts = "`{$main['database']}`.`syslog_replication_receipts`";
+	$where    = 'source_poller_id = ? AND accepted_at < CURRENT_TIMESTAMP - INTERVAL ' . SYSLOG_REPLICATION_RECEIPT_DAYS . ' DAY';
+	$poller   = (int) $config['poller_id'];
+	$pruned   = 0;
+
+	for ($batch = 0; $batch < 20; $batch++) {
+		$old = db_fetch_assoc_prepared("SELECT source_event_id FROM $receipts
+			WHERE $where ORDER BY accepted_at LIMIT 1000", [$poller], true, $main['connection']);
+
+		if (!cacti_sizeof($old)) {
+			break;
+		}
+
+		$ids    = array_map('intval', array_column($old, 'source_event_id'));
+		$queued = syslog_db_fetch_assoc_prepared("SELECT source_event_id FROM `$syslogdb_default`.`syslog_replication_output`
+			WHERE source_poller_id = ? AND source_event_id IN (" . implode(',', array_fill(0, cacti_sizeof($ids), '?')) . ')',
+			array_merge([$poller], $ids));
+
+		if ($queued === false) {
+			break;
+		}
+
+		$done = array_values(array_diff($ids, array_map('intval', array_column($queued, 'source_event_id'))));
+
+		// The age is checked again: another run may just have reused a receipt for a new event.
+		if (!cacti_sizeof($done) || !db_execute_prepared("DELETE FROM $receipts
+			WHERE $where AND source_event_id IN (" . implode(',', array_fill(0, cacti_sizeof($done), '?')) . ')',
+			array_merge([$poller], $done), true, $main['connection'])) {
+			break;
+		}
+
+		$pruned += db_affected_rows($main['connection']);
+	}
+
+	return $pruned;
+}
+
+/**
  * Archive one portable outbox record on the Main Collector. This writes
  * directly to historical tables, so central alerts and removal rules do not
  * run again.
@@ -9336,18 +9470,35 @@ function syslog_replication_accept_central(array $event, $central, string $datab
 		return false;
 	}
 
+	// Empty while the Main Collector's receipts have no digest column yet.
+	$digest = (string) ($event['event_digest'] ?? '');
+
 	$receipt = db_execute_prepared("INSERT IGNORE INTO `$database`.`syslog_replication_receipts`
-		(source_poller_id, source_event_id, disposition) VALUES (?, ?, ?)",
-		[(int) $event['source_poller_id'], (int) $event['source_event_id'], $event['disposition']], true, $central);
+		(source_poller_id, source_event_id, disposition" . ($digest === '' ? '' : ', event_digest') . ') VALUES (?, ?, ?' . ($digest === '' ? '' : ', ?') . ')',
+		array_merge([(int) $event['source_poller_id'], (int) $event['source_event_id'], $event['disposition']], $digest === '' ? [] : [$digest]), true, $central);
 
 	if (!$receipt) {
 		return false;
 	}
 
-	// An existing receipt was committed with its archive row in an earlier
-	// attempt, including the ambiguous 'commit succeeded, response lost' case.
 	if (db_affected_rows($central) === 0) {
-		return true;
+		$accepted = syslog_replication_receipt_is_for($event, $central, $database);
+
+		// The receipt was committed with its archive row in an earlier attempt,
+		// including the ambiguous 'commit succeeded, response lost' case.
+		if ($accepted !== false) {
+			return $accepted === true;
+		}
+
+		// A recreated queue numbers its events from 1 again. The outbox holds one
+		// event per number, so the earlier event is no longer waiting there and
+		// its receipt can be reused.
+		if (!db_execute_prepared("UPDATE `$database`.`syslog_replication_receipts`
+			SET disposition = ?, accepted_at = CURRENT_TIMESTAMP" . ($digest === '' ? '' : ', event_digest = ?') . '
+			WHERE source_poller_id = ? AND source_event_id = ?',
+			array_merge([$event['disposition']], $digest === '' ? [] : [$digest], [(int) $event['source_poller_id'], (int) $event['source_event_id']]), true, $central)) {
+			return false;
+		}
 	}
 
 	if (!db_execute_prepared("INSERT INTO `$database`.`syslog_replication_collectors`
@@ -9520,7 +9671,7 @@ function syslog_replication_deliver_online(int $limit = 0): int {
 	$database = $main_database['database'];
 
 	$events = syslog_db_fetch_assoc("SELECT source_poller_id, source_event_id, facility_id, priority_id, program,
-		UNIX_TIMESTAMP(logtime) AS logtime_epoch, host, message, threshold_breached, disposition
+		UNIX_TIMESTAMP(logtime) AS logtime_epoch, UNIX_TIMESTAMP(created_at) AS queued_epoch, host, message, threshold_breached, disposition
 		FROM `$syslogdb_default`.`syslog_replication_output`
 		ORDER BY created_at ASC, source_poller_id ASC, source_event_id ASC
 		LIMIT " . ($limit > 0 ? min($limit, syslog_replication_batch_size()) : syslog_replication_batch_size()));
@@ -9536,8 +9687,14 @@ function syslog_replication_deliver_online(int $limit = 0): int {
 	}
 	$batch_id = bin2hex(random_bytes(16));
 
+	// The Main Collector may run an older schema until its own upgrade.
+	$has_digest = (bool) db_fetch_cell_prepared('SELECT COUNT(*) FROM information_schema.COLUMNS
+		WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+		[$database, 'syslog_replication_receipts', 'event_digest'], '', true, $central);
+
 	foreach ($events as &$event) {
 		$event['delivery_batch_id'] = $batch_id;
+		$event['event_digest']      = $has_digest ? syslog_replication_event_digest($event) : '';
 		$event['threshold_states']  = $threshold_states[$event['source_poller_id'] . ':' . $event['source_event_id']] ?? [];
 	}
 	unset($event);

@@ -252,7 +252,13 @@ function syslog_schema_report_audit_results(bool $audit = true): bool {
 	// Upgrades add this index to existing tables, so a table can exist without it.
 	$missing_indexes = [];
 
-	foreach (['syslog', 'syslog_removed', 'syslog_logs'] as $table) {
+	$indexed = ['syslog', 'syslog_removed', 'syslog_logs'];
+
+	if ((int) $config['poller_id'] <= 1) {
+		$indexed[] = 'syslog_replication_receipts';
+	}
+
+	foreach ($indexed as $table) {
 		if (!in_array($table, $missing, true) && !syslog_replication_source_index_exists($table)) {
 			$missing_indexes[] = $table . '.replication_source';
 		}
